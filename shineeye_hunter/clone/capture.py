@@ -7,17 +7,26 @@ top-level navigation after the page has loaded (a script submitting a GET
 form, say). Answering with 204 rather than aborting matters: an aborted
 navigation replaces the page with Chromium's error page, and the scan would
 screenshot that instead of the clone.
+
+For kit fingerprints, the capture also keeps the HTML, hashes of the scripts
+and stylesheets the page loaded, and the favicon. If the page didn't load
+its favicon, the capture fetches it with a plain GET, at most three tries.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import os
 import time
 from dataclasses import dataclass, field
+from urllib.parse import urljoin
 
 DEFAULT_TIMEOUT = 15.0
 VIEWPORT = {"width": 1280, "height": 800}
 MAX_TEXT_CHARS = 20_000
+MAX_RESOURCE_BYTES = 2_000_000  # larger scripts/stylesheets are not hashed
+MAX_FAVICON_BYTES = 256_000
 
 # Pulls the DOM features the clone analyser looks at, in one round trip.
 DOM_PROBE = """
@@ -33,13 +42,25 @@ DOM_PROBE = """
     [el.type, el.name, el.id, el.placeholder, el.getAttribute('autocomplete'),
      el.getAttribute('aria-label')].filter(Boolean).join(' '));
   const forms = [...document.querySelectorAll('form')].map(f => f.getAttribute('action') || '');
-  return {images, icons, inputs, forms};
+  const fieldNames = [...document.querySelectorAll('input, select, textarea')]
+    .map(el => el.getAttribute('name') || el.id || '').filter(Boolean);
+  const inlineScripts = [...document.querySelectorAll('script:not([src])')].map(el => el.textContent || '');
+  const inlineStyles = [...document.querySelectorAll('style')].map(el => el.textContent || '');
+  return {images, icons, inputs, forms, fieldNames, inlineScripts, inlineStyles};
 }
 """
 
 
 class CaptureError(RuntimeError):
     pass
+
+
+@dataclass
+class Resource:
+    kind: str  # "script" or "stylesheet"
+    url: str
+    sha256: str
+    size: int
 
 
 @dataclass
@@ -55,6 +76,14 @@ class PageCapture:
     forms: list[str] = field(default_factory=list)  # form actions
     blocked_requests: list[str] = field(default_factory=list)
     load_timed_out: bool = False
+    # Kit-fingerprint inputs (see shineeye_hunter.campaigns).
+    html: str = ""
+    resources: list[Resource] = field(default_factory=list)  # external JS/CSS, hashed
+    inline_scripts: list[str] = field(default_factory=list)
+    inline_styles: list[str] = field(default_factory=list)
+    field_names: list[str] = field(default_factory=list)
+    favicon: bytes | None = None
+    favicon_url: str | None = None
 
 
 def normalize_url(url: str) -> str:
@@ -121,6 +150,8 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
             context.route("**/*", guard)
             page = context.new_page()
             page.on("dialog", lambda dialog: dialog.dismiss())
+            responses = []
+            page.on("response", lambda response: responses.append(response))
 
             try:
                 page.goto(url, wait_until="load", timeout=remaining_ms())
@@ -146,8 +177,11 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
                     " document.body ? document.body.innerText : '']"
                 )
                 dom = page.evaluate(DOM_PROBE)
+                html = page.content()
             except PlaywrightError as exc:
                 raise CaptureError(f"could not capture {url}: {exc.message}") from exc
+            resources = _hash_resources(responses, PlaywrightError)
+            favicon_url, favicon = _fetch_favicon(page, final_url, dom["icons"], responses, PlaywrightError)
         finally:
             browser.close()
 
@@ -163,4 +197,62 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
         forms=dom["forms"],
         blocked_requests=blocked,
         load_timed_out=timed_out,
+        html=html,
+        resources=resources,
+        inline_scripts=dom["inlineScripts"],
+        inline_styles=dom["inlineStyles"],
+        field_names=dom["fieldNames"],
+        favicon=favicon,
+        favicon_url=favicon_url,
     )
+
+
+def _hash_resources(responses, error_type) -> list[Resource]:
+    """SHA-256 of every script and stylesheet the page loaded."""
+    resources = []
+    seen = set()
+    for resp in responses:
+        kind = resp.request.resource_type
+        if kind not in ("script", "stylesheet") or resp.status != 200 or resp.url in seen:
+            continue
+        seen.add(resp.url)
+        try:
+            body = resp.body()
+        except error_type:
+            continue
+        if len(body) <= MAX_RESOURCE_BYTES:
+            resources.append(Resource(kind, resp.url, hashlib.sha256(body).hexdigest(), len(body)))
+    return resources
+
+
+def _fetch_favicon(page, base_url: str, icon_hrefs: list[str], responses, error_type):
+    """Favicon bytes: declared icons first, then /favicon.ico.
+
+    Uses bytes the page already loaded when possible; otherwise makes one
+    plain GET, which sends nothing beyond the URL.
+    """
+    candidates = [urljoin(base_url, href) for href in icon_hrefs if href]
+    candidates.append(urljoin(base_url, "/favicon.ico"))
+    loaded = {resp.url: resp for resp in responses if resp.status == 200}
+    # At most three tries, so a site with many broken icon links can't stall the scan.
+    for icon_url in list(dict.fromkeys(candidates))[:3]:
+        if icon_url.startswith("data:"):
+            try:
+                header, payload = icon_url.split(",", 1)
+                data = base64.b64decode(payload) if ";base64" in header else payload.encode()
+            except ValueError:
+                continue
+        else:
+            try:
+                if icon_url in loaded:
+                    data = loaded[icon_url].body()
+                else:
+                    resp = page.request.get(icon_url, timeout=5000, max_redirects=3)
+                    if not resp.ok:
+                        continue
+                    data = resp.body()
+            except error_type:
+                continue
+        if data and len(data) <= MAX_FAVICON_BYTES:
+            return icon_url, data
+    return None, None

@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Test fixture: kit A phishing page (synthetic). Kit A pages share
+     verify.js, style.css, favicon.svg, form fields and markup; only the
+     lure text changes from site to site. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CVR Online Pre-registration</title>
+<link rel="icon" href="kit_a/favicon.svg">
+<link rel="stylesheet" href="kit_a/style.css">
+<script src="kit_a/verify.js"></script>
+</head>
+<body>
+<div class="top"><strong>Continuous Voter Registration</strong></div>
+<div class="panel">
+  <h2>Continuous Voter Registration</h2>
+  <p>Pre-register online before visiting your registration centre.</p>
+  <ul><li>Step 1: fill the form</li><li>Step 2: wait for SMS</li></ul>
+  <form id="verify-form" method="post" action="/api/v1/collect">
+    <input name="full_name" placeholder="Full name">
+    <input name="phone" placeholder="Phone number">
+    <input name="nin" placeholder="NIN">
+    <input name="bvn" placeholder="BVN">
+    <button type="submit">Continue</button>
+  </form>
+  <p id="status"></p>
+</div>
+<div class="foot"><span>Secure portal</span> &middot; <span>Help desk</span></div>
+</body>
+</html>

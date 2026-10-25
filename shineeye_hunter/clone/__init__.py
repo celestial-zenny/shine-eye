@@ -30,13 +30,28 @@ def scan_url(
     embedder: Embedder | str = "clip",
     timeout: float = DEFAULT_TIMEOUT,
     screenshot_path: str | Path | None = None,
+    db: str | Path | None = None,
 ) -> ScanResult:
+    """Scan a URL. With ``db``, also store its kit fingerprint for campaigns."""
     if isinstance(embedder, str):
         embedder = get_embedder(embedder)
     page = capture(url, timeout=timeout)
     if screenshot_path:
         Path(screenshot_path).write_bytes(page.screenshot)
-    return analyse(page, load_references(references, embedder), embedder)
+    result = analyse(page, load_references(references, embedder), embedder)
+    if db:
+        from shineeye_hunter.campaigns import record
+
+        fp, campaign = record(page, db, result.risk_score)
+        result.fingerprint_id = fp.id
+        if campaign:
+            result.campaign = {
+                "id": campaign.id,
+                "sites": len(campaign.members),
+                "confidence": campaign.confidence,
+                "reasons": campaign.reasons,
+            }
+    return result
 
 
 def add_reference(
@@ -46,12 +61,17 @@ def add_reference(
     name: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
     allow_unofficial: bool = False,
+    db: str | Path | None = None,
 ) -> Path:
     """Screenshot a genuine INEC page into the references directory.
 
     Refuses pages that do not end on an official INEC domain unless
     ``allow_unofficial`` is set: a phishing page saved as a reference would
     make every other copy of it look "similar to INEC" for the wrong reason.
+
+    With ``db``, the page's fingerprint is stored too. Fingerprints of
+    official pages tell campaign grouping which favicons, scripts and markup
+    belong to INEC itself, so clones that merely copy them are not merged.
     """
     page = capture(url, timeout=timeout)
     if not allow_unofficial and not is_whitelisted(host_of(page.final_url)):
@@ -66,4 +86,8 @@ def add_reference(
         name = re.sub(r"[^a-z0-9]+", "_", parsed.lower()).strip("_") or host_of(page.final_url)
     path = directory / f"{name}.png"
     path.write_bytes(page.screenshot)
+    if db:
+        from shineeye_hunter.campaigns import record
+
+        record(page, db)
     return path

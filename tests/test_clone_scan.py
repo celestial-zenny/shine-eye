@@ -17,16 +17,6 @@ EMBEDDER = ThumbnailEmbedder()
 
 
 @pytest.fixture(scope="session")
-def browser_ok(fixture_server):
-    base, _ = fixture_server
-    try:
-        capture(f"{base}/unrelated.html", timeout=15)
-    except CaptureError as exc:
-        pytest.skip(f"headless Chromium unavailable: {exc}")
-    return base
-
-
-@pytest.fixture(scope="session")
 def references(browser_ok, tmp_path_factory):
     """A references dir holding a screenshot of the official-looking mock."""
     directory = tmp_path_factory.mktemp("references")

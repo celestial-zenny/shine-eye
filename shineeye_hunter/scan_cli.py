@@ -26,6 +26,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     scan.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help=f"page load budget in seconds (default: {DEFAULT_TIMEOUT:g})")
     scan.add_argument("--screenshot", metavar="PATH", help="also save the full-page screenshot to PATH")
     scan.add_argument("--json", action="store_true", help="print the result as JSON")
+    scan.add_argument("--db", default="shineeye_hits.db", help="SQLite file for kit fingerprints (default: shineeye_hits.db)")
+    scan.add_argument("--no-save", action="store_true", help="do not store the page's kit fingerprint")
 
     refs = sub.add_parser("references", help="manage reference screenshots")
     refs_sub = refs.add_subparsers(dest="action", required=True)
@@ -35,6 +37,7 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     add.add_argument("--references", default=str(DEFAULT_REFERENCES))
     add.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     add.add_argument("--force", action="store_true", help="allow a page that is not on an official INEC domain")
+    add.add_argument("--db", default="shineeye_hits.db", help="also store the page's fingerprint here, so campaigns ignore what clones copy from INEC")
     return parser
 
 
@@ -56,11 +59,17 @@ def render_scan(result, console: Console) -> None:
     console.print(Panel(table, title=head, title_align="left", expand=False))
     for note in result.notes:
         console.print(f"  [blue]note:[/] {note}")
+    if result.campaign:
+        c = result.campaign
+        console.print(f"  [magenta]campaign:[/] part of [bold]{c['id']}[/] with {c['sites'] - 1} other site(s), "
+                      f"confidence {c['confidence']} ({'; '.join(c['reasons'][:2])})")
 
 
 def main(argv: list[str], prog: str = "shineeye") -> int:
     console = Console()
     try:
+        import mmh3  # noqa: F401  (favicon hashes for kit fingerprints)
+
         from shineeye_hunter.clone import CaptureError, add_reference, scan_url
     except ImportError as exc:
         console.print(
@@ -79,6 +88,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
                     embedder=args.embedder,
                     timeout=args.timeout,
                     screenshot_path=args.screenshot,
+                    db=None if args.no_save else args.db,
                 )
             if args.json:
                 print(json.dumps(result.as_dict(), indent=2))
@@ -88,7 +98,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
 
         path = add_reference(
             args.url, references=args.references, name=args.name,
-            timeout=args.timeout, allow_unofficial=args.force,
+            timeout=args.timeout, allow_unofficial=args.force, db=args.db,
         )
         console.print(f"saved reference [cyan]{path}[/]")
         return 0

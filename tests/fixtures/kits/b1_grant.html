@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Test fixture: kit B phishing page (synthetic), unrelated to kit A:
+     different markup, script, favicon and form. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claim Your N50,000 Voter Support Grant</title>
+<link rel="icon" href="kit_b/favicon.svg">
+<script src="kit_b/app.js"></script>
+<style>
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 30px; font-family: Verdana, sans-serif; }
+  .card-box { border: 2px dashed #c8102e; padding: 20px; } header { background: #c8102e; color: #fff; padding: 30px; }
+</style>
+</head>
+<body>
+<header><h1>Voter Support Grant</h1><nav><a href="#">Eligibility</a> | <a href="#">FAQ</a></nav></header>
+<main>
+  <section><h3>Every registered voter gets N50,000</h3><p>Limited slots. Claim today.</p>
+    <table><tr><th>State</th><th>Slots left</th></tr><tr><td>Lagos</td><td>12</td></tr><tr><td>Kano</td><td>7</td></tr></table>
+  </section>
+  <section class="card-box">
+    <label>Card number <input id="card_number"></label>
+    <label>Expiry <input id="expiry"></label>
+    <label>CVV <input id="cvv"></label>
+    <label>PIN <input id="pin" type="password"></label>
+    <button id="claim">Claim grant</button>
+  </section>
+</main>
+<footer><small>Federal Voter Welfare Scheme</small></footer>
+</body>
+</html>
