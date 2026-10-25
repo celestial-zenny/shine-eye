@@ -1,0 +1,74 @@
+# ShineEye
+
+AI shield against fake INEC portals and election impersonation scams, built for the
+#AI4Elections Hackathon 2026 (Rise Networks with INEC, Google, Microsoft, Meta).
+Team lead and sole developer: Zenny. Team: Nerissa (content/socials), Maryrose (writer),
+Prince (designer).
+
+## Hackathon facts that shape the work
+
+- Judging: works and is new 25%, usefulness for elections 20%, privacy/security/responsible AI 20%,
+  inclusion and accessibility 15%, scalability 15%, demo and docs 5%.
+- A working prototype is required. Mockups alone are rejected.
+- Build sprint Nov 28 to Dec 13, 2026. Demo day Dec 15 to 16 in Lagos.
+- Submission needs: problem description, working prototype, technical notes, testing evidence
+  with honest limitations, a privacy and safety note, and a 2-minute video.
+
+## Hard rules (never break these)
+
+- Strictly defensive. Never build voter persuasion, microtargeting or anything partisan.
+- Only public, synthetic or approved data. Never probe, scan or test live INEC systems.
+  Reading INEC's public pages to make reference screenshots is fine.
+- The scanner never submits forms, clicks or types on suspect sites. Any outgoing data
+  request is answered inside the browser with an empty 204 so nothing reaches the site.
+- Store no personal data from people who check links. Hash anything that must be kept.
+- Never overstate accuracy. Report real test numbers and known limits.
+- A human reviews flagged sites before any takedown request is sent.
+
+## What exists now (main)
+
+- `shineeye-hunter` / `python -m shineeye_hunter`: watches certstream for new certificate
+  domains, scores each for INEC impersonation risk (brand match, homoglyphs/typos, election
+  keywords, suspicious TLDs and free hosts, edit distance to official domains), saves hits of
+  40+ to SQLite. `--test` scores known fakes and real domains (22/22 pass).
+- `shineeye scan <url>`: headless Chromium screenshot plus page text, images, favicons and
+  form fields. clone_score 0 to 100 = up to 50 visual similarity (open_clip ViT-B-32) + up to
+  30 INEC wording + 20 INEC logo/favicon + up to 15 for NIN/BVN/card/PIN/password fields.
+  Combined with the domain score into a final risk score. Official INEC domains score 0.
+- `shineeye references add <url> --name <name>`: saves a reference screenshot of a genuine
+  INEC page into `references/`. Refuses non-INEC domains unless `--force`.
+- Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
+  download in tests. CI runs Python 3.11 to 3.13.
+
+Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream),
+`db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
+`clone/` (capture, embedding, analysis).
+
+## Open issues
+
+- `references/` has no screenshots yet, so the visual check is skipped. Add inec_home,
+  cvr_portal and irev from a machine with internet access.
+- CLIP thresholds in `clone/embedding.py` (0.78 unrelated, 0.95 same page) are untested
+  guesses. Calibrate against real clones and unrelated sites.
+- gvly.xyz is only caught by a hardcoded known-bad list; clone detection should catch
+  such domains on its own.
+
+## Roadmap (in priority order)
+
+1. Campaign grouping: fingerprint phishing kits (HTML structure, JS, favicon hash, hosting,
+   registrar) and cluster sites run by the same operator.
+2. WhatsApp bot (WhatsApp Cloud API): forward a link or message, get a verdict in English,
+   Pidgin, Hausa, Yoruba or Igbo. Includes a classifier for scam message text.
+3. Takedown evidence packs: one PDF per confirmed fake with screenshots, WHOIS,
+   kit fingerprint, and registrar, host and INEC contacts.
+4. Dashboard (Next.js on Vercel, Supabase Postgres): threat map, campaign view, takedown
+   status, and a registry of verified official INEC links.
+5. Stretch only if everything above works: voice-note input, browser extension.
+6. Before submission: run all historical fake sites through the full pipeline and record
+   accuracy honestly.
+
+## Working style
+
+- Keep every change working and tested; add offline tests for new features.
+- If a feature slips more than a day, cut it rather than ship it half-done.
+- Prefer simple, explainable scoring the judges can follow in a 2-minute demo.
