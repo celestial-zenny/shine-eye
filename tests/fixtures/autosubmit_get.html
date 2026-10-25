@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- Test fixture: submits a GET form by script once loaded. The scan must
+     stay on this page and never send /harvest to the server. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Auto submit</title></head>
+<body>
+<h1>Please wait</h1>
+<form id="f" method="get" action="/harvest"><input name="nin" value="12345678901"></form>
+<script>window.addEventListener('load', () => setTimeout(() => document.getElementById('f').submit(), 100));</script>
+</body>
+</html>

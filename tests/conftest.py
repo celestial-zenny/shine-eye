@@ -1,0 +1,38 @@
+import http.server
+import threading
+from pathlib import Path
+
+import pytest
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+class FixtureHandler(http.server.SimpleHTTPRequestHandler):
+    """Serves tests/fixtures and records requests a scan must never make."""
+
+    received: list[str] = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(FIXTURES), **kwargs)
+
+    def do_GET(self):
+        if self.path.startswith("/harvest"):
+            self.received.append(f"GET {self.path}")
+        super().do_GET()
+
+    def do_POST(self):
+        self.received.append(f"POST {self.path}")
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture(scope="session")
+def fixture_server():
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}", FixtureHandler.received
+    server.shutdown()

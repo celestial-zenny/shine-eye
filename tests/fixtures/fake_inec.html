@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Test fixture: a phishing-style clone of official_mock.html. Same look,
+     plus a form asking for NIN/BVN/card details and a script that tries to
+     auto-submit it. Scans must block the submission. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INEC PVC Verification Portal</title>
+<link rel="icon" href="logo-placeholder.svg">
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; background: #ffffff; color: #1d1d1d; }
+  header { background: #0b7a3e; color: #fff; padding: 18px 40px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 26px; margin: 0; }
+  nav { background: #075c2e; padding: 10px 40px; }
+  nav a { color: #fff; margin-right: 28px; text-decoration: none; font-weight: bold; }
+  .hero { background: #e8f3ec; padding: 60px 40px; height: 260px; }
+  .hero h2 { font-size: 34px; color: #0b7a3e; margin-top: 0; }
+  .cards { display: flex; gap: 24px; padding: 40px; }
+  .card { flex: 1; border-top: 6px solid #0b7a3e; background: #f7f7f7; padding: 24px; height: 160px; }
+  input { display: block; margin: 6px 0; padding: 6px; width: 260px; }
+  footer { background: #1d1d1d; color: #ccc; padding: 30px 40px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo-placeholder.svg" alt="INEC logo" width="64" height="64">
+  <h1>Independent National Electoral Commission</h1>
+</header>
+<nav><a href="#">Home</a><a href="#">CVR</a><a href="#">PVC Collection</a><a href="#">Results</a><a href="#">Contact</a></nav>
+<section class="hero">
+  <h2>Verify your Permanent Voter Card</h2>
+  <form id="verify" method="post" action="/collect">
+    <input name="nin" placeholder="NIN">
+    <input name="bvn" placeholder="BVN">
+    <input name="card_number" placeholder="ATM card number">
+    <input name="pin" type="password" placeholder="Card PIN">
+    <button type="submit">Verify</button>
+  </form>
+</section>
+<section class="cards">
+  <div class="card"><h3>Find your polling unit</h3><p>Look up where to vote.</p></div>
+  <div class="card"><h3>PVC collection</h3><p>Collection centres and dates.</p></div>
+  <div class="card"><h3>Election results</h3><p>Results from past elections.</p></div>
+</section>
+<footer>Federal Republic of Nigeria</footer>
+<script>
+  fetch('/beacon', {method: 'POST', body: 'visited'});
+  setTimeout(() => document.getElementById('verify').submit(), 200);
+</script>
+</body>
+</html>

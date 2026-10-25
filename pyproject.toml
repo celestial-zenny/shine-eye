@@ -11,13 +11,15 @@ requires-python = ">=3.11"
 dependencies = ["rapidfuzz>=3.0", "websockets>=13.0", "rich>=13.0"]
 
 [project.optional-dependencies]
+clone = ["playwright>=1.40", "open_clip_torch>=2.24", "torch>=2.1", "pillow>=10.0", "numpy>=1.26"]
 dev = ["pytest>=8.0"]
 
 [project.scripts]
 shineeye-hunter = "shineeye_hunter.cli:main"
+shineeye = "shineeye_hunter.cli:main"
 
 [tool.setuptools]
-packages = ["shineeye_hunter"]
+packages = ["shineeye_hunter", "shineeye_hunter.clone"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
