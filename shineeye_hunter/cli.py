@@ -142,6 +142,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="shineeye-hunter",
         description="Watch Certificate Transparency for INEC lookalike domains.",
+        epilog="page scanning: shineeye scan URL  |  shineeye references add URL  (see --help on each)",
     )
     parser.add_argument("--test", action="store_true", help="score built-in fake/real domains and print a pass/fail table")
     parser.add_argument("--score", nargs="+", metavar="DOMAIN", help="score the given domains and exit")
@@ -154,7 +155,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+SUBCOMMANDS = {"scan", "references"}
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in SUBCOMMANDS:
+        # Imported lazily: the page scanner pulls in Playwright and torch.
+        from shineeye_hunter import scan_cli
+
+        return scan_cli.main(argv)
+
     args = build_parser().parse_args(argv)
     console = Console()
 
