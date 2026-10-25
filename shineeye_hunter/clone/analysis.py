@@ -83,6 +83,8 @@ class ScanResult:
     clone: CloneResult
     risk_score: int
     notes: list[str] = field(default_factory=list)
+    fingerprint_id: int | None = None
+    campaign: dict | None = None  # set when the scan was stored (see campaigns)
 
     @property
     def verdict(self) -> str:
@@ -106,6 +108,8 @@ class ScanResult:
             "visual_similarity": self.clone.visual_similarity,
             "closest_reference": self.clone.closest_reference,
             "notes": self.notes,
+            "fingerprint_id": self.fingerprint_id,
+            "campaign": self.campaign,
         }
 
 
