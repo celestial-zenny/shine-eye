@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shineeye-hunter"
+version = "0.1.0"
+description = "Detect INEC lookalike domains in Certificate Transparency logs"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["rapidfuzz>=3.0", "websockets>=13.0", "rich>=13.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+shineeye-hunter = "shineeye_hunter.cli:main"
+
+[tool.setuptools]
+packages = ["shineeye_hunter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
