@@ -133,6 +133,8 @@ the visual check is skipped, and the scan says so in its reasons. See
 | `--timeout` | `15` | Page load budget, in seconds |
 | `--screenshot PATH` | – | Save the full-page screenshot |
 | `--json` | off | Machine-readable output |
+| `--db PATH` | `shineeye_hits.db` | Where the page's kit fingerprint is stored (see Campaigns) |
+| `--no-save` | off | Don't store the fingerprint |
 
 The CLIP weights (~600 MB) download from Hugging Face on first use and are
 cached afterwards. The CLIP similarity thresholds in
@@ -140,6 +142,75 @@ cached afterwards. The CLIP similarity thresholds in
 starting values, so check them against your own references and a few known
 clones. If Chromium is installed somewhere Playwright doesn't expect, set
 `SHINEEYE_CHROMIUM_PATH` to its executable.
+
+## Campaigns: grouping sites built from one phishing kit
+
+Scam operators deploy one phishing kit on many domains and change only the
+lure: one week "PVC verification", the next "ad-hoc staff recruitment". Every
+`shineeye scan` stores a **kit fingerprint** of the page, and `shineeye
+campaigns` groups sites whose fingerprints share strong signals. That way one
+takedown request can cover a whole operation.
+
+```bash
+shineeye campaigns list            # campaigns with 2+ sites (--all adds single sites)
+shineeye campaigns show C1         # sites, shared signals and each pairwise link
+shineeye campaigns list --json     # machine-readable
+```
+
+**What a fingerprint holds.** It's built only from what the scan already
+captured and describes the suspect site, never the person checking a link:
+
+- **HTML structure:** the sequence of start tags, with all text and attributes
+  removed, plus its hash. A new lure changes the words, not the skeleton.
+- **Script and stylesheet hashes:** SHA-256 of each external file and of each
+  inline block (whitespace-normalised). Files from public CDNs (cdnjs,
+  jsDelivr, Google Fonts…) and inline snippets under 64 characters are skipped,
+  because unrelated sites share them.
+- **Favicon hash:** Shodan-style MurmurHash3 of the base64-encoded favicon. The
+  same value can be searched on Shodan with `http.favicon.hash:<value>` to find
+  more hosts running the kit.
+- **Form field names, form action paths and the page title.**
+
+The favicon is fetched with a single plain GET when the page didn't already
+load it. Nothing is ever submitted.
+
+**How sites are linked.** Each pair of sites is scored on what they share:
+
+| Shared signal | Points | Strong |
+| --- | --- | --- |
+| Same favicon hash | 40 | yes |
+| Same script (external or inline) | 40 | yes |
+| Identical HTML structure | 40 | yes |
+| HTML structure ≥ 90% similar (both pages 20+ tags) | 30 | yes |
+| Same stylesheet | 20 | |
+| Same form field names (2+ fields) | 20 | |
+| Same form action path | 15 | |
+| Same page title | 10 | |
+
+Two sites are linked only if they share at least one **strong** signal. The
+link's confidence is the sum of its points, capped at 100. A campaign is a
+connected group of linked sites, and its id is `C` plus the lowest fingerprint
+id in it. A campaign's confidence is the confidence of its weakest member's
+best link, and its reasons list each shared signal with how many sites carry it.
+
+**Copies of INEC itself don't count.** Clones copy the real site's favicon,
+scripts and markup, so sharing those shows only that two sites both copied INEC,
+not that one operator runs them. Any value that also appears on an official
+INEC page is ignored. `shineeye references add` stores the official page's
+fingerprint for exactly this purpose, so add references before relying on
+campaigns.
+
+**Limits.**
+- Grouping is single-linkage: one shared strong signal can chain two kits
+  together, so check `campaigns show` before acting on a campaign.
+- Generic favicons and scripts, such as a hosting provider's default page, can
+  link unrelated sites.
+- An operator who re-minifies their files or swaps the favicon per site evades
+  the hash signals. The HTML-structure signal still applies.
+- Hosting and registrar signals from the roadmap aren't included yet. They
+  need WHOIS and IP lookups.
+- Every pair of sites is compared, which is fine for thousands of sites but
+  not millions.
 
 ## Database
 
@@ -158,6 +229,11 @@ reasons change only if the new score is higher.
 ```bash
 sqlite3 shineeye_hits.db "SELECT score, domain, first_seen FROM hits ORDER BY score DESC LIMIT 20"
 ```
+
+The same file has a `fingerprints` table: one row per scanned final URL, with
+the fields listed under Campaigns. Re-scanning a URL refreshes its row and
+keeps its id. Campaigns aren't stored; they're computed from the
+fingerprints each time.
 
 ## Tests
 
@@ -178,6 +254,13 @@ unrelated page, and a page that auto-submits a form. These tests use the
 so nothing is downloaded. Tests that need the clone extras are skipped when
 those extras aren't installed.
 
+The campaign tests scan four synthetic phishing pages in `tests/fixtures/kits/`.
+Three come from one kit (PVC, ad-hoc recruitment and CVR lures sharing a
+script, a stylesheet, a favicon and the same markup, with one page adding an
+extra list). The fourth comes from a different kit. The tests check that the
+first three form one campaign and the fourth matches nothing. Unit tests cover
+each signal on its own, the official-copy rule, and the CLI.
+
 ## Layout
 
 ```
@@ -187,11 +270,16 @@ shineeye_hunter/
   db.py       SQLite hit store
   cli.py      argparse entry point, live feed, --test table
   scan_cli.py `shineeye scan` / `shineeye references add`
+  campaigns_cli.py `shineeye campaigns list` / `show`
+  campaigns/
+    fingerprint.py  kit fingerprint from a page capture
+    store.py        SQLite fingerprints table
+    cluster.py      pairwise signals and campaign grouping
   clone/
     capture.py    headless Chromium capture (screenshot, text, DOM features)
     embedding.py  CLIP and thumbnail image embedders
     analysis.py   clone_score signals and the combined risk score
 references/   genuine INEC screenshots (add your own)
 tests/
-  fixtures/   offline HTML pages for the scan tests
+  fixtures/   offline HTML pages for the scan tests (kits/: campaign fixtures)
 ```

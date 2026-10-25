@@ -37,12 +37,18 @@ Prince (designer).
   Combined with the domain score into a final risk score. Official INEC domains score 0.
 - `shineeye references add <url> --name <name>`: saves a reference screenshot of a genuine
   INEC page into `references/`. Refuses non-INEC domains unless `--force`.
+- `shineeye campaigns list` / `show <id>`: every scan stores a kit fingerprint (tag-only HTML
+  structure, script/stylesheet hashes, Shodan-style mmh3 favicon hash, form fields and action
+  paths, title) in the `fingerprints` table. Sites sharing a strong signal (favicon, script,
+  or HTML structure 90%+ similar) are grouped into campaigns with a confidence score and the
+  shared signals as reasons. Values also seen on official INEC pages are ignored.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
 Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream),
 `db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
-`clone/` (capture, embedding, analysis).
+`clone/` (capture, embedding, analysis), `campaigns/` (fingerprint, store, cluster),
+`campaigns_cli.py` (campaigns commands).
 
 ## Open issues
 
@@ -56,7 +62,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 ## Roadmap (in priority order)
 
 1. Campaign grouping: fingerprint phishing kits (HTML structure, JS, favicon hash, hosting,
-   registrar) and cluster sites run by the same operator.
+   registrar) and cluster sites run by the same operator. Done except hosting and registrar
+   signals, which need WHOIS/IP lookups.
 2. WhatsApp bot (WhatsApp Cloud API): forward a link or message, get a verdict in English,
    Pidgin, Hausa, Yoruba or Igbo. Includes a classifier for scam message text.
 3. Takedown evidence packs: one PDF per confirmed fake with screenshots, WHOIS,
