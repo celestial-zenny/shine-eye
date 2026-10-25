@@ -1,0 +1,7 @@
+# Extra dependencies for `shineeye scan` (page clone detection).
+# After installing, fetch the browser once: playwright install chromium
+playwright>=1.40
+open_clip_torch>=2.24
+torch>=2.1
+pillow>=10.0
+numpy>=1.26
