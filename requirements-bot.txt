@@ -1,0 +1,6 @@
+# Extra dependencies for `shineeye bot` (WhatsApp webhook, rules, translations).
+# Page scans of forwarded links also need requirements-clone.txt.
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+pyyaml>=6.0

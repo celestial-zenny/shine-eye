@@ -212,6 +212,132 @@ campaigns.
 - Every pair of sites is compared, which is fine for thousands of sites but
   not millions.
 
+## WhatsApp bot: `shineeye bot`
+
+People forward a link or a message to the ShineEye WhatsApp number and get a
+verdict back in English, Nigerian Pidgin, Hausa, Yoruba or Igbo:
+
+```
+*🛑 DANGEROUS: likely scam*
+• inec-adhoc-recruitment[.]top looks like INEC but is not an official INEC website.
+• The message talks about INEC but the link is not an official INEC website.
+💡 Don't open the link, pay or forward it. Warn the person who sent it.
+_ShineEye is an automatic check and can make mistakes._
+```
+
+```bash
+pip install -r requirements-bot.txt                     # fastapi, uvicorn, httpx, pyyaml
+shineeye bot --simulate "Forward this to 10 groups or your PVC will be cancelled"
+shineeye bot --simulate "Abeg pay N2,000 make dem release your PVC" --no-scan --json
+shineeye bot --serve --host 0.0.0.0 --port 8000         # webhook for the WhatsApp Cloud API
+shineeye bot --stats                                    # anonymous verdict counts per day
+shineeye bot --check-translations                       # missing or broken reply templates
+```
+
+`--simulate` prints the exact reply plus a table of every signal behind it.
+Links in it are scanned for real unless you pass `--no-scan`.
+
+**How a message is checked**
+
+1. Up to three links are pulled out of the text, including bare domains
+   (`inec-pvc.xyz/apply`) and defanged ones (`inec-pvc[.]xyz`, `hxxps://`).
+2. Links on the official registry (`shineeye_hunter/bot/data/official_links.yaml`)
+   are **SAFE** and are never loaded, because we don't probe live INEC systems.
+3. Every other link gets the domain score and a page scan (`shineeye scan`),
+   cached in SQLite by SHA-256 of the URL for 6 hours. The link's risk is the
+   scan's risk score, or the domain score if no scan ran: 70+ is dangerous,
+   40+ suspicious, the same cut-offs as `shineeye scan`.
+4. The text is scored with the rules in `shineeye_hunter/bot/data/scam_rules.yaml`:
+
+   | Rule | Points | Examples |
+   | --- | --- | --- |
+   | `payment` | 40 | "pay N2,000", "processing fee", "a biya kudin rajista", "sanwo", "kwụọ ụgwọ" |
+   | `personal_data` | 40 | "send your BVN", "enter your ATM PIN", "your OTP" |
+   | `chain_share` | 30 | "share to 5 groups", "send am give 10 people", "tura zuwa rukuni 5", "fi ranṣẹ́ sí gbogbo" |
+   | `cash_reward` | 25 | "INEC grant", "you have won N50,000", "tallafi", "owo ọ̀fẹ́" |
+   | `unofficial_link` | 25 | the message names INEC but links to a non-registry site |
+   | `fake_portal` | 20 | PVC, CVR, voter registration, ad-hoc recruitment, "katin zaɓe", "káàdì ìdìbò", "kaadị ntuli aka" |
+   | `urgency` | 15 | "deadline", "closes in 24 hours", "will be cancelled", "sharp sharp", "gaggawa" |
+
+   Each rule counts once. 30+ is suspicious and 60+ dangerous, so a message
+   that just mentions PVC registration (20) gets no warning, while "pay N2,000
+   for your PVC" (60) is dangerous. `payment` and `personal_data` are skipped
+   when a negation comes right before the match, so "never send your BVN"
+   counts as advice, not a scam. Matching ignores case, accents and tone marks.
+5. The verdict is the worse of the link and text levels: **DANGEROUS**,
+   **SUSPICIOUS**, or **SAFE** (all links official and no text warning). When
+   nothing is found and no official link is present, the bot says it found
+   **no scam signs** but can't confirm the message is from INEC. It never
+   calls an unknown link safe.
+
+The reply comes in the language the message is written in, picked by counting
+marker words and letters (ẹ ṣ for Yoruba, ụ ị ṅ for Igbo, ɗ ƙ ɓ for Hausa);
+English is the default. It gives the two strongest reasons and one tip.
+Dangerous domains are written defanged (`inec-pvc[.]xyz`) so they aren't
+clickable, and replies are sent with link previews off.
+
+**Editing words.** Reply templates live in
+`shineeye_hunter/bot/data/translations.yaml`; scam phrases and language
+markers live in `scam_rules.yaml`. Both are commented for non-developers. A
+missing line falls back to English, and `shineeye bot --check-translations`
+(also a test) lists gaps. **The Pidgin, Hausa, Yoruba and Igbo text and
+keywords are a first draft and need a native speaker's review.**
+
+**Connecting WhatsApp.** Create a Meta app with the WhatsApp product, point its
+webhook at `https://<your-host>/webhook`, subscribe to `messages`, and set
+these environment variables (credentials are read from env vars only):
+
+| Variable | Meaning |
+| --- | --- |
+| `WHATSAPP_VERIFY_TOKEN` | Any string. Enter the same value in the Meta dashboard for the GET handshake |
+| `WHATSAPP_APP_SECRET` | App secret. Every POST must carry a valid `X-Hub-Signature-256`, or it's rejected with 403. With no secret set, all POSTs are rejected |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Used to send replies through the Graph API |
+| `WHATSAPP_API_VERSION` | Graph API version (default `v21.0`) |
+| `SHINEEYE_HASH_SALT` | Secret salt for hashing sender IDs. Without it, a random salt is used per run |
+| `SHINEEYE_BOT_DB` | SQLite file (default `shineeye_bot.db`) |
+| `SHINEEYE_BOT_SCAN` | `0` turns page scans off (domain score and text rules only) |
+| `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
+| `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
+| `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited) |
+
+The webhook answers 200 straight away and replies from a background task,
+because a page scan can take longer than Meta waits before re-delivering. A
+message ID that's re-delivered is answered only once. Voice notes and images
+without captions get a short "send me text or a link" reply.
+
+**Privacy.** The bot stores no phone numbers and no message text. The phone
+number is held in memory only long enough to send the reply. SQLite keeps:
+
+- `bot_scan_cache`: SHA-256 of the URL, a scan summary (scores, final host,
+  which fields the page asks for) and the scan time. The URL itself isn't stored.
+- `bot_verdicts`: count per day, verdict and reply language.
+- `bot_senders`: one HMAC-SHA256 of the sender ID, keyed with
+  `SHINEEYE_HASH_SALT` and cut to 16 hex characters, per day, used to count
+  unique users. It's keyed because a plain hash of a phone number can be
+  reversed by trying every number.
+
+Logs contain only the hashed sender, verdict, language and link count. They
+never include text, URLs or numbers. The uvicorn access log is off because the
+handshake URL carries the verify token. Forwarded links are scanned with the
+same no-submit guard as `shineeye scan`, and only if the host resolves to a
+public IP address, so a link to `127.0.0.1` or a cloud metadata address can't
+make the server load its own internal pages.
+
+**Limits.**
+- The rules and thresholds were tuned on examples written for the tests, not
+  on real scam messages collected in the wild. Accuracy on real traffic is
+  unmeasured. Collect approved samples and measure before quoting numbers.
+- Language detection is word counting. Short or mixed-language messages fall
+  back to English or pick the language with the most markers.
+- Shortened links (bit.ly) score low on the domain check. The page scan
+  follows the redirect, but without scans only the text rules can flag them.
+- The public-IP check runs on the link's own host. A public page that
+  redirects to, or loads resources from, a private address isn't blocked.
+- Rate limiting and duplicate detection are in memory, per process. Run one
+  worker, or move them to a shared store before scaling out.
+- The registry holds the four domains in the scorer's whitelist. Their
+  `last_checked` fields are empty until someone confirms each on INEC's site.
+
 ## Database
 
 ```sql
@@ -261,6 +387,16 @@ extra list). The fourth comes from a different kit. The tests check that the
 first three form one campaign and the fourth matches nothing. Unit tests cover
 each signal on its own, the official-copy rule, and the CLI.
 
+The bot tests post mocked WhatsApp Cloud API payloads to the FastAPI app with
+a valid or invalid `X-Hub-Signature-256`, and use a fake sender in place of
+the Graph API, so no real API calls are made. They cover the handshake,
+duplicate deliveries, status updates, voice notes and image captions, each
+scam rule in all five languages, negated warnings, language detection, the
+registry, template completeness, the scan cache and its 6-hour expiry, the
+public-IP guard, rate limiting, and a check that neither the database nor the
+logs contain a phone number or message text. One test runs the bot's real
+page scan against the fake INEC fixture in headless Chromium.
+
 ## Layout
 
 ```
@@ -271,6 +407,18 @@ shineeye_hunter/
   cli.py      argparse entry point, live feed, --test table
   scan_cli.py `shineeye scan` / `shineeye references add`
   campaigns_cli.py `shineeye campaigns list` / `show`
+  bot_cli.py  `shineeye bot --simulate / --serve / --stats`
+  bot/
+    app.py          FastAPI webhook (handshake, signature check, background replies)
+    service.py      message in, reply out; rate limit and anonymous counts
+    checker.py      links + registry + domain score + cached page scan + text rules -> verdict
+    classifier.py   scam rules and reply-language detection
+    urls.py         link extraction (bare and defanged domains)
+    registry.py     official INEC links
+    translations.py reply templates and formatting
+    store.py        SQLite scan cache, verdict counts, hashed senders
+    whatsapp.py     webhook payload parsing, X-Hub-Signature-256, Graph API client
+    data/           official_links.yaml, scam_rules.yaml, translations.yaml (team-editable)
   campaigns/
     fingerprint.py  kit fingerprint from a page capture
     store.py        SQLite fingerprints table

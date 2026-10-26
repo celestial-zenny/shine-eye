@@ -1,0 +1,145 @@
+# Election-scam rules for message text, and words that tell us which
+# language to reply in.
+#
+# HOW MATCHING WORKS (so you can edit this without reading code)
+# - Text is lower-cased and accents/tone marks are removed before matching,
+#   so "káàdì ìdìbò" matches the phrase "kaadi idibo", and Hausa ɗ ƙ ɓ ƴ
+#   become d k b y. Write phrases without accents.
+# - A phrase matches whole words only: "pvc" does not match "pvcs".
+#   End a phrase with * to match any ending: "rajista*" matches "rajistar".
+# - Every rule is checked in every language (people mix languages).
+# - A rule counts once, however many of its phrases match. Its points are
+#   added up; 30+ is SUSPICIOUS and 60+ is DANGEROUS.
+# - Rules with `negatable: true` are ignored when one of the `negations`
+#   words comes right before the match ("never send your BVN" is advice,
+#   not a scam).
+# - `patterns` are regular expressions for developers; leave them alone
+#   unless you know regex.
+#
+# The Pidgin, Hausa, Yoruba and Igbo lists are a first draft and need a
+# native speaker to check them and add the words scammers really use.
+
+thresholds:
+  suspicious: 30
+  dangerous: 60
+
+# Added in code when a message mentions INEC but links somewhere that is not
+# in official_links.yaml (reason key: unofficial_link).
+unofficial_link_points: 25
+
+negations: [never, not, "don't", dont, "no", kada, kar, ma, enyela, ezigala, akwula, etinyela]
+
+rules:
+  claims_inec:
+    # Context only: worth 0 points on its own.
+    points: 0
+    phrases:
+      en: [inec, independent national electoral commission, electoral commission]
+      ha: [hukumar zabe]
+      yo: [ajo eleto idibo]
+      ig: [ndi inec]
+
+  fake_portal:
+    points: 20
+    phrases:
+      en: [pvc, pvcs, permanent voter card, voter card, voters card, "voter's card", cvr,
+           voter registration, register to vote, registration portal, recruitment portal,
+           recruitment, recruiting, ad hoc, ad-hoc, adhoc, election job*, polling staff,
+           pvc verification, verify your pvc, collect your pvc, apply now]
+      pcm: [inec work, election work, collect your card]
+      ha: [katin zabe, rajista*, rijista*, "daukar ma'aikata", aikin zabe, aikin inec]
+      yo: [kaadi idibo, kadi idibo, iforukosile, forukosile, ise inec, ise idibo]
+      ig: [kaadi ntuli aka, ntuli aka, ndebanye aha, debanye aha, oru inec, oru ntuli aka]
+
+  chain_share:
+    points: 30
+    phrases:
+      en: [forward as received, "don't break the chain", share to all your groups,
+           share with all your contacts, send to all your contacts, forward to all your contacts,
+           forward to all your groups, share before it is deleted, share before they delete]
+      pcm: [forward am give, share am give, send am give, make you forward am, make you share am]
+      ha: [tura wa kowa, tura wa dukkan]
+      yo: [fi ranse si gbogbo]
+      ig: [zigara ndi otu, zigara mmadu niile]
+    patterns:
+      # "share this to 5 groups", "forward to ten contacts", "send am give 10 people"
+      - '\b(share|forward|send|post|broadcast|tura|aika|ranse|zipu|zigara|ziga)\b.{0,40}?\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twenty|all|every|many|plenty|biyar|goma|marun|mewa|ise|iri)\b.{0,15}?\b(groups?|contacts?|people|persons|friends|chats|rukuni|kungiyoyi|egbe|otu)\b'
+      # number after the group word: "tura zuwa rukuni 5"
+      - '\b(share|forward|send|post|broadcast|tura|aika|ranse|zipu|zigara|ziga)\b.{0,40}?\b(groups?|contacts?|rukuni|kungiyoyi|egbe|otu)\s+\d+\b'
+
+  payment:
+    points: 40
+    negatable: true
+    phrases:
+      en: [processing fee, registration fee, application fee, activation fee, verification fee,
+           form fee, printing fee, account number, account no, pay now, make payment, make a payment,
+           recharge card, airtime pin]
+      pcm: [pay money, send money, drop money, pay small money, pay small]
+      ha: [biya kudi, a biya, ka biya, kudin rajista, kudin fom]
+      yo: [sanwo, san owo, owo iforukosile]
+      ig: [kwuo ugwo, kwuo ego, ziga ego, ego ndebanye aha]
+    patterns:
+      # "pay N2,000", "transfer ₦5000", "send 1500 naira"
+      - '\b(pay|paid|payment|transfer|send|deposit)\b.{0,25}?(₦\s?\d|\bn\s?\d|\b\d[\d,.]*\s?(naira|ngn)\b|\b\d+k\b)'
+      # "N2,000 processing charge"
+      - '(₦|\bn)\s?\d[\d,.]*\b.{0,25}?\b(fee|charge|payment)'
+
+  personal_data:
+    points: 40
+    negatable: true
+    phrases:
+      en: [your bvn, your otp, your atm pin, your card pin, your card details, your card number, your password]
+    patterns:
+      - '\b(send|enter|provide|submit|drop|reply|share|give|input|type|fill|confirm|update|aiko|turo|ranse|ziga|zitere|nye)\b.{0,40}?\b(bvn|nin|otp|cvv|pin|password|card (number|details)|account details)\b'
+
+  cash_reward:
+    points: 25
+    phrases:
+      en: [grant, palliative, empowerment, cash gift, cash reward, free money, free data, free airtime,
+           bonus, stipend, claim your, you have won, "you've won", you have been selected,
+           "you've been selected", congratulations]
+      pcm: [dem go pay you, collect your money, free money]
+      ha: [tallafi*, kyautar kudi]
+      yo: [owo ofe, ebun owo]
+      ig: ["ego n'efu", ego nefu, onyinye ego]
+    patterns:
+      - '\b(get|receive|win|won|claim|earn|collect)\b.{0,20}?(₦\s?\d|\bn\s?\d|\b\d[\d,.]*\s?(naira|ngn)\b|\b\d+k\b)'
+
+  urgency:
+    points: 15
+    phrases:
+      en: [deadline, last chance, last day, urgent*, hurry, act now, expires today, closes today,
+           ends today, before midnight, today only, will be cancelled, will be canceled, will be blocked,
+           will be deactivated, will be invalid, will be deleted, lose your vote, lose your pvc]
+      pcm: [sharp sharp, quick quick, e go cancel, dem go cancel, dem go block]
+      ha: [gaggawa, "wa'adi", karshen lokaci, za a soke]
+      yo: [kiakia, ojo ipari, yoo fagile]
+      ig: [ngwa ngwa, ubochi ikpeazu, a ga-akagbu]
+    patterns:
+      - '\b(within|in|before)\s+\d+\s*(hours?|hrs?|days?|mins?|minutes?)\b'
+      - '\b(expires?|closes?|ends?)\s+(today|tonight|tomorrow|soon|in\s+\d+)\b'
+
+# Language detection. Each `strong` word found adds 2 points, each `weak`
+# word 1 point, each `letters` character 2 points (at most 4 from letters).
+# The language with the most points wins if it has 2 or more; otherwise we
+# reply in English.
+languages:
+  pcm:
+    strong: [abeg, una, dey, wetin, oya, wey, dem, sabi, wahala, comot, pikin, no be, make you,
+             e go, sef, abi, shey, wan, sharp sharp, howfa]
+    weak: [na, don, am, go]
+  ha:
+    strong: [yanzu, wannan, akwai, saboda, hukumar, katin, don allah, mutane, kuma, domin, yaya,
+             sannu, nawa, gobe, kudi, kudin, biya, zabe, rajista, aiko, wadannan, daga, tare, tura]
+    weak: [ka, ku, ki, za, ba, ne, ce, da, sai, yau, shi]
+    letters: "ɗƙɓƴ"
+  yo:
+    strong: [jowo, ekaaro, ekaabo, bawo, kaadi idibo, idibo, owo, sanwo, loni, awon, eyin, lati,
+             pelu, nitori, gbogbo, iforukosile, ranse, oruko, egbe, kiakia, ojo]
+    weak: [ti, ni, mo, ko, yin, se, wa, si]
+    letters: "ẹṣ"
+  ig:
+    strong: [biko, unu, ndi, nke, ntuli, maka, anyi, kedu, daalu, ego, zipu, zigara, taa, debanye,
+             onye, ihe, oru, ugbu]
+    weak: [ka, gi, ya, ga]
+    letters: "ụịṅ"
