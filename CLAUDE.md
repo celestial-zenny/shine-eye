@@ -42,13 +42,25 @@ Prince (designer).
   paths, title) in the `fingerprints` table. Sites sharing a strong signal (favicon, script,
   or HTML structure 90%+ similar) are grouped into campaigns with a confidence score and the
   shared signals as reasons. Values also seen on official INEC pages are ignored.
+- `shineeye bot` (`shineeye_hunter/bot/`): FastAPI webhook for the WhatsApp Cloud API
+  (verify-token handshake, X-Hub-Signature-256 check, 200 at once and reply from a background
+  task). Per message: up to 3 links; official registry links (`bot/data/official_links.yaml`)
+  are SAFE and never scanned; others get the domain score plus `scan` (cached by URL SHA-256
+  for 6 h, only public-IP hosts). Text is scored by rules in `bot/data/scam_rules.yaml`
+  (payment 40, personal_data 40, chain_share 30, cash_reward 25, unofficial_link 25,
+  fake_portal 20, urgency 15; 30+ suspicious, 60+ dangerous) with phrases in en/pcm/ha/yo/ig.
+  Verdict SAFE / SUSPICIOUS / DANGEROUS, or NO_SIGNS when nothing is found (never "safe" for
+  an unknown link). Reply in the detected language with 2 reasons and a tip; templates in
+  `bot/data/translations.yaml`. Stores no phone numbers or text: only HMAC-hashed sender IDs
+  per day and verdict counts. `--simulate "msg"`, `--serve`, `--stats`, `--check-translations`.
+  Credentials from env vars only (see README).
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
 Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream),
 `db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
 `clone/` (capture, embedding, analysis), `campaigns/` (fingerprint, store, cluster),
-`campaigns_cli.py` (campaigns commands).
+`campaigns_cli.py` (campaigns commands), `bot/` (WhatsApp bot), `bot_cli.py` (bot command).
 
 ## Open issues
 
@@ -58,6 +70,11 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   guesses. Calibrate against real clones and unrelated sites.
 - gvly.xyz is only caught by a hardcoded known-bad list; clone detection should catch
   such domains on its own.
+- Bot: Pidgin, Hausa, Yoruba and Igbo templates and keywords are a first draft; a native
+  speaker must review them. Rule points and thresholds are tuned only on test examples;
+  measure on approved real scam messages. Registry `last_checked` dates are empty until each
+  domain is confirmed on INEC's site. Rate limit and duplicate-ID tracking are in memory
+  (one worker only).
 
 ## Roadmap (in priority order)
 
@@ -65,7 +82,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
    registrar) and cluster sites run by the same operator. Done except hosting and registrar
    signals, which need WHOIS/IP lookups.
 2. WhatsApp bot (WhatsApp Cloud API): forward a link or message, get a verdict in English,
-   Pidgin, Hausa, Yoruba or Igbo. Includes a classifier for scam message text.
+   Pidgin, Hausa, Yoruba or Igbo. Includes a classifier for scam message text. Done; needs
+   native-speaker review of translations and a live test against a Meta test number.
 3. Takedown evidence packs: one PDF per confirmed fake with screenshots, WHOIS,
    kit fingerprint, and registrar, host and INEC contacts.
 4. Dashboard (Next.js on Vercel, Supabase Postgres): threat map, campaign view, takedown

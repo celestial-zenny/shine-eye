@@ -1,0 +1,162 @@
+# ShineEye WhatsApp bot replies, one block per language.
+#
+# Team: edit the words freely. Keep these rules:
+# - Do not rename the keys (SAFE, lookalike_domain, footer ...).
+# - Keep anything in {curly brackets} exactly as it is, e.g. {domain}.
+#   The bot fills it in. A test checks every language has every key and the
+#   same {placeholders} as English.
+# - If a line is missing in a language, the bot uses the English line.
+# - WhatsApp formatting: *bold*, _italic_. The bot adds those itself around
+#   the verdict and footer, so do not add more.
+#
+# Languages: en English, pcm Nigerian Pidgin, ha Hausa, yo Yoruba, ig Igbo.
+# The pcm, ha, yo and ig text is a first draft. A native speaker must check
+# it before the demo.
+#
+# Placeholders: {domain} web address, {name} official INEC site name,
+# {fields} what a page asks for (BVN, NIN, card details, PIN, password).
+
+en:
+  verdict:
+    SAFE: "✅ SAFE: official INEC link"
+    SUSPICIOUS: "⚠️ SUSPICIOUS: be careful"
+    DANGEROUS: "🛑 DANGEROUS: likely scam"
+    NO_SIGNS: "ℹ️ No scam signs found"
+  reasons:
+    official_link: "{domain} is the {name}."
+    known_bad: "{domain} is a known scam website."
+    lookalike_domain: "{domain} looks like INEC but is not an official INEC website."
+    clone_page: "The page copies the look or wording of INEC's website."
+    asks_personal_data: "The page asks for private details ({fields})."
+    unofficial_link: "The message talks about INEC but the link is not an official INEC website."
+    fake_portal: "It offers PVC, voter registration or INEC jobs, the usual bait of fake portals."
+    chain_share: "It tells you to forward it to many groups. Real INEC notices never ask this."
+    payment: "It asks for money. INEC never charges for registration, PVC or recruitment."
+    personal_data: "It asks for your BVN, PIN, OTP or password. Never share these."
+    cash_reward: "It promises money or gifts, a common scam trick."
+    urgency: "It uses a fake deadline or threat to rush you."
+  tips:
+    SAFE: "If unsure, type inecnigeria.org yourself. INEC never asks you to pay."
+    SUSPICIOUS: "Don't enter your details. Check news only on inecnigeria.org or INEC's verified pages."
+    DANGEROUS: "Don't open the link, pay or forward it. Warn the person who sent it."
+    NO_SIGNS: "I can't confirm it is from INEC. Official information is on inecnigeria.org. Send me any election link or message to check it."
+  messages:
+    unsupported: "I can check text messages and links. Please send the link or paste the message text."
+    rate_limited: "You have sent many checks. Please try again in an hour."
+    footer: "ShineEye is an automatic check and can make mistakes."
+
+pcm:
+  verdict:
+    SAFE: "✅ E SAFE: na official INEC link"
+    SUSPICIOUS: "⚠️ E NO CLEAR: shine your eye"
+    DANGEROUS: "🛑 DANGER: e be like scam"
+    NO_SIGNS: "ℹ️ I no see any scam sign"
+  reasons:
+    official_link: "{domain} na di {name}."
+    known_bad: "{domain} na scam website wey we don know before."
+    lookalike_domain: "{domain} dey form like INEC but e no be INEC official website."
+    clone_page: "Di page dey copy how INEC website take look or wetin dem write for am."
+    asks_personal_data: "Di page dey ask for your private details ({fields})."
+    unofficial_link: "Di message dey talk about INEC but di link no be INEC official website."
+    fake_portal: "E dey promise PVC, voter registration or INEC work. Na so fake portal dey take catch people."
+    chain_share: "E dey tell you make you forward am give plenty groups. Real INEC message no dey ask dat one."
+    payment: "E dey ask for money. INEC no dey collect money for registration, PVC or recruitment."
+    personal_data: "E dey ask for your BVN, PIN, OTP or password. No give anybody."
+    cash_reward: "E dey promise money or gift. Na old scam trick be dat."
+    urgency: "E dey use fake deadline or threat make you rush."
+  tips:
+    SAFE: "If you no sure, type inecnigeria.org by yourself. INEC no dey collect money."
+    SUSPICIOUS: "No put your details. Check news only for inecnigeria.org or INEC verified pages."
+    DANGEROUS: "No open di link, no pay anything, no forward am. Warn di person wey send am."
+    NO_SIGNS: "I no fit confirm say e come from INEC. Correct info dey for inecnigeria.org. Send me any election link or message make I check am."
+  messages:
+    unsupported: "I fit check text message and link. Abeg send di link or paste di message."
+    rate_limited: "You don send plenty checks. Abeg try again after one hour."
+    footer: "ShineEye na automatic check, e fit make mistake."
+
+ha:
+  verdict:
+    SAFE: "✅ BABU MATSALA: mahaɗin INEC na hukuma ne"
+    SUSPICIOUS: "⚠️ AKWAI SHAKKU: a yi hankali"
+    DANGEROUS: "🛑 HAƊARI: yana kama da damfara"
+    NO_SIGNS: "ℹ️ Ban ga alamar damfara ba"
+  reasons:
+    official_link: "{domain} shi ne {name}."
+    known_bad: "{domain} sanannen shafin damfara ne."
+    lookalike_domain: "{domain} yana kama da INEC amma ba shafin INEC na hukuma ba ne."
+    clone_page: "Shafin yana kwaikwayon kamanni ko rubutun shafin INEC."
+    asks_personal_data: "Shafin yana neman bayananka na sirri ({fields})."
+    unofficial_link: "Saƙon yana magana kan INEC amma mahaɗin ba na INEC na hukuma ba ne."
+    fake_portal: "Yana alƙawarin katin zaɓe, rajistar masu zaɓe ko aikin INEC. Haka shafukan bogi ke yaudarar mutane."
+    chain_share: "Yana cewa ka tura shi zuwa ƙungiyoyi da yawa. Sahihin saƙon INEC ba ya neman haka."
+    payment: "Yana neman kuɗi. INEC ba ta karɓar kuɗi don rajista, katin zaɓe ko ɗaukar ma'aikata."
+    personal_data: "Yana neman BVN, PIN, OTP ko kalmar sirrinka. Kada ka ba kowa."
+    cash_reward: "Yana alƙawarin kuɗi ko kyauta. Wannan dabarar damfara ce."
+    urgency: "Yana amfani da wa'adin bogi ko barazana don ya gaggauta ka."
+  tips:
+    SAFE: "Idan ba ka da tabbas, rubuta inecnigeria.org da kanka. INEC ba ta karɓar kuɗi."
+    SUSPICIOUS: "Kada ka saka bayananka. Duba labarai a inecnigeria.org ko shafukan INEC da aka tabbatar kawai."
+    DANGEROUS: "Kada ka buɗe mahaɗin, kada ka biya komai, kada ka tura shi. Ka gargaɗi wanda ya aiko maka."
+    NO_SIGNS: "Ba zan iya tabbatar cewa daga INEC ya fito ba. Sahihin bayani yana a inecnigeria.org. Aiko min kowane mahaɗi ko saƙon zaɓe don in duba."
+  messages:
+    unsupported: "Zan iya duba saƙonnin rubutu da mahaɗi. Don Allah aiko mahaɗin ko rubutun saƙon."
+    rate_limited: "Ka aiko bincike da yawa. Don Allah sake gwadawa bayan awa ɗaya."
+    footer: "ShineEye bincike ne na atomatik, yana iya yin kuskure."
+
+yo:
+  verdict:
+    SAFE: "✅ Ó DÁA: ìjápọ̀ INEC tòótọ́ ni"
+    SUSPICIOUS: "⚠️ Ẹ ṢỌ́RA: ó ní àmì ẹ̀tàn"
+    DANGEROUS: "🛑 EWU: ó dàbí jìbìtì"
+    NO_SIGNS: "ℹ️ Mi ò rí àmì jìbìtì"
+  reasons:
+    official_link: "{domain} ni {name}."
+    known_bad: "{domain} jẹ́ ojú-òpó jìbìtì tí a ti mọ̀."
+    lookalike_domain: "{domain} dàbí INEC ṣùgbọ́n kì í ṣe ojú-òpó INEC tòótọ́."
+    clone_page: "Ojú-ìwé náà ń ṣe àfarawé ìrísí tàbí ọ̀rọ̀ ojú-òpó INEC."
+    asks_personal_data: "Ojú-ìwé náà ń béèrè àwọn àlàyé àṣírí rẹ ({fields})."
+    unofficial_link: "Ọ̀rọ̀ náà sọ nípa INEC ṣùgbọ́n ìjápọ̀ náà kì í ṣe ti INEC."
+    fake_portal: "Ó ń ṣèlérí káàdì ìdìbò (PVC), ìforúkọsílẹ̀ olùdìbò tàbí iṣẹ́ INEC. Báyìí ni àwọn ojú-òpó irọ́ ṣe ń tan ènìyàn."
+    chain_share: "Ó ní kí o fi ránṣẹ́ sí ọ̀pọ̀lọpọ̀ ẹgbẹ́. Ìkéde INEC tòótọ́ kì í béèrè èyí."
+    payment: "Ó ń béèrè owó. INEC kì í gba owó fún ìforúkọsílẹ̀, PVC tàbí iṣẹ́."
+    personal_data: "Ó ń béèrè BVN, PIN, OTP tàbí ọ̀rọ̀ aṣínà rẹ. Má ṣe fún ẹnikẹ́ni."
+    cash_reward: "Ó ń ṣèlérí owó tàbí ẹ̀bùn. Ọgbọ́n jìbìtì ni èyí."
+    urgency: "Ó ń lo ọjọ́ ìparí irọ́ tàbí ìhalẹ̀ láti kán ọ lójú."
+  tips:
+    SAFE: "Tí o kò bá dá ọ lójú, tẹ inecnigeria.org fúnra rẹ. INEC kì í gba owó."
+    SUSPICIOUS: "Má ṣe fi àlàyé rẹ sílẹ̀. Wo ìròyìn lórí inecnigeria.org tàbí àwọn ojú-ìwé INEC tí a fọwọ́sí nìkan."
+    DANGEROUS: "Má ṣí ìjápọ̀ náà, má san owó kankan, má sì fi ránṣẹ́. Kìlọ̀ fún ẹni tó fi ránṣẹ́."
+    NO_SIGNS: "Mi ò lè fìdí rẹ̀ múlẹ̀ pé láti ọ̀dọ̀ INEC ló ti wá. Àlàyé tòótọ́ wà lórí inecnigeria.org. Fi ìjápọ̀ tàbí ọ̀rọ̀ ìdìbò èyíkéyìí ránṣẹ́ sí mi kí n yẹ̀ ẹ́ wò."
+  messages:
+    unsupported: "Mo lè yẹ ọ̀rọ̀ àti ìjápọ̀ wò. Jọ̀wọ́ fi ìjápọ̀ náà ránṣẹ́ tàbí lẹ ọ̀rọ̀ náà."
+    rate_limited: "O ti fi ọ̀pọ̀ àyẹ̀wò ránṣẹ́. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i lẹ́yìn wákàtí kan."
+    footer: "ShineEye jẹ́ àyẹ̀wò aládàáṣe, ó lè ṣe àṣìṣe."
+
+ig:
+  verdict:
+    SAFE: "✅ Ọ DỊ MMA: njikọ INEC n'ezie"
+    SUSPICIOUS: "⚠️ Ọ DỊ ENYO: kpachara anya"
+    DANGEROUS: "🛑 IHE EGWU: ọ dị ka aghụghọ"
+    NO_SIGNS: "ℹ️ Ahụghị m akara aghụghọ"
+  reasons:
+    official_link: "{domain} bụ {name}."
+    known_bad: "{domain} bụ weebụsaịtị aghụghọ a maara ama."
+    lookalike_domain: "{domain} yiri INEC mana ọ bụghị weebụsaịtị INEC n'ezie."
+    clone_page: "Peeji a na-eṅomi ọdịdị ma ọ bụ okwu weebụsaịtị INEC."
+    asks_personal_data: "Peeji a na-arịọ maka nkọwa nzuzo gị ({fields})."
+    unofficial_link: "Ozi a na-ekwu maka INEC mana njikọ ya abụghị nke INEC."
+    fake_portal: "Ọ na-ekwe nkwa kaadị ntuli aka (PVC), ndebanye aha ma ọ bụ ọrụ INEC. Otú a ka weebụsaịtị adịgboroja si aghọgbu mmadụ."
+    chain_share: "Ọ sị gị zigara ya ọtụtụ otu. Ezigbo ozi INEC anaghị arịọ nke a."
+    payment: "Ọ na-arịọ ego. INEC anaghị ana ego maka ndebanye aha, PVC ma ọ bụ ọrụ."
+    personal_data: "Ọ na-arịọ BVN, PIN, OTP ma ọ bụ paswọọdụ gị. Enyela onye ọ bụla."
+    cash_reward: "Ọ na-ekwe nkwa ego ma ọ bụ onyinye. Nke a bụ aghụghọ a ma ama."
+    urgency: "Ọ na-eji ụbọchị njedebe ụgha ma ọ bụ iyi egwu mee ka ị gbaa ọsọ."
+  tips:
+    SAFE: "Ọ bụrụ na o doghị gị anya, pịa inecnigeria.org n'onwe gị. INEC anaghị ana ego."
+    SUSPICIOUS: "Etinyela nkọwa gị. Lelee akụkọ naanị na inecnigeria.org ma ọ bụ peeji INEC a kwadoro."
+    DANGEROUS: "Emepela njikọ ahụ, akwụla ụgwọ ọ bụla, ezigakwala ya. Dọọ onye zitere ya aka na ntị."
+    NO_SIGNS: "Enweghị m ike ikwenye na ọ si n'aka INEC. Ezigbo ozi dị na inecnigeria.org. Zitere m njikọ ma ọ bụ ozi ntuli aka ọ bụla ka m lelee ya."
+  messages:
+    unsupported: "Enwere m ike ilele ozi ederede na njikọ. Biko ziga njikọ ahụ ma ọ bụ mado ozi ahụ."
+    rate_limited: "Ị zitela ọtụtụ nlele. Biko nwaa ọzọ mgbe otu awa gachara."
+    footer: "ShineEye bụ nlele akpaaka, ọ nwere ike ime njehie."
