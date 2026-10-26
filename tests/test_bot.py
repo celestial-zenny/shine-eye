@@ -1,0 +1,400 @@
+"""WhatsApp bot logic: links, rules, languages, registry, replies, cache, privacy (offline)."""
+
+import sqlite3
+
+import pytest
+
+pytest.importorskip("yaml")
+
+from shineeye_hunter.bot.checker import Checker, ScanUnavailable, is_public_host
+from shineeye_hunter.bot.classifier import Classifier, fold
+from shineeye_hunter.bot.config import BotConfig
+from shineeye_hunter.bot.registry import Registry
+from shineeye_hunter.bot.service import Bot
+from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
+from shineeye_hunter.bot.translations import Translations
+from shineeye_hunter.bot.urls import defang, extract_urls
+from shineeye_hunter.bot.whatsapp import IncomingMessage
+from shineeye_hunter.cli import main
+from shineeye_hunter.scorer import is_whitelisted
+
+CLASSIFIER = Classifier()
+REGISTRY = Registry()
+TRANSLATIONS = Translations()
+
+
+class FakeScanner:
+    """Stands in for a page scan; records which URLs it was asked to load."""
+
+    def __init__(self, summary=None, error=None):
+        self.summary = summary or {"risk_score": 10, "domain_score": 0, "clone_score": 5,
+                                   "final_host": "example.com", "asks_for": [], "clone_reasons": []}
+        self.error = error
+        self.calls = []
+
+    def __call__(self, url):
+        self.calls.append(url)
+        if self.error:
+            raise ScanUnavailable(self.error)
+        return dict(self.summary)
+
+
+def checker(tmp_path, scanner=None):
+    return Checker(CLASSIFIER, REGISTRY, scanner, BotStore(tmp_path / "bot.db"))
+
+
+# --- links ---------------------------------------------------------------
+
+@pytest.mark.parametrize("text, expected", [
+    ("go to https://inec-pvc.xyz/apply now.", ["https://inec-pvc.xyz/apply"]),
+    ("visit inec-pvc.xyz/apply, quick", ["http://inec-pvc.xyz/apply"]),
+    ("defanged: inec-pvc[.]xyz and hxxps://evil(.)top/x", ["http://inec-pvc.xyz", "https://evil.top/x"]),
+    ("(see cvr.inecnigeria.org)", ["http://cvr.inecnigeria.org"]),
+    ("mail info@inecnigeria.org", []),
+    ("e.g. Mr.Smith, N2.000 and v1.2", []),
+    ("https://a.com https://a.com https://b.com", ["https://a.com", "https://b.com"]),
+])
+def test_extract_urls(text, expected):
+    assert extract_urls(text) == expected
+
+
+def test_extract_urls_caps_at_three():
+    assert len(extract_urls(" ".join(f"site{i}.xyz" for i in range(6)))) == 3
+
+
+def test_defang():
+    assert defang("inec-pvc.xyz") == "inec-pvc[.]xyz"
+
+
+# --- rules -----------------------------------------------------------------
+
+@pytest.mark.parametrize("text, rule", [
+    ("Register for your PVC online today", "fake_portal"),
+    ("INEC ad-hoc staff recruitment", "fake_portal"),
+    ("Share this to 5 groups now", "chain_share"),
+    ("forward to ten contacts", "chain_share"),
+    ("Pay N2,000 to collect your card", "payment"),
+    ("there is a processing fee", "payment"),
+    ("transfer 1500 naira", "payment"),
+    ("send your BVN and ATM PIN", "personal_data"),
+    ("you have won N50,000", "cash_reward"),
+    ("deadline is today", "urgency"),
+    ("portal closes in 24 hours", "urgency"),
+    ("Abeg send am give 10 people", "chain_share"),
+    ("Ku tura zuwa rukuni 5", "chain_share"),
+    ("A biya kudin rajista", "payment"),
+    ("Ẹ sanwó fún káàdì ìdìbò", "payment"),
+    ("Kwụọ ụgwọ taa", "payment"),
+    ("Katin zaɓe", "fake_portal"),
+])
+def test_rule_matches(text, rule):
+    assert rule in CLASSIFIER.classify(text).rules
+
+
+@pytest.mark.parametrize("text", [
+    "Never send your BVN to anyone",
+    "INEC does not charge any processing fee",
+    "Don't pay N2000 to anyone for a PVC",
+])
+def test_negated_warnings_are_not_scams(text):
+    result = CLASSIFIER.classify(text)
+    assert not result.rules & {"payment", "personal_data"}, result.matches
+
+
+def test_whole_words_only():
+    assert CLASSIFIER.classify("pvcx adhocracy cvrx").score == 0
+
+
+def test_rule_counts_once():
+    result = CLASSIFIER.classify("pay N500 now, pay N500 again, processing fee")
+    assert [m.rule for m in result.matches].count("payment") == 1
+    assert result.score == 40
+
+
+def test_fold_strips_tone_marks_and_hooks():
+    assert fold("Káàdì  Ìdìbò") == "kaadi idibo"
+    assert fold("ɗaukar ƙasa ɓarna ƴan") == "daukar kasa barna yan"
+
+
+# --- language ---------------------------------------------------------------
+
+@pytest.mark.parametrize("text, lang", [
+    ("Please check this link for me", "en"),
+    ("Abeg wetin dey happen for this link?", "pcm"),
+    ("Don Allah ku duba wannan sako", "ha"),
+    ("Ẹ jọ̀wọ́, ẹ wo ìjápọ̀ yìí", "yo"),
+    ("Biko lee ozi a maka m", "ig"),
+    ("", "en"),
+    ("ok", "en"),
+])
+def test_detect_language(text, lang):
+    assert CLASSIFIER.detect_language(text) == lang
+
+
+# --- registry ---------------------------------------------------------------
+
+@pytest.mark.parametrize("host, name", [
+    ("inecnigeria.org", "INEC website"),
+    ("www.inecnigeria.org", "INEC website"),
+    ("cvr.inecnigeria.org", "INEC CVR portal (voter registration)"),
+    ("inecelectionresults.ng", "INEC Result Viewing Portal (IReV)"),
+])
+def test_registry_match(host, name):
+    assert REGISTRY.match(host).name == name
+
+
+@pytest.mark.parametrize("host", ["inecnigeria.org.evil.com", "inecnigeria.org-verify.top", "fakeinecnigeria.org"])
+def test_registry_rejects_lookalikes(host):
+    assert REGISTRY.match(host) is None
+
+
+def test_registry_agrees_with_scorer_whitelist():
+    for link in REGISTRY.links:
+        assert is_whitelisted(link.domain), link.domain
+
+
+# --- translations -----------------------------------------------------------
+
+def test_translations_complete():
+    assert TRANSLATIONS.problems() == []
+    assert set(TRANSLATIONS.languages) == {"en", "pcm", "ha", "yo", "ig"}
+
+
+def test_every_reason_has_a_template():
+    keys = {r.id for r in CLASSIFIER.rules if r.points} | {
+        "unofficial_link", "official_link", "known_bad", "lookalike_domain", "clone_page", "asks_personal_data"}
+    assert keys <= set(TRANSLATIONS.data["en"]["reasons"])
+
+
+def test_missing_or_broken_template_falls_back_to_english(tmp_path):
+    path = tmp_path / "t.yaml"
+    path.write_text(
+        "en:\n  reasons:\n    known_bad: '{domain} is bad'\n    clone_page: 'copy'\n"
+        "pcm:\n  reasons:\n    known_bad: '{domian} na wahala'\n",
+        encoding="utf-8",
+    )
+    t = Translations(path)
+    assert t.text("pcm", "reasons", "known_bad", domain="x") == "x is bad"
+    assert t.text("pcm", "reasons", "clone_page") == "copy"
+    assert "pcm: reasons.known_bad must use ['domain']" in t.problems()
+
+
+# --- verdicts ---------------------------------------------------------------
+
+def test_official_link_is_safe_and_never_scanned(tmp_path):
+    scanner = FakeScanner()
+    verdict = checker(tmp_path, scanner).check("Check your PVC status at https://cvr.inecnigeria.org/status")
+    assert verdict.verdict == "SAFE"
+    assert verdict.reasons[0][0] == "official_link"
+    assert scanner.calls == []
+
+
+def test_lookalike_link_is_dangerous(tmp_path):
+    verdict = checker(tmp_path, FakeScanner()).check("Apply here: inec-adhoc-recruitment.top")
+    assert verdict.verdict == "DANGEROUS"
+    assert verdict.reasons[0] == ("lookalike_domain", {"domain": "inec-adhoc-recruitment[.]top"})
+
+
+def test_known_bad_domain(tmp_path):
+    verdict = checker(tmp_path).check("gvly.xyz")
+    assert verdict.verdict == "DANGEROUS"
+    assert verdict.reasons[0][0] == "known_bad"
+
+
+def test_scan_raises_risk_of_innocent_looking_domain(tmp_path):
+    scanner = FakeScanner({"risk_score": 85, "domain_score": 0, "clone_score": 85, "final_host": "x.com",
+                           "asks_for": ["BVN", "NIN"], "clone_reasons": []})
+    verdict = checker(tmp_path, scanner).check("see https://harmless-name.com/form")
+    assert verdict.verdict == "DANGEROUS"
+    assert [k for k, _ in verdict.reasons] == ["asks_personal_data", "clone_page"]
+    assert verdict.reasons[0][1] == {"fields": "BVN, NIN"}
+
+
+def test_scan_is_cached_by_url_hash(tmp_path):
+    scanner = FakeScanner()
+    c = checker(tmp_path, scanner)
+    c.check("https://example.com/a")
+    c.check("https://example.com/a")
+    c.check("https://example.com/b")
+    assert scanner.calls == ["https://example.com/a", "https://example.com/b"]
+    raw = sqlite3.connect(tmp_path / "bot.db").execute("SELECT * FROM bot_scan_cache").fetchall()
+    assert "example.com/a" not in repr(raw)
+
+
+def test_cache_expires_after_six_hours(tmp_path):
+    store = BotStore(tmp_path / "bot.db")
+    store.put_scan("https://x.com", {"risk_score": 1}, now=1000)
+    assert store.get_scan("https://x.com", now=1000 + 6 * 3600 - 1) == {"risk_score": 1}
+    assert store.get_scan("https://x.com", now=1000 + 6 * 3600 + 1) is None
+
+
+def test_failed_scan_falls_back_to_domain_score(tmp_path):
+    scanner = FakeScanner(error="scan failed: timeout")
+    c = checker(tmp_path, scanner)
+    verdict = c.check("https://inec-pvc-portal.site")
+    assert verdict.verdict == "DANGEROUS"
+    assert verdict.links[0].note == "scan failed: timeout"
+    c.check("https://inec-pvc-portal.site")
+    assert len(scanner.calls) == 2  # failures are not cached
+
+
+def test_inec_claim_with_unofficial_link_is_suspicious(tmp_path):
+    verdict = checker(tmp_path, FakeScanner()).check("INEC recruitment form: https://forms.example.com/x")
+    assert verdict.verdict == "SUSPICIOUS"
+    assert "unofficial_link" in [k for k, _ in verdict.reasons]
+
+
+def test_text_only_scams(tmp_path):
+    c = checker(tmp_path)
+    assert c.check("Forward this to 10 groups or your PVC will be cancelled").verdict == "DANGEROUS"
+    assert c.check("Pay N2000 to get your PVC fast").verdict == "DANGEROUS"
+    assert c.check("Share this to 5 groups").verdict == "SUSPICIOUS"
+
+
+@pytest.mark.parametrize("text", [
+    "INEC says CVR resumes on Monday at all LGA offices",
+    "Never send your BVN to anyone. INEC will never ask for it.",
+    "hello",
+    "Happy birthday! https://example.com/photos",
+])
+def test_harmless_messages_get_no_warning(tmp_path, text):
+    verdict = checker(tmp_path, FakeScanner()).check(text)
+    assert verdict.verdict == "NO_SIGNS"
+    assert verdict.reasons == []
+
+
+def test_official_link_with_payment_demand_is_not_safe(tmp_path):
+    verdict = checker(tmp_path).check("Pay N5000 registration fee at cvr.inecnigeria.org to get your PVC")
+    assert verdict.verdict == "DANGEROUS"
+
+
+def test_reply_format_and_language(tmp_path):
+    bot = Bot(BotConfig(db=str(tmp_path / "bot.db"), hash_salt=b"s", scan=False))
+    verdict, reply = bot.check("Abeg pay N2,000 processing fee make dem release your PVC")
+    assert verdict.language == "pcm"
+    lines = reply.splitlines()
+    assert lines[0] == "*🛑 DANGER: e be like scam*"
+    assert lines[1].startswith("• E dey ask for money")
+    assert len([l for l in lines if l.startswith("• ")]) == 2
+    assert lines[-2].startswith("💡 ")
+    assert lines[-1] == "_ShineEye na automatic check, e fit make mistake._"
+
+
+def test_dangerous_domain_is_defanged_in_reply(tmp_path):
+    bot = Bot(BotConfig(db=str(tmp_path / "bot.db"), hash_salt=b"s", scan=False))
+    _, reply = bot.check("https://inec-pvc.xyz")
+    assert "inec-pvc[.]xyz" in reply and "inec-pvc.xyz" not in reply
+
+
+# --- scanning safety ----------------------------------------------------------
+
+def fake_resolver(*addresses):
+    return lambda host, port: [(None, None, None, "", (a, 0)) for a in addresses]
+
+
+@pytest.mark.parametrize("addresses, public", [
+    (["93.184.216.34"], True),
+    (["127.0.0.1"], False),
+    (["10.0.0.5"], False),
+    (["169.254.169.254"], False),
+    (["93.184.216.34", "192.168.1.1"], False),
+    (["::1"], False),
+])
+def test_is_public_host(addresses, public):
+    assert is_public_host("x", resolve=fake_resolver(*addresses)) is public
+
+
+def test_page_scanner_refuses_private_hosts():
+    from shineeye_hunter.bot.checker import PageScanner
+
+    scanner = PageScanner("thumbnail", resolve=fake_resolver("127.0.0.1"))
+    with pytest.raises(ScanUnavailable, match="public"):
+        scanner("http://localhost:8000/admin")
+    with pytest.raises(ScanUnavailable, match="http"):
+        scanner("file:///etc/passwd")
+
+
+# --- privacy ------------------------------------------------------------------
+
+def test_sender_hash_is_keyed_and_short():
+    a = hash_sender("2348012345678", b"salt-1")
+    assert a == hash_sender("2348012345678", b"salt-1")
+    assert a != hash_sender("2348012345678", b"salt-2")
+    assert len(a) == 16 and "2348012345678" not in a
+
+
+def test_bot_stores_no_phone_number_or_text(tmp_path, caplog):
+    caplog.set_level("DEBUG")
+    db = tmp_path / "bot.db"
+    bot = Bot(BotConfig(db=str(db), hash_salt=b"s", scan=False))
+    secret_text = "Pay N2000 for PVC via inec-pvc.xyz, my name is Ada Obi"
+    phone = "2348099988877"
+    bot.reply_to(IncomingMessage("wamid.1", phone, "text", secret_text))
+    bot.reply_to(IncomingMessage("wamid.2", phone, "audio", ""))
+
+    conn = sqlite3.connect(db)
+    dump = "\n".join(conn.iterdump())
+    assert phone not in dump and "Ada Obi" not in dump and "inec-pvc" not in dump
+    assert phone not in caplog.text and "Ada Obi" not in caplog.text and "inec-pvc" not in caplog.text
+
+    stats = BotStore(db).stats()
+    assert {(r["verdict"], r["count"]) for r in stats["verdicts"]} == {("DANGEROUS", 1), ("UNSUPPORTED", 1)}
+    assert stats["unique_senders"][0]["count"] == 1
+
+
+def test_rate_limit():
+    limiter = RateLimiter(2, window=60)
+    assert limiter.allow("a", now=0) and limiter.allow("a", now=1)
+    assert not limiter.allow("a", now=2)
+    assert limiter.allow("b", now=2)
+    assert limiter.allow("a", now=62)
+
+
+def test_rate_limited_reply(tmp_path):
+    bot = Bot(BotConfig(db=str(tmp_path / "bot.db"), hash_salt=b"s", scan=False, max_per_hour=1))
+    bot.reply_to(IncomingMessage("1", "234", "text", "hi"))
+    reply = bot.reply_to(IncomingMessage("2", "234", "text", "hi"))
+    assert reply == TRANSLATIONS.message("en", "rate_limited")
+
+
+def test_config_reads_env_and_hides_secrets(monkeypatch):
+    monkeypatch.setenv("WHATSAPP_ACCESS_TOKEN", "EAAG-secret-token")
+    monkeypatch.setenv("WHATSAPP_APP_SECRET", "app-secret")
+    monkeypatch.setenv("SHINEEYE_HASH_SALT", "pepper")
+    monkeypatch.setenv("SHINEEYE_BOT_SCAN", "0")
+    config = BotConfig.from_env()
+    assert config.access_token == "EAAG-secret-token" and config.hash_salt == b"pepper" and not config.scan
+    assert "secret" not in repr(config) and "pepper" not in repr(config)
+
+
+# --- CLI ----------------------------------------------------------------------
+
+def test_cli_simulate(tmp_path, capsys):
+    code = main(["bot", "--simulate", "Forward this to 10 groups or your PVC will be cancelled",
+                 "--no-scan", "--db", str(tmp_path / "bot.db")])
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "DANGEROUS" in out and "chain_share" in out
+
+
+def test_cli_simulate_json(tmp_path, capsys):
+    import json
+
+    main(["bot", "--simulate", "https://cvr.inecnigeria.org", "--json", "--db", str(tmp_path / "bot.db")])
+    data = json.loads(capsys.readouterr().out)
+    assert data["verdict"] == "SAFE"
+    assert data["links"][0]["official"] == "INEC CVR portal (voter registration)"
+    assert data["reply"].startswith("*✅ SAFE")
+
+
+def test_cli_check_translations(capsys):
+    assert main(["bot", "--check-translations"]) == 0
+
+
+def test_rate_limiter_forgets_idle_senders():
+    limiter = RateLimiter(5, window=60)
+    limiter.MAX_KEYS = 3
+    for i in range(5):
+        limiter.allow(f"s{i}", now=0)
+    limiter.allow("late", now=100)
+    assert set(limiter._hits) == {"late"}

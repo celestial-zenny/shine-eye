@@ -1,0 +1,58 @@
+"""Bot settings, read from environment variables only."""
+
+from __future__ import annotations
+
+import logging
+import os
+import secrets
+from dataclasses import dataclass, field
+
+log = logging.getLogger(__name__)
+
+
+def _flag(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in {"0", "false", "no", "off", ""}
+
+
+@dataclass
+class BotConfig:
+    verify_token: str = ""      # WHATSAPP_VERIFY_TOKEN: your choice, also entered in the Meta app dashboard
+    access_token: str = ""      # WHATSAPP_ACCESS_TOKEN
+    phone_number_id: str = ""   # WHATSAPP_PHONE_NUMBER_ID
+    app_secret: str = ""        # WHATSAPP_APP_SECRET: checks X-Hub-Signature-256
+    api_version: str = "v21.0"  # WHATSAPP_API_VERSION
+    hash_salt: bytes = field(default=b"", repr=False)  # SHINEEYE_HASH_SALT
+    db: str = "shineeye_bot.db"  # SHINEEYE_BOT_DB
+    scan: bool = True           # SHINEEYE_BOT_SCAN=0 turns page scans off
+    embedder: str = "clip"      # SHINEEYE_BOT_EMBEDDER: clip or thumbnail
+    max_scans: int = 2          # SHINEEYE_BOT_MAX_SCANS: pages scanned at once
+    max_per_hour: int = 30      # SHINEEYE_BOT_MAX_PER_HOUR per sender, 0 = no limit
+
+    def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
+        return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
+                f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r})")
+
+    @classmethod
+    def from_env(cls) -> "BotConfig":
+        env = os.environ
+        salt = env.get("SHINEEYE_HASH_SALT", "").encode("utf-8")
+        if not salt:
+            log.warning("SHINEEYE_HASH_SALT is not set; using a random salt, so unique-user "
+                        "counts reset when the bot restarts")
+            salt = secrets.token_bytes(32)
+        return cls(
+            verify_token=env.get("WHATSAPP_VERIFY_TOKEN", ""),
+            access_token=env.get("WHATSAPP_ACCESS_TOKEN", ""),
+            phone_number_id=env.get("WHATSAPP_PHONE_NUMBER_ID", ""),
+            app_secret=env.get("WHATSAPP_APP_SECRET", ""),
+            api_version=env.get("WHATSAPP_API_VERSION", "v21.0"),
+            hash_salt=salt,
+            db=env.get("SHINEEYE_BOT_DB", "shineeye_bot.db"),
+            scan=_flag("SHINEEYE_BOT_SCAN", True),
+            embedder=env.get("SHINEEYE_BOT_EMBEDDER", "clip"),
+            max_scans=int(env.get("SHINEEYE_BOT_MAX_SCANS", "2")),
+            max_per_hour=int(env.get("SHINEEYE_BOT_MAX_PER_HOUR", "30")),
+        )
