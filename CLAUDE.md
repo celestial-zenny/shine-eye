@@ -54,13 +54,22 @@ Prince (designer).
   `bot/data/translations.yaml`. Stores no phone numbers or text: only HMAC-hashed sender IDs
   per day and verdict counts. `--simulate "msg"`, `--serve`, `--stats`, `--check-translations`.
   Credentials from env vars only (see README).
+- `shineeye takedown` (`shineeye_hunter/takedown/`): `list` flagged sites, `review <id>
+  --confirm|--reject --reviewer NAME`, `pack <id>` (refuses unconfirmed sites unless `--draft`,
+  always refuses official INEC domains), `mark <id> reported|down`. A pack is PDF + pack.json +
+  screenshot: summary and scoring reasons, fresh screenshot with SHA-256, RDAP/WHOIS
+  registration (registrar, dates, abuse contacts; never registrant data), hosting IPs and
+  network abuse contacts, kit fingerprint, campaign siblings, and where to report
+  (`takedown/data/contacts.yaml`). PDF printed by Chromium from our own escaped HTML, JS off,
+  all requests aborted. Nothing is sent automatically.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
 Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream),
 `db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
 `clone/` (capture, embedding, analysis), `campaigns/` (fingerprint, store, cluster),
-`campaigns_cli.py` (campaigns commands), `bot/` (WhatsApp bot), `bot_cli.py` (bot command).
+`campaigns_cli.py` (campaigns commands), `bot/` (WhatsApp bot), `bot_cli.py` (bot command), `takedown/` (evidence packs),
+`takedown_cli.py` (takedown command).
 
 ## Open issues
 
@@ -75,6 +84,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   measure on approved real scam messages. Registry `last_checked` dates are empty until each
   domain is confirmed on INEC's site. Rate limit and duplicate-ID tracking are in memory
   (one worker only).
+- Takedown: no contact in `contacts.yaml` is verified yet; live RDAP/WHOIS lookups are untested
+  (sandbox proxy blocks them; parsers tested on synthetic fixtures).
 
 ## Roadmap (in priority order)
 
@@ -85,7 +96,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
    Pidgin, Hausa, Yoruba or Igbo. Includes a classifier for scam message text. Done; needs
    native-speaker review of translations and a live test against a Meta test number.
 3. Takedown evidence packs: one PDF per confirmed fake with screenshots, WHOIS,
-   kit fingerprint, and registrar, host and INEC contacts.
+   kit fingerprint, and registrar, host and INEC contacts. Done; contacts in
+   `takedown/data/contacts.yaml` are unverified and INEC's takedown contact is still missing.
 4. Dashboard (Next.js on Vercel, Supabase Postgres): threat map, campaign view, takedown
    status, and a registry of verified official INEC links.
 5. Stretch only if everything above works: voice-note input, browser extension.
