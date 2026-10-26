@@ -1,0 +1,60 @@
+# Where a takedown pack says to report a confirmed fake.
+#
+# Team: check every entry on the organisation's own website before the first
+# real report, then set `verified: true` and fill in `last_checked`. A pack
+# marks unverified contacts "check before use". Never add a contact you
+# found only on a forum or in a scam message.
+#
+# Registrar and network abuse contacts are not listed here: each pack takes
+# them from the RDAP/WHOIS lookup of the domain and its IP addresses.
+
+inec:
+  - name: INEC (official website contact page)
+    url: https://inecnigeria.org
+    note: Find the current ICT / public affairs contact on the official site.
+    verified: false
+    last_checked: null
+
+nigeria:
+  - name: ngCERT (Nigeria Computer Emergency Response Team)
+    url: https://www.cert.gov.ng
+    verified: false
+    last_checked: null
+  - name: NiRA (.ng domain registry), for .ng domains
+    url: https://nira.org.ng
+    tlds: [ng]
+    verified: false
+    last_checked: null
+
+blocklists:
+  - name: Google Safe Browsing (report phishing page)
+    url: https://safebrowsing.google.com/safebrowsing/report_phish/
+    verified: false
+    last_checked: null
+  - name: Microsoft (report unsafe site)
+    url: https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site
+    verified: false
+    last_checked: null
+  - name: Netcraft (report phishing)
+    url: https://report.netcraft.com/report
+    verified: false
+    last_checked: null
+  - name: APWG (Anti-Phishing Working Group)
+    email: reportphishing@apwg.org
+    verified: false
+    last_checked: null
+
+# Free hosting services: the host, not the registrar, removes a subdomain.
+free_hosts:
+  netlify.app: {name: Netlify abuse, url: "https://www.netlify.com/abuse/", verified: false}
+  vercel.app: {name: Vercel abuse, url: "https://vercel.com/abuse", verified: false}
+  github.io: {name: GitHub report abuse, url: "https://github.com/contact/report-abuse", verified: false}
+  pages.dev: {name: Cloudflare abuse, url: "https://abuse.cloudflare.com/", verified: false}
+  blogspot.com: {name: Google Blogger (report abuse), url: "https://support.google.com/blogger/", verified: false}
+  web.app: {name: Google Firebase (report abuse), url: "https://firebase.google.com/support", verified: false}
+  firebaseapp.com: {name: Google Firebase (report abuse), url: "https://firebase.google.com/support", verified: false}
+
+# Networks that front many sites: matched against the IP network name or
+# organisation from RDAP (case-insensitive substring).
+networks:
+  cloudflare: {name: Cloudflare abuse, url: "https://abuse.cloudflare.com/", verified: false}

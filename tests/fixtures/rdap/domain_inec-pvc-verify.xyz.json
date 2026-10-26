@@ -1,0 +1,35 @@
+{
+  "objectClassName": "domain",
+  "ldhName": "inec-pvc-verify.xyz",
+  "status": ["client transfer prohibited", "server hold"],
+  "events": [
+    {"eventAction": "registration", "eventDate": "2026-10-01T09:12:44Z"},
+    {"eventAction": "expiration", "eventDate": "2027-10-01T23:59:59Z"},
+    {"eventAction": "last changed", "eventDate": "2026-10-03T11:00:00Z"}
+  ],
+  "nameservers": [{"ldhName": "NS2.EXAMPLE-DNS.NET"}, {"ldhName": "NS1.EXAMPLE-DNS.NET"}],
+  "entities": [
+    {
+      "objectClassName": "entity",
+      "roles": ["registrar"],
+      "handle": "9999",
+      "publicIds": [{"type": "IANA Registrar ID", "identifier": "9999"}],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "Example Registrar Ltd (synthetic)"]]],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "roles": ["abuse"],
+          "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "Abuse desk"],
+                                    ["tel", {"type": "voice"}, "uri", "tel:+1.5555550100"],
+                                    ["email", {}, "text", "abuse@registrar.example"]]]
+        }
+      ]
+    },
+    {
+      "objectClassName": "entity",
+      "roles": ["registrant"],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "Private Person Name"],
+                                ["email", {}, "text", "scammer-personal@mail.example"]]]
+    }
+  ]
+}

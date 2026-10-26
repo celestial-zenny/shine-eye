@@ -1,0 +1,12 @@
+{
+  "objectClassName": "ip network",
+  "handle": "NET-203-0-113-0-1",
+  "startAddress": "203.0.113.0",
+  "endAddress": "203.0.113.255",
+  "name": "EXAMPLE-HOSTING-NET",
+  "country": "ZZ",
+  "entities": [
+    {"roles": ["registrant"], "vcardArray": ["vcard", [["fn", {}, "text", "Example Hosting Co (synthetic)"]]]},
+    {"roles": ["abuse"], "vcardArray": ["vcard", [["fn", {}, "text", "Abuse"], ["email", {}, "text", "abuse@hosting.example"]]]}
+  ]
+}
