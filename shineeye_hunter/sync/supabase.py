@@ -36,9 +36,14 @@ class SupabaseClient:
         if not url.startswith("https://") and not url.startswith("http://localhost") \
                 and not url.startswith("http://127.0.0.1"):
             raise ValueError("SUPABASE_URL must be an https:// URL")
+        # New sb_publishable_/sb_secret_ keys are not JWTs: Supabase wants them in the
+        # apikey header only. Legacy JWT keys also go in Authorization.
+        headers = {"apikey": key}
+        if not key.startswith("sb_"):
+            headers["Authorization"] = f"Bearer {key}"
         self.http = httpx.Client(
             base_url=url.rstrip("/"),
-            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            headers=headers,
             transport=transport,
             timeout=timeout,
         )

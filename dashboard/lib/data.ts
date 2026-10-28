@@ -70,7 +70,10 @@ async function get<T>(query: string): Promise<Load<T>> {
   if (!cfg) return { ok: false, reason: "unconfigured" };
   try {
     const response = await fetch(`${cfg.url}/rest/v1/${query}`, {
-      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, Accept: "application/json" },
+      // New sb_publishable_ keys are not JWTs and go in the apikey header only.
+      headers: cfg.key.startsWith("sb_")
+        ? { apikey: cfg.key, Accept: "application/json" }
+        : { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, Accept: "application/json" },
       next: { revalidate: REVALIDATE_SECONDS },
       signal: AbortSignal.timeout(10_000),
     });

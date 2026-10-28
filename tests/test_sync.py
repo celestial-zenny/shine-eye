@@ -1,3 +1,4 @@
+import httpx
 """`shineeye sync`: what leaves the machine, and how it lands in Supabase (offline).
 
 Supabase is faked in memory behind ``httpx.MockTransport``; it understands the
@@ -340,3 +341,30 @@ def test_cli_reports_http_errors(world, cli_fake, capsys):
     assert main(["sync", "--db", str(world["db"]), "--no-files"]) == 1
     out = capsys.readouterr().out
     assert "Nothing was deleted" in out and KEY not in out
+
+
+def test_new_style_keys_go_only_in_apikey_header():
+    from shineeye_hunter.sync.supabase import SupabaseClient
+    seen = {}
+
+    def handler(request):
+        seen.update(request.headers)
+        return httpx.Response(200, json=[])
+
+    client = SupabaseClient("https://x.supabase.co", "sb_secret_abc", transport=httpx.MockTransport(handler))
+    client.http.get("/rest/v1/sites")
+    assert seen["apikey"] == "sb_secret_abc"
+    assert "authorization" not in seen
+
+
+def test_legacy_jwt_keys_also_go_in_authorization():
+    from shineeye_hunter.sync.supabase import SupabaseClient
+    seen = {}
+
+    def handler(request):
+        seen.update(request.headers)
+        return httpx.Response(200, json=[])
+
+    client = SupabaseClient("https://x.supabase.co", "eyJlegacy", transport=httpx.MockTransport(handler))
+    client.http.get("/rest/v1/sites")
+    assert seen["authorization"] == "Bearer eyJlegacy"
