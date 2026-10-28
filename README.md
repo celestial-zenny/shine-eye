@@ -293,9 +293,11 @@ language such as Tiv or Kanuri needs no code: copy the `en:` block in
 Dangerous domains are written defanged (`inec-pvc[.]xyz`) so they aren't
 clickable, and replies are sent with link previews off.
 
-**Voice-note replies.** Each reply is also sent as a WhatsApp voice note, so
-people who don't read well, or don't read the language, can listen to the
-verdict. The speech is made on the bot's own server with Meta's open MMS
+**Voice-note replies (core feature).** Every reply goes out as a WhatsApp
+voice note first, followed by the same reply as text, so people who don't
+read well, or don't read the language, can listen to the verdict. English,
+Pidgin, Hausa, Yoruba and Igbo all have a voice, and
+`shineeye bot --check-translations` fails if any of them loses it. The speech is made on the bot's own server with Meta's open MMS
 text-to-speech models (`facebook/mms-tts-<code>`), so the reply, which can
 name the domain someone forwarded, is never sent to an outside speech API.
 `ffmpeg` encodes it as mono OGG/Opus, the format WhatsApp needs to show a
@@ -309,12 +311,16 @@ spells out BVN, NIN, PVC, PIN and OTP.
 | Nigerian Pidgin | yes | `facebook/mms-tts-pcm` |
 | Hausa | yes | `facebook/mms-tts-hau` |
 | Yorùbá | yes | `facebook/mms-tts-yor` |
-| Igbo | text only for now | none set yet; try `facebook/mms-tts-ibo` and listen first |
+| Igbo | yes | `facebook/mms-tts-ibo` |
 | Fulfulde, Efik/Ibibio | text only | kept off while their text is an unreviewed draft, because a voice note can't carry the English backup line |
 
 The voice is set per language by `about.voice` in `translations.yaml`, so
-turning one on is a one-line change after someone has listened to a sample
-with `--voice-out`. **None of these voices has been checked by a native
+turning one on is a one-line change; listen to a sample with `--voice-out`
+first. MMS tokenizers silently drop letters they don't know, so before
+speaking, the bot spells each sentence in whichever Unicode form the model's
+alphabet covers best (Igbo ị ọ ụ ṅ as single letters, as a letter plus a
+combining dot, or as the bare letter if neither is known) and logs how many
+letters it still had to skip (a count only, never the text). **None of these voices has been checked by a native
 speaker yet.** MMS voices were trained on Bible readings: they sound robotic,
 skip digits (amounts like N2,000 are dropped from the audio but stay in the
 text) and may stumble on English words inside Hausa or Yoruba sentences.
@@ -333,8 +339,22 @@ uploading the audio fails, the person still gets the text reply. Voice
 notes are made once per distinct reply and kept in memory only (keyed by a
 SHA-256 of the text), never written to disk. Install with
 `pip install -r requirements-voice.txt` and `apt install ffmpeg`; each model
-is about 145 MB and downloads on first use. The MMS models are licensed
-CC-BY-NC 4.0, so they suit this non-commercial project but not a paid service.
+is about 145 MB and downloads on first use, after which speech runs with no
+network at all.
+
+**Voice licences.** All five voices, Igbo's `facebook/mms-tts-ibo` included,
+are Meta MMS text-to-speech models under **CC-BY-NC 4.0**
+(Creative Commons Attribution-NonCommercial 4.0): free to use and share for
+non-commercial work with credit to Meta's MMS project (Pratap et al., 2023,
+"Scaling Speech Technology to 1,000+ Languages"), but not for a paid
+service. ShineEye is a non-commercial civic tool, so this fits; a commercial
+deployment would need other voices. The code that runs them (`transformers`,
+Apache-2.0; `torch`, BSD-3-Clause) is permissive. For Igbo we picked MMS over
+newer community models (YarnGPT, Spark-TTS fine-tunes such as 9jaLingo,
+smaller Apache-2.0 uploads) because it runs on the same engine as the other
+four voices with no new dependency, is a single small model that works on a
+CPU, and comes from a documented, published training run; those others are
+worth comparing by ear once a native speaker can judge them.
 
 **Editing words.** Reply templates live in
 `shineeye_hunter/bot/data/translations.yaml`; scam phrases and language
@@ -407,7 +427,10 @@ make the server load its own internal pages.
 - Voice notes were built and tested offline with a fake speech engine and a
   real ffmpeg encode. The MMS models themselves haven't been run on a reply
   yet, so nobody has listened to how they sound; do that, with native
-  speakers, before the demo. Sending was written to Meta's documented
+  speakers, before the demo. The Igbo model in particular could not be
+  downloaded in the build sandbox, so whether its alphabet covers ị ọ ụ ṅ
+  is unchecked (the bot falls back to bare letters if not), and MMS voices
+  don't mark Igbo tone, so tone-only word pairs may sound alike. Sending was written to Meta's documented
   `/media` upload and `"voice": true` audio message but not yet tried
   against the live Graph API. Synthesis runs on CPU, one reply at a time,
   and adds a second or more to the first reply of each kind.
@@ -549,8 +572,10 @@ public-IP guard, rate limiting, and a check that neither the database nor the
 logs contain a phone number or message text. One test runs the bot's real
 page scan against the fake INEC fixture in headless Chromium. The voice tests
 swap in a fake speech engine (no model download) and cover the voice-then-text
-order, the three reply modes, text fallback when speech or upload fails,
-languages without a voice, the audio cache, the Graph API upload and voice
+order, the three reply modes (voice+text is the default), Igbo replies using
+the Igbo voice, the check that all five core languages have a voice, Igbo
+dotted vowels mapped onto a model's alphabet, text fallback when speech or
+upload fails, languages without a voice, the audio cache, the Graph API upload and voice
 message, and a real ffmpeg OGG/Opus encode when ffmpeg is installed.
 
 ## Layout

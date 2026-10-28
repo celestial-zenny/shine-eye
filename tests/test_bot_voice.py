@@ -8,8 +8,8 @@ pytest.importorskip("yaml")
 
 from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.service import Bot
-from shineeye_hunter.bot.translations import Translations
-from shineeye_hunter.bot.voice import VoiceNotes, encode_ogg_opus, sentences, speakable
+from shineeye_hunter.bot.translations import VOICE_REQUIRED, Translations
+from shineeye_hunter.bot.voice import VoiceNotes, encode_ogg_opus, fit_to_vocab, sentences, speakable
 from shineeye_hunter.bot.whatsapp import IncomingMessage, WhatsAppClient
 
 SCAM = "Forward this to 10 groups or your PVC will be cancelled"
@@ -75,7 +75,7 @@ def test_sentences():
 def test_voices_set_only_for_checked_languages():
     t = Translations()
     voiced = {c for c in t.languages if t.voice(c)}
-    assert voiced == {"en", "pcm", "ha", "yo"}
+    assert voiced == {"en", "pcm", "ha", "yo", "ig"} == set(VOICE_REQUIRED)
     # A voice note can't show the English backup, so unreviewed languages stay text-only.
     assert not any(t.voice(c) for c in t.languages if t.about(c).get("english_backup"))
 
@@ -95,6 +95,39 @@ def test_hausa_reply_uses_hausa_voice(tmp_path):
     bot = make_bot(tmp_path)
     bot.handle(IncomingMessage("w", "234", "text", "Don Allah a biya kudin rajista N1500 don katin zabe"))
     assert bot.voices.engine.calls[0][0] == "facebook/mms-tts-hau"
+
+
+def test_igbo_reply_uses_igbo_voice(tmp_path):
+    bot = make_bot(tmp_path)
+    bot.handle(IncomingMessage("w", "234", "text", "Biko kwụọ ego maka kaadị ntuli aka gị ma zigara ndị otu iri"))
+    assert [s[0] for s in bot.sender.sent] == ["voice", "text"]
+    model, said = bot.voices.engine.calls[0]
+    assert model == "facebook/mms-tts-ibo" and said.startswith("IHE EGWU")
+
+
+def test_igbo_picked_by_name_gets_voice(tmp_path):
+    bot = make_bot(tmp_path)
+    bot.handle(IncomingMessage("w1", "234", "text", "Igbo"))
+    bot.handle(IncomingMessage("w2", "234", "text", SCAM))
+    assert [s[0] for s in bot.sender.sent] == ["voice", "text", "voice", "text"]
+    assert {m for m, _ in bot.voices.engine.calls} == {"facebook/mms-tts-ibo"}
+
+
+def test_missing_core_voice_is_a_translation_problem(tmp_path):
+    t = Translations()
+    t.data["ig"]["about"]["voice"] = ""
+    assert "ig: missing about.voice (voice notes are required for this language)" in t.problems()
+    assert Translations().problems() == []
+
+
+@pytest.mark.parametrize("vocab, expected, skipped", [
+    (set("abcdefghijklmnopqrstuvwxyz") | {"ọ", "ụ", "ị"}, "ọ dị mma", 0),            # precomposed letters
+    (set("abcdefghijklmnopqrstuvwxyz") | {"\u0323"}, "o\u0323 di\u0323 mma", 0),    # letter + combining dot
+    (set("abcdefghijklmnopqrstuvwxyz"), "o di mma", 0),                             # bare letters beat dropping the vowel
+    (set("abcd"), "ọ dị mma", 4),                                                    # m and the vowels are missing
+])
+def test_fit_to_vocab_keeps_igbo_vowels(vocab, expected, skipped):
+    assert fit_to_vocab("ọ dị mma", vocab) == (expected, skipped)
 
 
 def test_voice_only_mode(tmp_path):
@@ -154,6 +187,8 @@ def test_missing_voice_packages_means_text_only(tmp_path, monkeypatch):
 
 
 def test_config_reply_mode(monkeypatch):
+    monkeypatch.delenv("SHINEEYE_BOT_REPLY", raising=False)
+    assert BotConfig.from_env().reply_mode == "voice+text" == BotConfig().reply_mode  # voice is core
     monkeypatch.setenv("SHINEEYE_BOT_REPLY", "voice")
     assert BotConfig.from_env().reply_mode == "voice"
     monkeypatch.setenv("SHINEEYE_BOT_REPLY", "loud")

@@ -13,6 +13,8 @@ from shineeye_hunter.bot.voice import speakable
 DEFAULT_TRANSLATIONS = Path(__file__).parent / "data" / "translations.yaml"
 SECTIONS = ("verdict", "reasons", "tips", "messages")
 MAX_REASONS = 2
+# Voice notes are core: these languages must always have a voice (about.voice).
+VOICE_REQUIRED = ("en", "pcm", "ha", "yo", "ig")
 
 # A message that is only one of these words opens the language menu
 # ("language" in English, Hausa, Yoruba, Igbo, Fulfulde, Efik).
@@ -80,7 +82,7 @@ class Translations:
             return str(self.data[DEFAULT_LANGUAGE][section][key]).format(**params)
 
     def problems(self) -> list[str]:
-        """Missing keys and placeholder mismatches against English."""
+        """Missing keys, placeholder mismatches against English and missing core voices."""
         issues = []
         base = self.data[DEFAULT_LANGUAGE]
         for lang, sections in self.data.items():
@@ -93,6 +95,9 @@ class Translations:
                         issues.append(f"{lang}: {section}.{key} must use {sorted(placeholders(str(template)))}")
             if not self.about(lang).get("name"):
                 issues.append(f"{lang}: missing about.name")
+        for lang in VOICE_REQUIRED:
+            if lang in self.data and not self.voice(lang):
+                issues.append(f"{lang}: missing about.voice (voice notes are required for this language)")
         return issues
 
     def reply(self, lang: str, verdict: str, reasons: list[tuple[str, dict]]) -> str:
