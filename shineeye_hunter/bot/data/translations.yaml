@@ -22,6 +22,14 @@
 # - english_backup: true adds the English verdict under the translated one,
 #   so a bad translation can never hide a warning. Set it to false once a
 #   native speaker has checked the block.
+# - voice: the text-to-speech model for voice-note replies (a Meta MMS model
+#   from huggingface.co, run on our own server). Leave it "" and that
+#   language gets text replies only. Igbo, Fulfulde and Efik/Ibibio are
+#   empty until someone listens to a sample and confirms it is clear: try
+#   facebook/mms-tts-ibo, facebook/mms-tts-fuv or facebook/mms-tts-efi with
+#   `shineeye bot --simulate "..." --language ig --voice-out test.ogg`.
+#   Keep Fulfulde and Efik/Ibibio text-only while english_backup is true,
+#   because a voice note can't carry the English backup line.
 #
 # ADDING A LANGUAGE (e.g. Tiv or Kanuri): copy the whole `en:` block to the
 # end of this file, change `en:` to the language code (tiv, kr), fill in
@@ -38,6 +46,7 @@ en:
     name: "English"
     aliases: [english, eng]
     english_backup: false
+    voice: "facebook/mms-tts-eng"
   verdict:
     SAFE: "✅ SAFE: official INEC link"
     SUSPICIOUS: "⚠️ SUSPICIOUS: be careful"
@@ -74,6 +83,7 @@ pcm:
     name: "Pidgin"
     aliases: [pidgin, pidgin english, naija, broken english]
     english_backup: false
+    voice: "facebook/mms-tts-pcm"
   verdict:
     SAFE: "✅ E SAFE: na official INEC link"
     SUSPICIOUS: "⚠️ E NO CLEAR: shine your eye"
@@ -110,6 +120,7 @@ ha:
     name: "Hausa"
     aliases: [hausa, harshen hausa]
     english_backup: false
+    voice: "facebook/mms-tts-hau"
   verdict:
     SAFE: "✅ BABU MATSALA: mahaɗin INEC na hukuma ne"
     SUSPICIOUS: "⚠️ AKWAI SHAKKU: a yi hankali"
@@ -146,6 +157,7 @@ yo:
     name: "Yorùbá"
     aliases: [yoruba, ede yoruba]
     english_backup: false
+    voice: "facebook/mms-tts-yor"
   verdict:
     SAFE: "✅ Ó DÁA: ìjápọ̀ INEC tòótọ́ ni"
     SUSPICIOUS: "⚠️ Ẹ ṢỌ́RA: ó ní àmì ẹ̀tàn"
@@ -182,6 +194,7 @@ ig:
     name: "Igbo"
     aliases: [igbo, asusu igbo]
     english_backup: false
+    voice: ""
   verdict:
     SAFE: "✅ Ọ DỊ MMA: njikọ INEC n'ezie"
     SUSPICIOUS: "⚠️ Ọ DỊ ENYO: kpachara anya"
@@ -221,6 +234,7 @@ ff:
     name: "Fulfulde"
     aliases: [fulfulde, fulfude, fulani, fula, fulbe]
     english_backup: true
+    voice: ""
   verdict:
     SAFE: "✅ ALAA BONE: jokkorde INEC laamu"
     SUSPICIOUS: "⚠️ ƁALDE SIKKE: reen hoore maa"
@@ -257,6 +271,7 @@ efi:
     name: "Efik/Ibibio"
     aliases: [efik, ibibio, efik ibibio, efik/ibibio]
     english_backup: true
+    voice: ""
   verdict:
     SAFE: "✅ IDỤHE MFỊNA: link INEC eke akpanikọ"
     SUSPICIOUS: "⚠️ KPEME IDEM: enyene ndịk"

@@ -28,6 +28,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     mode.add_argument("--check-translations", action="store_true", help="list missing or broken reply templates")
     parser.add_argument("--language", metavar="CODE", default=None,
                         help="--simulate: reply in this language (en, pcm, ha, yo, ig, ff, efi) instead of detecting it")
+    parser.add_argument("--voice-out", metavar="FILE.ogg", default=None,
+                        help="--simulate: also write the voice-note reply to FILE.ogg (needs requirements-voice.txt and ffmpeg)")
     parser.add_argument("--no-scan", action="store_true", help="--simulate: score domains only, skip page scans")
     parser.add_argument("--embedder", choices=["clip", "thumbnail"], default=None,
                         help="image embedder for page scans (default: $SHINEEYE_BOT_EMBEDDER or clip)")
@@ -132,8 +134,34 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         return 2
     with console.status("checking..."):
         verdict, reply = bot.check(args.simulate, args.language)
+    speech = bot.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
     if args.json:
-        print(json.dumps({**verdict.as_dict(), "reply": reply}, indent=2, ensure_ascii=False))
+        print(json.dumps({**verdict.as_dict(), "reply": reply, "speech": speech}, indent=2, ensure_ascii=False))
     else:
         render_simulation(verdict, reply, console)
+    if args.voice_out:
+        return write_voice_note(bot, speech, verdict.language, args.voice_out, console)
+    return 0
+
+
+def write_voice_note(bot, speech: str, language: str, path: str, console: Console) -> int:
+    from shineeye_hunter.bot.voice import VoiceNotes
+
+    voices = bot.voices or VoiceNotes({code: bot.translations.voice(code) for code in bot.translations.languages})
+    if language not in voices.voices:
+        console.print(f"[yellow]{bot.translations.name(language)} has no voice set "
+                      "(about.voice in translations.yaml); the bot replies in text only.[/]")
+        return 1
+    if voices.engine is None:
+        console.print("[bold red]error:[/] voice replies need: pip install -r requirements-voice.txt")
+        return 2
+    with console.status(f"speaking with {voices.voices[language]}..."):
+        try:
+            audio = voices.render(speech, language)
+        except Exception as exc:
+            console.print(f"[bold red]error:[/] voice note failed: {exc}")
+            return 2
+    with open(path, "wb") as fh:
+        fh.write(audio)
+    console.print(f"voice note: {path} ({len(audio) // 1024} KB) says: {speech}", highlight=False)
     return 0
