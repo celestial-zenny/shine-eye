@@ -82,6 +82,7 @@ def test_scan_cli_json(browser_ok, references, capsys, tmp_path):
     code = main([
         "scan", f"{browser_ok}/fake_inec.html", "--embedder", "thumbnail",
         "--references", str(references), "--screenshot", str(shot), "--json",
+        "--db", str(tmp_path / "hits.db"), "--screenshots", str(tmp_path / "shots"),
     ])
     assert code == 0
     out = json.loads(capsys.readouterr().out)

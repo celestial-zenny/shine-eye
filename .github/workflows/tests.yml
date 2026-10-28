@@ -23,5 +23,23 @@ jobs:
       # weights, so no model is downloaded.
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt -r requirements-clone.txt
       - run: python -m playwright install --with-deps chromium
+      # PostgreSQL ships on the runner image; tests/test_dashboard_schema.py uses its binaries.
       - run: pytest -v
       - run: python -m shineeye_hunter --test
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build

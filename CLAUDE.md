@@ -65,6 +65,21 @@ Prince (designer).
   network abuse contacts, kit fingerprint, campaign siblings, and where to report
   (`takedown/data/contacts.yaml`). PDF printed by Chromium from our own escaped HTML, JS off,
   all requests aborted. Nothing is sent automatically.
+- `shineeye sync` (`shineeye_hunter/sync/`): mirrors hits, scanned sites, campaigns, takedown
+  status and the official links registry from SQLite to Supabase (PostgREST + Storage, httpx).
+  `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from env only. Leaves out rejected sites and their
+  domain, official domains, reviewer names and notes; URLs lose query/fragment and 7+ digit runs.
+  Never reads bot tables. Uploads screenshots (plus 640x400 WebP thumbnails) and pack PDFs named by
+  SHA-256 (a pack whose hash changed is skipped), upserts rows with a `sync_id`, then prunes older
+  rows only if everything succeeded. Refuses an empty DB unless `--allow-empty`; `--dry-run --json`.
+  `shineeye scan` now keeps `screenshots/<site id>.png` for it.
+- `dashboard/`: Next.js 16 app for Vercel (root dir `dashboard`), Supabase schema in
+  `dashboard/supabase/migrations/` (RLS: anon read-only, views `dashboard_counts` and
+  `detections_daily` in Lagos time, public `evidence` bucket). Pages: overview, campaigns + detail,
+  takedowns, official links. "Check a link on WhatsApp" wa.me button on every page
+  (`SHINEEYE_WHATSAPP_NUMBER`), no web form. Server-rendered with 60 s ISR, anon key server-side
+  only, suspect domains defanged and never linked, self-hosted Noto Sans, no analytics, strict CSP,
+  plain `globals.css` with tokens for the designer. Never show anything about bot users.
 - Voice notes are a core feature, not optional: every WhatsApp bot reply goes out as a voice
   note, then the same text. `SHINEEYE_BOT_REPLY` must keep defaulting to `voice+text` (`voice`
   and `text` exist only as operator overrides; text is still the fallback if speech fails).
@@ -80,7 +95,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
 `clone/` (capture, embedding, analysis), `campaigns/` (fingerprint, store, cluster),
 `campaigns_cli.py` (campaigns commands), `bot/` (WhatsApp bot), `bot_cli.py` (bot command), `takedown/` (evidence packs),
-`takedown_cli.py` (takedown command).
+`takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `dashboard/` (Next.js).
 
 ## Open issues
 
@@ -102,6 +117,11 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Takedown: no contact in `contacts.yaml` is verified yet; live RDAP/WHOIS lookups are untested
   (sandbox proxy blocks them; parsers tested on synthetic fixtures).
 
+- Dashboard: not deployed yet. Migration tested on local PostgreSQL 16 with Supabase roles stubbed;
+  pages tested against a local stand-in for PostgREST fed by a real sync. Set
+  `SHINEEYE_WHATSAPP_NUMBER` on Vercel before the demo. Sync mirrors the whole DB each run and never
+  deletes old storage files. Pack PDFs (public) name the reviewer.
+
 ## Roadmap (in priority order)
 
 1. Campaign grouping: fingerprint phishing kits (HTML structure, JS, favicon hash, hosting,
@@ -113,8 +133,9 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 3. Takedown evidence packs: one PDF per confirmed fake with screenshots, WHOIS,
    kit fingerprint, and registrar, host and INEC contacts. Done; contacts in
    `takedown/data/contacts.yaml` are unverified and INEC's takedown contact is still missing.
-4. Dashboard (Next.js on Vercel, Supabase Postgres): threat map, campaign view, takedown
-   status, and a registry of verified official INEC links.
+4. Dashboard (Next.js on Vercel, Supabase Postgres): overview, campaign view, takedown
+   status, and the official INEC links registry. Built; not yet deployed to a real Supabase
+   project or Vercel. No threat map (hosting locations would need IP lookups).
 5. Stretch only if everything above works: voice-note input, browser extension.
 6. Before submission: run all historical fake sites through the full pipeline and record
    accuracy honestly.

@@ -1,0 +1,127 @@
+# ShineEye dashboard
+
+The public view of ShineEye's detection work, for INEC, fact-checkers, journalists and hackathon
+judges. Citizens check links through the WhatsApp bot. Every page has a "Check a link on WhatsApp"
+button for that, and there is no link-checking form on the web.
+
+| Page | Shows |
+| --- | --- |
+| `/` Overview | Flagged domains, confirmed fakes, campaigns and sites taken down; newest flagged domains; new flagged domains per day (last 30 days, Nigerian time) |
+| `/campaigns` | Groups of sites built from one phishing kit, with confidence and shared signals |
+| `/campaigns/C<id>` | Member sites with screenshot, status, risk and kit fingerprint; the links between them |
+| `/takedowns` | Sites a team member confirmed as fake: confirmed / reported / taken down, and the evidence pack PDF |
+| `/official-links` | The official INEC links registry the bot trusts, including whether each has been confirmed on INEC's site yet |
+
+Data comes from Supabase Postgres, which `shineeye sync` fills from the local SQLite database (see the
+main README). The dashboard only reads.
+
+## Privacy and safety
+
+- Only website data is published: domains, scores, reasons, screenshots, kit fingerprints, takedown
+  status and evidence packs. Nothing about the people who use the WhatsApp bot is in the database.
+- Suspect domains are shown defanged (`inec-pvc[.]xyz`) and never as links, so nobody lands on a
+  phishing page from the dashboard. Screen readers read them as normal domains.
+- The anon key is used on the server only. Row level security lets it SELECT and nothing else.
+- No analytics, session replay, cookies or third-party scripts. Fonts are self-hosted from
+  `@fontsource/noto-sans`, so no font CDN is involved. Production responses send a strict
+  Content-Security-Policy (only our own origin plus the Supabase storage origin for images),
+  `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`.
+- The footer says ShineEye is an independent project, not an INEC service, and points to the
+  official links.
+
+## Slow connections and accessibility
+
+- Pages are rendered on the server and cached for 60 seconds (ISR), and they work with JavaScript
+  turned off. There is no client-side data fetching, and the chart is plain SVG, so no chart library
+  is shipped.
+- A first visit transfers about 170 kB, mostly the cached framework runtime, plus one 13 kB font file
+  per weight. Links don't prefetch other pages. Screenshots are 640×400 WebP thumbnails (a few kB
+  each) that load lazily; the full PNG is one click away.
+- Mobile first: single column at phone width, cards instead of wide tables, tap targets at least
+  44 px.
+- Accessibility: skip link, landmarks, `aria-current` in the navigation, a visible focus ring,
+  status shown as text (never colour alone), and the chart has a text summary plus a "Show as a
+  table" view. All colour pairs pass WCAG AA in light and dark mode.
+- Styling is one plain stylesheet, `app/globals.css`. Colours and sizes are CSS variables at the top,
+  so the designer can restyle without touching components.
+
+## Set up
+
+### 1. Supabase
+
+1. Create a project (the free tier is enough).
+2. Apply the migration in `supabase/migrations/`: paste it into the SQL editor, or run
+   `supabase link` then `supabase db push` from this folder with the Supabase CLI. It creates the tables, two views, read-only RLS
+   policies and a public `evidence` storage bucket (PNG, WebP and PDF only, 20 MB max).
+3. From Project Settings > API, note the project URL, the anon (publishable) key and the
+   service_role (secret) key.
+
+### 2. Push data
+
+On the machine running the hunter (never on Vercel):
+
+```bash
+export SUPABASE_URL=https://<project>.supabase.co
+export SUPABASE_SERVICE_ROLE_KEY=<service key>
+shineeye sync
+```
+
+### 3. Vercel
+
+1. Import the GitHub repository in Vercel and set **Root Directory** to `dashboard`. The framework
+   preset is detected as Next.js.
+2. Add these environment variables (Production and Preview):
+
+   | Variable | Value |
+   | --- | --- |
+   | `SUPABASE_URL` | the project URL |
+   | `SUPABASE_ANON_KEY` | the anon key, **not** the service key |
+   | `SHINEEYE_WHATSAPP_NUMBER` | the bot's number in international format, digits only, e.g. `2348012345678` |
+
+3. Deploy. New data appears within a minute of each sync.
+
+If the WhatsApp number is missing or not a valid international number, the button is left out and
+the server logs a warning, so set it before the demo.
+
+## Develop
+
+```bash
+cd dashboard
+cp .env.example .env.local   # fill in the values
+npm install
+npm run dev                  # http://localhost:3000
+npm test                     # helper unit tests (Node's test runner)
+npm run typecheck
+npm run build
+```
+
+Without `SUPABASE_URL` and `SUPABASE_ANON_KEY`, pages render with a "data source is not configured"
+notice instead of failing.
+
+## Layout
+
+```
+app/
+  layout.tsx            header with the WhatsApp button and navigation, footer
+  page.tsx              overview
+  campaigns/page.tsx    campaign list
+  campaigns/[id]/       campaign detail
+  takedowns/page.tsx    confirmed fakes and evidence packs
+  official-links/       official INEC links registry
+  globals.css           all styling (tokens at the top)
+components/             WhatsAppButton, NavLinks, Domain (defanged), StatusBadge, SiteCard, DetectionsChart
+lib/data.ts             server-only reads from Supabase's REST API
+lib/format.ts           pure helpers (dates in WAT, wa.me link, day filling) with tests
+supabase/migrations/    database schema
+```
+
+## Known limits
+
+- Nothing has been deployed to a real Supabase project or Vercel yet. The migration is tested on a
+  local PostgreSQL 16 with Supabase's roles stubbed. The pages were checked against a local
+  stand-in for Supabase's REST API, filled by a real `shineeye sync` of synthetic data.
+- "Live" means at most about a minute old. Pages are cached for 60 seconds and don't update while
+  open, which keeps them light and avoids announcing changes to screen readers.
+- The chart counts domains by the day ShineEye first saw them, not the day they were registered.
+- Registry entries show "Not yet confirmed on INEC's own website" until someone fills in
+  `last_checked` in `official_links.yaml`.

@@ -506,6 +506,67 @@ of a PDF, for machines without Chromium.
 - Script and stylesheet hashes in the pack are the shortened values stored for
   campaigns, not full SHA-256 digests.
 
+## Dashboard and `shineeye sync`
+
+The public dashboard in [`dashboard/`](dashboard/README.md) is a Next.js app on Vercel that reads from
+Supabase Postgres. It is for INEC, fact-checkers, journalists and judges. Citizens check links through
+the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" button for that; there is
+no link-checking form on the web. It has four pages: an overview (totals, newest flagged domains, a
+chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
+takedowns (confirmed fakes, their status and evidence pack PDFs) and the official INEC links registry.
+
+`shineeye sync` pushes the local SQLite data there:
+
+```bash
+pip install -r requirements-sync.txt   # httpx, pyyaml, pillow
+export SUPABASE_URL=https://<project>.supabase.co
+export SUPABASE_SERVICE_ROLE_KEY=...   # service key: only ever from the environment
+shineeye sync --dry-run                # what would be sent; contacts nothing
+shineeye sync --dry-run --json         # the exact rows, for a privacy check
+shineeye sync
+```
+
+| `sync` option | Default | Meaning |
+| --- | --- | --- |
+| `--db` | `shineeye_hits.db` | SQLite file |
+| `--screenshots DIR` | `screenshots/` | Screenshots kept by `shineeye scan` |
+| `--registry` | the bot's `official_links.yaml` | Official links to publish |
+| `--min-risk` | `40` | Unreviewed scanned sites below this are left out unless they belong to a campaign |
+| `--no-files` | off | Skip screenshot and PDF uploads |
+| `--allow-empty` | off | Allow syncing a database with nothing flagged, which empties the dashboard |
+
+What gets published, and what doesn't:
+
+- **Flagged domains** come from the hunter's `hits` table plus the hosts of scanned sites, each with
+  its domain score, its best page risk and its status: `flagged` (automatic score only), `confirmed`,
+  `reported` or `down`.
+- **Sites** are scanned suspect pages with risk 40+, members of a campaign, or reviewed sites. Each
+  carries its kit fingerprint, a screenshot and, once confirmed and packed, the evidence pack PDF.
+- **Campaigns** are computed exactly as `shineeye campaigns list` computes them.
+- **Official links** come from `shineeye_hunter/bot/data/official_links.yaml`. An entry whose domain
+  is not in the scorer's `WHITELIST` stops the sync.
+- Sites a reviewer **rejected** are left out, along with their domain. Official INEC domains are
+  never listed as flagged.
+- **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables,
+  never the bot's tables (the bot does not store its scans in the hunter database anyway). Reviewer
+  names and review notes stay local. URLs lose their query string, fragment and user info, and runs of
+  7 or more digits in the path (phone, NIN or BVN numbers in a personalised lure link) become
+  `[number]`. The evidence pack PDF itself does name the reviewer who confirmed the site, because it
+  is the record a registrar acts on.
+
+`shineeye scan` now keeps each scanned site's screenshot as `screenshots/<site id>.png`. Sync uploads
+it, or the fresher screenshot from the site's evidence pack, to the public `evidence` storage bucket,
+with a 640×400 WebP thumbnail of the top of the page for slow connections. Files are named by their
+SHA-256, so an unchanged file is never uploaded twice. A pack PDF whose hash no longer matches the
+one recorded when it was built is not uploaded, and sync prints a warning.
+
+Sync uploads files first, then upserts rows, and deletes rows left over from earlier runs only after
+everything else has succeeded. If it fails part-way, nothing is deleted and the next run finishes the
+job. Run it after hunting, scanning or reviewing; a cron job every few minutes works too.
+
+Limits: sync mirrors the whole database on every run, which is fine at hackathon scale (thousands of
+rows), not at millions. Old files in the storage bucket are not deleted.
+
 ## Database
 
 ```sql
@@ -578,6 +639,19 @@ dotted vowels mapped onto a model's alphabet, text fallback when speech or
 upload fails, languages without a voice, the audio cache, the Graph API upload and voice
 message, and a real ffmpeg OGG/Opus encode when ffmpeg is installed.
 
+The sync tests (`tests/test_sync.py`) build a database with every kind of site (official, rejected,
+low-risk, in a campaign, confirmed, taken down with a pack) and run sync against a fake Supabase
+behind `httpx.MockTransport` that keeps the rows and files in memory. They check which sites and
+domains are published, URL cleaning, that no reviewer name, review note, bot sender hash or query
+string leaves the machine, thumbnails, the pack hash check, that rows from earlier runs are pruned
+(a site rejected after a sync disappears), that unchanged files are not re-uploaded, that a failed
+write deletes nothing, that the key comes only from the environment and never shows up in output,
+the guard against emptying the dashboard, and `--dry-run`.
+`tests/test_dashboard_schema.py` applies the Supabase migration to a throwaway local PostgreSQL
+(skipped if PostgreSQL isn't installed, or when running as root) and checks the views, Lagos-time
+day buckets, and that the anon role can read but not write. The dashboard's own helpers have Node
+tests: `cd dashboard && npm test`.
+
 ## Layout
 
 ```
@@ -595,6 +669,10 @@ shineeye_hunter/
     contacts.py where to report, from lookups and data/contacts.yaml
     pack.py     evidence gathering, HTML, PDF via Chromium, pack files
     data/       contacts.yaml (team-editable), pack.css (designer-editable)
+  sync_cli.py `shineeye sync`
+  sync/
+    collect.py  SQLite -> public rows and files (privacy filtering, thumbnails, pack hash check)
+    supabase.py PostgREST/Storage client and the upload, upsert, prune order
   bot_cli.py  `shineeye bot --simulate / --serve / --stats`
   bot/
     app.py          FastAPI webhook (handshake, signature check, background replies)
@@ -616,6 +694,7 @@ shineeye_hunter/
     capture.py    headless Chromium capture (screenshot, text, DOM features)
     embedding.py  CLIP and thumbnail image embedders
     analysis.py   clone_score signals and the combined risk score
+dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
 references/   genuine INEC screenshots (add your own)
 tests/
   fixtures/   offline HTML pages for the scan tests (kits/: campaign fixtures)

@@ -1,0 +1,342 @@
+"""`shineeye sync`: what leaves the machine, and how it lands in Supabase (offline).
+
+Supabase is faked in memory behind ``httpx.MockTransport``; it understands the
+few PostgREST and Storage calls sync makes (upsert, delete by sync_id, list,
+upload), so tests check the end state of the dashboard tables.
+"""
+
+import hashlib
+import io
+import json
+import sqlite3
+from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+httpx = pytest.importorskip("httpx")
+pytest.importorskip("yaml")
+
+from shineeye_hunter import sync_cli
+from shineeye_hunter.campaigns import Fingerprint, FingerprintStore
+from shineeye_hunter.cli import main
+from shineeye_hunter.db import HitStore
+from shineeye_hunter.scorer import score_domain
+from shineeye_hunter.sync import SupabaseClient, SupabaseError, collect, public_url, run_sync
+from shineeye_hunter.takedown.cases import CaseStore
+
+KEY = "service-key-for-tests-0123456789"
+REVIEWER, NOTE = "Reviewer Person", "private review note"
+SENDER_HASH = "a1b2c3d4e5f6sender"
+KIT_TAGS = ["html", "head", "title", "body"] + ["div", "p", "span", "a"] * 6 + ["form", "input", "input"]
+
+
+class FakeSupabase:
+    def __init__(self, fail_on: str | None = None):
+        self.tables: dict[str, dict] = {}
+        self.files: dict[str, bytes] = {}
+        self.requests: list[httpx.Request] = []
+        self.fail_on = fail_on
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        assert request.headers["apikey"] == KEY and request.headers["authorization"] == f"Bearer {KEY}"
+        path, query = request.url.path, parse_qs(urlsplit(str(request.url)).query)
+        if self.fail_on and self.fail_on in f"{request.method} {path}":
+            return httpx.Response(500, text="boom")
+        if path.startswith("/rest/v1/"):
+            table = self.tables.setdefault(path.removeprefix("/rest/v1/"), {})
+            if request.method == "POST" and "on_conflict" in query:
+                key = query["on_conflict"][0]
+                for row in json.loads(request.content):
+                    table[row[key]] = {**table.get(row[key], {}), **row}
+                return httpx.Response(201)
+            if request.method == "POST":
+                row = json.loads(request.content)
+                table[row["id"]] = row
+                return httpx.Response(201)
+            if request.method == "DELETE":
+                keep = query["sync_id"][0].removeprefix("neq.")
+                for k in [k for k, r in table.items() if r["sync_id"] != keep]:
+                    del table[k]
+                return httpx.Response(204)
+        if path == "/storage/v1/object/list/evidence":
+            prefix = json.loads(request.content)["prefix"] + "/"
+            return httpx.Response(200, json=[{"name": p.removeprefix(prefix)} for p in self.files if p.startswith(prefix)])
+        if path.startswith("/storage/v1/object/evidence/"):
+            assert request.headers["x-upsert"] == "true"
+            self.files[path.removeprefix("/storage/v1/object/evidence/")] = request.content
+            return httpx.Response(200, json={})
+        raise AssertionError(f"unexpected {request.method} {path}")
+
+    def client(self) -> SupabaseClient:
+        return SupabaseClient("https://example.supabase.co", KEY, transport=httpx.MockTransport(self.handler))
+
+    def uploads(self) -> int:
+        return sum(r.url.path.startswith("/storage/v1/object/evidence/") for r in self.requests)
+
+
+def png(color=(0, 102, 51), size=(1280, 2000)) -> bytes:
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", size, color).save(out, "PNG")
+    return out.getvalue()
+
+
+def fp(host, risk=76, favicon=None, tags=None, official=False, url=None, scanned="2026-12-01T10:00:00+00:00"):
+    return Fingerprint(
+        url=url or f"https://{host}/verify", final_url=url or f"https://{host}/verify", host=host,
+        title=f"{host} title", html_tags=tags or ["html", "body", "p"], html_hash=hashlib.sha256(host.encode()).hexdigest()[:16],
+        script_hashes=[], style_hashes=[], favicon_hash=favicon, form_fields=["bvn", "nin"],
+        form_actions=["/collect"], official=official, risk_score=risk, scanned_at=scanned,
+    )
+
+
+@pytest.fixture
+def world(tmp_path):
+    """A database with every kind of site sync must handle."""
+    db = tmp_path / "hits.db"
+    hits = HitStore(db)
+    for domain, seen in [("inec-pvc-verify.xyz", "2026-11-30T09:00:00+00:00"),
+                         ("inecc-adhoc-recruitment.top", "2026-12-02T08:00:00+00:00"),
+                         ("inec-rejected.site", "2026-12-02T09:00:00+00:00")]:
+        hits.save(score_domain(domain), datetime.fromisoformat(seen))
+    hits.close()
+
+    store = FingerprintStore(db)
+    ids = {
+        "official": store.save(fp("inecnigeria.org", risk=0, official=True, favicon=999)),
+        "kit_a": store.save(fp("inec-pvc-verify.xyz", favicon=12345, url="https://inec-pvc-verify.xyz/v/08031234567?ref=abc#x")),
+        "kit_b": store.save(fp("pvc-check-portal.online", risk=30, favicon=12345, scanned="2026-12-03T10:00:00+00:00")),
+        "down": store.save(fp("inecc-adhoc-recruitment.top", risk=90)),
+        "rejected": store.save(fp("inec-rejected.site", risk=60)),
+        "low": store.save(fp("harmless.example", risk=10)),
+        "copies_official": store.save(fp("inec-copy.xyz", favicon=999)),
+        "copies_official_2": store.save(fp("inec-copy2.xyz", favicon=999)),
+    }
+    store.close()
+
+    pack_dir = tmp_path / "packs" / f"SE-{ids['down']:04d}-202612011200_inecc-adhoc-recruitment.top"
+    pack_dir.mkdir(parents=True)
+    pdf = pack_dir / "pack.pdf"
+    pdf.write_bytes(b"%PDF-1.7 evidence pack")
+    (pack_dir / "screenshot.png").write_bytes(png((200, 0, 0)))
+
+    cases = CaseStore(db)
+    cases.review(ids["kit_a"], True, REVIEWER, NOTE)
+    cases.review(ids["down"], True, REVIEWER, NOTE)
+    cases.set_pack(ids["down"], str(pdf), hashlib.sha256(pdf.read_bytes()).hexdigest())
+    cases.set_status(ids["down"], "down")
+    cases.review(ids["rejected"], False, REVIEWER, "not a fake: " + NOTE)
+    cases.close()
+
+    shots = tmp_path / "screenshots"
+    shots.mkdir()
+    (shots / f"{ids['kit_a']}.png").write_bytes(png())
+
+    # The WhatsApp bot's privacy-safe tables sometimes share a file; sync must never read them.
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE bot_senders (day TEXT, sender_hash TEXT)")
+    conn.execute("INSERT INTO bot_senders VALUES ('2026-12-01', ?)", (SENDER_HASH,))
+    conn.commit()
+    conn.close()
+    return {"db": db, "shots": shots, "ids": ids, "pdf": pdf, "tmp": tmp_path}
+
+
+def snap_of(world, **kwargs):
+    return collect(world["db"], screenshots=world["shots"], **kwargs)
+
+
+def test_public_url_drops_query_and_masks_numbers():
+    assert public_url("HTTPS://user:pw@Inec-PVC.xyz:8443/v/08031234567/x?nin=12345678901#top") == \
+        "https://inec-pvc.xyz:8443/v/[number]/x"
+    assert public_url("http://fake.site") == "http://fake.site/"
+    assert public_url("https://fake.site/form2026") == "https://fake.site/form2026"  # short numbers stay
+
+
+def test_collect_includes_the_right_sites(world):
+    ids = world["ids"]
+    snap = snap_of(world)
+    sites = {s["id"]: s for s in snap.sites}
+    assert ids["official"] not in sites            # official INEC pages are never listed
+    assert ids["rejected"] not in sites            # a reviewer said it is not a fake
+    assert ids["low"] not in sites                 # low risk, unreviewed, in no campaign
+    assert ids["kit_b"] in sites                   # low risk, but shares a kit with a confirmed fake
+    assert sites[ids["kit_a"]]["status"] == "confirmed"
+    assert sites[ids["down"]]["status"] == "down"
+    assert sites[ids["kit_b"]]["status"] == "flagged"
+    assert sites[ids["kit_a"]]["url"] == "https://inec-pvc-verify.xyz/v/[number]"
+
+
+def test_collect_campaigns_ignore_values_copied_from_inec(world):
+    ids = world["ids"]
+    snap = snap_of(world)
+    assert [c["id"] for c in snap.campaigns] == [f"C{ids['kit_a']}"]
+    campaign = snap.campaigns[0]
+    assert campaign["site_count"] == 2 and campaign["confidence"] == 75  # favicon 40 + fields 20 + action 15
+    assert any("same favicon" in r for r in campaign["reasons"])
+    assert campaign["links"][0]["signals"][0] == "same favicon (mmh3 12345)"
+    sites = {s["id"]: s for s in snap.sites}
+    assert sites[ids["kit_b"]]["campaign_id"] == campaign["id"]
+    assert sites[ids["down"]]["campaign_id"] is None
+    assert sites[ids["copies_official"]]["campaign_id"] is None  # shares only INEC's own favicon
+
+
+def test_collect_domains(world):
+    snap = snap_of(world)
+    domains = {d["domain"]: d for d in snap.domains}
+    assert "inec-rejected.site" not in domains     # dropped with its rejected site
+    assert "inecnigeria.org" not in domains
+    assert domains["inec-pvc-verify.xyz"]["source"] == "certstream"
+    assert domains["inec-pvc-verify.xyz"]["status"] == "confirmed"
+    assert domains["inec-pvc-verify.xyz"]["risk_score"] == 76
+    assert domains["inecc-adhoc-recruitment.top"]["status"] == "down"
+    assert domains["pvc-check-portal.online"]["source"] == "scan"
+    assert domains["pvc-check-portal.online"]["domain_score"] == score_domain("pvc-check-portal.online").score
+    firsts = [d["first_seen"] for d in snap.domains]
+    assert firsts == sorted(firsts, reverse=True)
+
+
+def test_snapshot_holds_nothing_about_people(world):
+    snap = snap_of(world)
+    text = json.dumps(snap.tables())
+    for private in (REVIEWER, NOTE, SENDER_HASH, "08031234567", "ref=abc", "reviewer", "note"):
+        assert private not in text
+
+
+def test_collect_files(world):
+    ids = world["ids"]
+    snap = snap_of(world)
+    sites = {s["id"]: s for s in snap.sites}
+    down, kit_a = sites[ids["down"]], sites[ids["kit_a"]]
+    pdf_sha = hashlib.sha256(world["pdf"].read_bytes()).hexdigest()
+    assert down["pack_sha256"] == pdf_sha and down["pack_path"] == f"packs/{pdf_sha[:32]}.pdf"
+    assert down["pack_id"] == f"SE-{ids['down']:04d}-202612011200"
+    assert kit_a["pack_path"] is None
+    assert kit_a["screenshot_path"].startswith("screenshots/") and kit_a["thumbnail_path"].endswith("-thumb.webp")
+    assert down["screenshot_sha256"] != kit_a["screenshot_sha256"]   # pack screenshot preferred
+    thumb = next(u for u in snap.uploads if u.path == kit_a["thumbnail_path"])
+    from PIL import Image
+
+    with Image.open(io.BytesIO(thumb.data)) as img:
+        assert img.size == (640, 400)
+    assert len(thumb.data) < 20_000
+    assert sites[ids["kit_b"]]["screenshot_path"] is None
+
+
+def test_changed_pack_is_not_uploaded(world):
+    world["pdf"].write_bytes(b"%PDF-1.7 edited after the build")
+    snap = snap_of(world)
+    down = next(s for s in snap.sites if s["id"] == world["ids"]["down"])
+    assert down["pack_path"] is None
+    assert any("changed since it was built" in w for w in snap.warnings)
+    assert not any(u.content_type == "application/pdf" for u in snap.uploads)
+
+
+def test_missing_db_is_an_error(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        collect(tmp_path / "nope.db")
+
+
+def test_registry_must_be_whitelisted(world, tmp_path):
+    registry = tmp_path / "links.yaml"
+    registry.write_text("links:\n  - name: Fake\n    domain: inec-portal.xyz\n")
+    with pytest.raises(ValueError, match="WHITELIST"):
+        snap_of(world, registry=registry)
+    rows = snap_of(world).official_links
+    assert {"inecnigeria.org", "cvr.inecnigeria.org"} <= {r["domain"] for r in rows}
+    assert all(r["last_checked"] is None or len(r["last_checked"]) == 10 for r in rows)
+
+
+def test_run_sync_mirrors_and_prunes(world):
+    fake = FakeSupabase()
+    now = datetime(2026, 12, 4, tzinfo=timezone.utc)
+    report = run_sync(snap_of(world), fake.client(), sync_id="run1", now=now)
+    assert report["sites"] == len(fake.tables["sites"]) == 5
+    assert set(fake.tables) >= {"campaigns", "sites", "domains", "official_links", "sync_runs"}
+    assert all(r["sync_id"] == "run1" for r in fake.tables["sites"].values())
+    assert fake.tables["sync_runs"]["run1"]["counts"]["taken_down"] == 1
+    first_uploads = fake.uploads()
+    assert first_uploads == report["files_uploaded"] == 5  # 2 screenshots, 2 thumbnails, 1 PDF
+
+    # Campaign rows are written before the sites that point at them.
+    writes = [r.url.path for r in fake.requests if r.method == "POST" and r.url.path.startswith("/rest/v1/")]
+    assert writes.index("/rest/v1/campaigns") < writes.index("/rest/v1/sites")
+
+    # A reviewer rejects kit_b: the next sync removes it, its domain and the campaign.
+    cases = CaseStore(world["db"])
+    cases.review(world["ids"]["kit_b"], False, REVIEWER)
+    cases.close()
+    report = run_sync(snap_of(world), fake.client(), sync_id="run2", now=now)
+    assert world["ids"]["kit_b"] not in fake.tables["sites"]
+    assert "pvc-check-portal.online" not in fake.tables["domains"]
+    assert fake.tables["campaigns"] == {}
+    assert report["files_uploaded"] == 0 and fake.uploads() == first_uploads  # unchanged files are not re-sent
+
+
+def test_failed_write_deletes_nothing(world):
+    fake = FakeSupabase()
+    run_sync(snap_of(world), fake.client(), sync_id="run1")
+    before = {t: dict(rows) for t, rows in fake.tables.items()}
+    fake.fail_on = "POST /rest/v1/domains"
+    seen = len(fake.requests)
+    with pytest.raises(SupabaseError, match="upsert into domains failed: HTTP 500") as err:
+        run_sync(snap_of(world), fake.client(), sync_id="run2")
+    assert KEY not in str(err.value)
+    assert not any(r.method == "DELETE" for r in fake.requests[seen:])
+    assert set(fake.tables["domains"]) == set(before["domains"])
+
+
+def test_client_requires_https():
+    with pytest.raises(ValueError):
+        SupabaseClient("http://example.supabase.co", KEY)
+
+
+@pytest.fixture
+def cli_fake(monkeypatch):
+    fake = FakeSupabase()
+    monkeypatch.setattr(sync_cli, "make_client", lambda url, key: fake.client())
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", KEY)
+    return fake
+
+
+def test_cli_sync(world, cli_fake, capsys):
+    assert main(["sync", "--db", str(world["db"]), "--screenshots", str(world["shots"])]) == 0
+    out = capsys.readouterr().out
+    assert "synced:" in out and "1 confirmed fakes" not in out and "2 confirmed fakes" in out
+    assert KEY not in out
+    assert len(cli_fake.tables["sites"]) == 5
+
+
+def test_cli_needs_env_vars(world, cli_fake, monkeypatch, capsys):
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY")
+    assert main(["sync", "--db", str(world["db"])]) == 2
+    assert "SUPABASE_SERVICE_ROLE_KEY" in capsys.readouterr().out
+    assert cli_fake.requests == []
+
+
+def test_cli_refuses_to_empty_the_dashboard(tmp_path, cli_fake, capsys):
+    db = tmp_path / "empty.db"
+    HitStore(db).close()
+    assert main(["sync", "--db", str(db)]) == 2
+    assert "--allow-empty" in capsys.readouterr().out
+    assert cli_fake.requests == []
+    assert main(["sync", "--db", str(db), "--allow-empty"]) == 0
+    assert cli_fake.tables.get("sites", {}) == {}
+
+
+def test_cli_dry_run_contacts_nothing(world, cli_fake, monkeypatch, capsys):
+    monkeypatch.delenv("SUPABASE_URL")
+    assert main(["sync", "--db", str(world["db"]), "--screenshots", str(world["shots"]), "--dry-run", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert len(data["sites"]) == 5 and len(data["files"]) == 5
+    assert cli_fake.requests == []
+
+
+def test_cli_reports_http_errors(world, cli_fake, capsys):
+    cli_fake.fail_on = "POST /rest/v1/sites"
+    assert main(["sync", "--db", str(world["db"]), "--no-files"]) == 1
+    out = capsys.readouterr().out
+    assert "Nothing was deleted" in out and KEY not in out

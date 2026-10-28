@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import tempfile
+from pathlib import Path
 
 from rich.console import Console
 from rich.panel import Panel
@@ -28,6 +31,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     scan.add_argument("--json", action="store_true", help="print the result as JSON")
     scan.add_argument("--db", default="shineeye_hits.db", help="SQLite file for kit fingerprints (default: shineeye_hits.db)")
     scan.add_argument("--no-save", action="store_true", help="do not store the page's kit fingerprint")
+    scan.add_argument("--screenshots", default="screenshots", metavar="DIR",
+                      help="keep the screenshot as DIR/<site id>.png for `shineeye sync` (default: screenshots/)")
 
     refs = sub.add_parser("references", help="manage reference screenshots")
     refs_sub = refs.add_subparsers(dest="action", required=True)
@@ -84,15 +89,21 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
 
     try:
         if args.command == "scan":
-            with console.status(f"loading {args.url}..."):
-                result = scan_url(
-                    args.url,
-                    references=args.references,
-                    embedder=args.embedder,
-                    timeout=args.timeout,
-                    screenshot_path=args.screenshot,
-                    db=None if args.no_save else args.db,
-                )
+            with tempfile.TemporaryDirectory() as tmp:
+                shot = Path(args.screenshot) if args.screenshot else Path(tmp) / "shot.png"
+                with console.status(f"loading {args.url}..."):
+                    result = scan_url(
+                        args.url,
+                        references=args.references,
+                        embedder=args.embedder,
+                        timeout=args.timeout,
+                        screenshot_path=shot,
+                        db=None if args.no_save else args.db,
+                    )
+                if result.fingerprint_id is not None and shot.is_file():
+                    keep = Path(args.screenshots) / f"{result.fingerprint_id}.png"
+                    keep.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(shot, keep)
             if args.json:
                 print(json.dumps(result.as_dict(), indent=2))
             else:

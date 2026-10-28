@@ -1,3 +1,4 @@
 -r requirements.txt
 -r requirements-bot.txt
+-r requirements-sync.txt
 pytest>=8.0
