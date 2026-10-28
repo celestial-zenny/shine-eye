@@ -122,7 +122,9 @@ rules:
 # Language detection. Each `strong` word found adds 2 points, each `weak`
 # word 1 point, each `letters` character 2 points (at most 4 from letters).
 # The language with the most points wins if it has 2 or more; otherwise we
-# reply in English.
+# reply in English. People can also pick a language by sending its name
+# (see `about.aliases` in translations.yaml), which beats detection.
+# Fulfulde (ff) and Efik/Ibibio (efi) markers are a short first draft.
 languages:
   pcm:
     strong: [abeg, una, dey, wetin, oya, wey, dem, sabi, wahala, comot, pikin, no be, make you,
@@ -143,3 +145,10 @@ languages:
              onye, ihe, oru, ugbu]
     weak: [ka, gi, ya, ga]
     letters: "ụịṅ"
+  ff:
+    strong: [jaraama, a jaraama, useko, jooni, hannde, ceede, mbaddon, no mbadda, ngam, woni, ndaar]
+    weak: [ko, mi, maa, nde]
+    letters: "ŋ"
+  efi:
+    strong: [mbok, sosongo, sosono, mmesiere, amesiere, abadie, okuk, nso ido, nte, edi, kuno, mme]
+    weak: [fo, ke, emi, oro]

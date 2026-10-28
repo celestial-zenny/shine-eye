@@ -124,6 +124,8 @@ def test_fold_strips_tone_marks_and_hooks():
     ("Don Allah ku duba wannan sako", "ha"),
     ("Ẹ jọ̀wọ́, ẹ wo ìjápọ̀ yìí", "yo"),
     ("Biko lee ozi a maka m", "ig"),
+    ("A jaraama, useko ndaar ndee jokkorde", "ff"),
+    ("Mbok se link emi, nso ido?", "efi"),
     ("", "en"),
     ("ok", "en"),
 ])
@@ -157,7 +159,40 @@ def test_registry_agrees_with_scorer_whitelist():
 
 def test_translations_complete():
     assert TRANSLATIONS.problems() == []
-    assert set(TRANSLATIONS.languages) == {"en", "pcm", "ha", "yo", "ig"}
+    assert set(TRANSLATIONS.languages) == {"en", "pcm", "ha", "yo", "ig", "ff", "efi"}
+
+
+@pytest.mark.parametrize("text, command", [
+    ("language", ("menu", None)),
+    ("Language?", ("menu", None)),
+    ("harshe", ("menu", None)),
+    ("AUTO", ("auto", None)),
+    ("Fulfulde", ("set", "ff")),
+    ("fulani", ("set", "ff")),
+    ("Efik/Ibibio", ("set", "efi")),
+    ("ibibio", ("set", "efi")),
+    ("Yorùbá", ("set", "yo")),
+    ("pidgin english", ("set", "pcm")),
+    ("Hausa.", ("set", "ha")),
+    ("yo", None),  # codes are not commands: "yo" is a greeting
+    ("Hausa people please share this to 10 groups", None),
+    ("", None),
+])
+def test_language_commands(text, command):
+    assert TRANSLATIONS.command(text) == command
+
+
+def test_menu_lists_every_language():
+    menu = TRANSLATIONS.menu("en")
+    for code in TRANSLATIONS.languages:
+        assert TRANSLATIONS.name(code) in menu
+
+
+def test_unreviewed_language_repeats_verdict_in_english():
+    ff = TRANSLATIONS.reply("ff", "DANGEROUS", [("payment", {})]).splitlines()
+    assert ff[1] == "(🛑 DANGEROUS: likely scam)"
+    yo = TRANSLATIONS.reply("yo", "DANGEROUS", [("payment", {})]).splitlines()
+    assert "DANGEROUS" not in "\n".join(yo)
 
 
 def test_every_reason_has_a_template():
@@ -342,6 +377,28 @@ def test_bot_stores_no_phone_number_or_text(tmp_path, caplog):
     assert stats["unique_senders"][0]["count"] == 1
 
 
+def test_picked_language_is_remembered_by_hash_only(tmp_path):
+    db = tmp_path / "bot.db"
+    bot = Bot(BotConfig(db=str(db), hash_salt=b"s", scan=False))
+    phone = "2348099988877"
+    scam = "Pay N2000 processing fee for your PVC"
+
+    assert "Fulfulde" in bot.reply_to(IncomingMessage("1", phone, "text", "language"))
+    assert bot.reply_to(IncomingMessage("2", phone, "text", "Fulfulde")).startswith("Jam, mi jaabotoo ma e Fulfulde")
+    reply = bot.reply_to(IncomingMessage("3", phone, "text", scam))
+    assert reply.startswith("*🛑 KULHAM") and "(🛑 DANGEROUS: likely scam)" in reply
+    # someone else still gets the detected language
+    assert bot.reply_to(IncomingMessage("4", "2348000000001", "text", scam)).startswith("*🛑 DANGEROUS")
+
+    assert bot.reply_to(IncomingMessage("5", phone, "text", "auto")) == TRANSLATIONS.message("ff", "language_auto")
+    assert bot.reply_to(IncomingMessage("6", phone, "text", scam)).startswith("*🛑 DANGEROUS")
+
+    bot.reply_to(IncomingMessage("7", phone, "text", "Efik"))
+    dump = "\n".join(sqlite3.connect(db).iterdump())
+    assert phone not in dump
+    assert BotStore(db).get_language(hash_sender(phone, b"s")) == "efi"
+
+
 def test_rate_limit():
     limiter = RateLimiter(2, window=60)
     assert limiter.allow("a", now=0) and limiter.allow("a", now=1)
@@ -385,6 +442,14 @@ def test_cli_simulate_json(tmp_path, capsys):
     assert data["verdict"] == "SAFE"
     assert data["links"][0]["official"] == "INEC CVR portal (voter registration)"
     assert data["reply"].startswith("*✅ SAFE")
+
+
+def test_cli_simulate_language(tmp_path, capsys):
+    code = main(["bot", "--simulate", "Pay N2000 processing fee for your PVC", "--no-scan",
+                 "--language", "efi", "--db", str(tmp_path / "bot.db")])
+    assert code == 0
+    assert "NDỊK" in capsys.readouterr().out
+    assert main(["bot", "--simulate", "hi", "--language", "xx", "--db", str(tmp_path / "bot.db")]) == 2
 
 
 def test_cli_check_translations(capsys):

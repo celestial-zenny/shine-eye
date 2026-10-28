@@ -3,7 +3,8 @@
 Nothing here holds a phone number or message text. The scan cache is keyed
 by a SHA-256 of the URL and keeps only the verdict-relevant summary. Usage is
 kept as per-day counts per verdict and language, plus one salted hash per
-sender per day so unique users can be counted.
+sender per day so unique users can be counted. A reply language someone
+picked is kept against the same salted hash, and only until they send "auto".
 """
 
 from __future__ import annotations
@@ -37,6 +38,10 @@ CREATE TABLE IF NOT EXISTS bot_senders (
     day         TEXT NOT NULL,
     sender_hash TEXT NOT NULL,  -- HMAC-SHA256(salt, sender), truncated
     PRIMARY KEY (day, sender_hash)
+);
+CREATE TABLE IF NOT EXISTS bot_language_choice (
+    sender_hash TEXT PRIMARY KEY,  -- same keyed hash as bot_senders
+    language    TEXT NOT NULL
 );
 """
 
@@ -94,6 +99,22 @@ class BotStore:
                 (day, verdict, language),
             )
             conn.execute("INSERT OR IGNORE INTO bot_senders (day, sender_hash) VALUES (?, ?)", (day, sender_hash))
+
+    def get_language(self, sender_hash: str) -> str | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT language FROM bot_language_choice WHERE sender_hash = ?", (sender_hash,)
+            ).fetchone()
+        return row[0] if row else None
+
+    def set_language(self, sender_hash: str, language: str | None) -> None:
+        """Remember a picked reply language; None forgets it."""
+        with self._connect() as conn:
+            if language is None:
+                conn.execute("DELETE FROM bot_language_choice WHERE sender_hash = ?", (sender_hash,))
+            else:
+                conn.execute("INSERT OR REPLACE INTO bot_language_choice (sender_hash, language) VALUES (?, ?)",
+                             (sender_hash, language))
 
     def stats(self) -> dict:
         with self._connect() as conn:

@@ -51,7 +51,10 @@ Prince (designer).
   fake_portal 20, urgency 15; 30+ suspicious, 60+ dangerous) with phrases in en/pcm/ha/yo/ig.
   Verdict SAFE / SUSPICIOUS / DANGEROUS, or NO_SIGNS when nothing is found (never "safe" for
   an unknown link). Reply in the detected language with 2 reasons and a tip; templates in
-  `bot/data/translations.yaml`. Stores no phone numbers or text: only HMAC-hashed sender IDs
+  `bot/data/translations.yaml` (en, pcm, ha, yo, ig, plus rough ff Fulfulde and efi
+  Efik/Ibibio drafts that also show the English verdict via `english_backup`). Sending
+  `language` shows a menu, a language name pins replies to it (stored by sender hash),
+  `auto` clears it. New languages are YAML-only. Stores no phone numbers or text: only HMAC-hashed sender IDs
   per day and verdict counts. `--simulate "msg"`, `--serve`, `--stats`, `--check-translations`.
   Credentials from env vars only (see README).
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
@@ -70,8 +73,9 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   guesses. Calibrate against real clones and unrelated sites.
 - gvly.xyz is only caught by a hardcoded known-bad list; clone detection should catch
   such domains on its own.
-- Bot: Pidgin, Hausa, Yoruba and Igbo templates and keywords are a first draft; a native
-  speaker must review them. Rule points and thresholds are tuned only on test examples;
+- Bot: all non-English templates and keywords are a first draft; a native speaker must
+  review them, especially Fulfulde (ff) and Efik/Ibibio (efi), then set
+  `english_backup: false`. Tiv and Kanuri need a speaker to write their blocks. Rule points and thresholds are tuned only on test examples;
   measure on approved real scam messages. Registry `last_checked` dates are empty until each
   domain is confirmed on INEC's site. Rate limit and duplicate-ID tracking are in memory
   (one worker only).

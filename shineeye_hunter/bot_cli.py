@@ -26,6 +26,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     mode.add_argument("--serve", action="store_true", help="run the webhook server (uvicorn)")
     mode.add_argument("--stats", action="store_true", help="print anonymous verdict counts")
     mode.add_argument("--check-translations", action="store_true", help="list missing or broken reply templates")
+    parser.add_argument("--language", metavar="CODE", default=None,
+                        help="--simulate: reply in this language (en, pcm, ha, yo, ig, ff, efi) instead of detecting it")
     parser.add_argument("--no-scan", action="store_true", help="--simulate: score domains only, skip page scans")
     parser.add_argument("--embedder", choices=["clip", "thumbnail"], default=None,
                         help="image embedder for page scans (default: $SHINEEYE_BOT_EMBEDDER or clip)")
@@ -124,8 +126,12 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     store = BotStore(config.db)
     scanner = None if args.no_scan else PageScanner(config.embedder)
     bot = Bot(config, checker=Checker(scanner=scanner, store=store))
+    if args.language and args.language not in bot.translations.languages:
+        console.print(f"[bold red]error:[/] unknown language {args.language!r}; "
+                      f"choose from {', '.join(bot.translations.languages)}")
+        return 2
     with console.status("checking..."):
-        verdict, reply = bot.check(args.simulate)
+        verdict, reply = bot.check(args.simulate, args.language)
     if args.json:
         print(json.dumps({**verdict.as_dict(), "reply": reply}, indent=2, ensure_ascii=False))
     else:

@@ -7,11 +7,20 @@ from pathlib import Path
 
 import yaml
 
-from shineeye_hunter.bot.classifier import DEFAULT_LANGUAGE
+from shineeye_hunter.bot.classifier import DEFAULT_LANGUAGE, fold
 
 DEFAULT_TRANSLATIONS = Path(__file__).parent / "data" / "translations.yaml"
 SECTIONS = ("verdict", "reasons", "tips", "messages")
 MAX_REASONS = 2
+
+# A message that is only one of these words opens the language menu
+# ("language" in English, Hausa, Yoruba, Igbo, Fulfulde, Efik).
+MENU_WORDS = {"language", "languages", "lang", "harshe", "ede", "asusu", "demngal", "usem"}
+AUTO_WORDS = {"auto", "automatic"}
+
+
+def _norm(text) -> str:
+    return " ".join(fold(str(text)).replace("/", " ").strip(" .!?").split())
 
 
 def placeholders(template: str) -> set[str]:
@@ -27,6 +36,32 @@ class Translations:
     @property
     def languages(self) -> list[str]:
         return list(self.data)
+
+    def about(self, lang: str) -> dict:
+        return (self.data.get(lang) or {}).get("about") or {}
+
+    def name(self, lang: str) -> str:
+        return str(self.about(lang).get("name") or lang)
+
+    def menu(self, lang: str) -> str:
+        names = ", ".join(self.name(code) for code in self.languages)
+        return self.text(lang, "messages", "language_menu", languages=names)
+
+    def command(self, text: str) -> tuple[str, str | None] | None:
+        """A language command, or None for an ordinary message.
+
+        ("menu", None) for "language", ("auto", None) for "auto" and
+        ("set", code) when the whole message is a language name or alias.
+        """
+        phrase = _norm(text)
+        if phrase in MENU_WORDS:
+            return ("menu", None)
+        if phrase in AUTO_WORDS:
+            return ("auto", None)
+        for code in self.languages:
+            if phrase in {_norm(n) for n in [self.name(code), *(self.about(code).get("aliases") or [])]}:
+                return ("set", code)
+        return None
 
     def text(self, lang: str, section: str, key: str, **params) -> str:
         """Template in ``lang``, falling back to English when it is missing."""
@@ -51,14 +86,19 @@ class Translations:
                         issues.append(f"{lang}: missing {section}.{key}")
                     elif placeholders(str(other)) != placeholders(str(template)):
                         issues.append(f"{lang}: {section}.{key} must use {sorted(placeholders(str(template)))}")
+            if not self.about(lang).get("name"):
+                issues.append(f"{lang}: missing about.name")
         return issues
 
     def reply(self, lang: str, verdict: str, reasons: list[tuple[str, dict]]) -> str:
         lines = [f"*{self.text(lang, 'verdict', verdict)}*"]
+        if lang != DEFAULT_LANGUAGE and self.about(lang).get("english_backup"):
+            # Unreviewed translation: the English verdict keeps the warning clear.
+            lines.append(f"({self.text(DEFAULT_LANGUAGE, 'verdict', verdict)})")
         lines += [f"• {self.text(lang, 'reasons', key, **params)}" for key, params in reasons[:MAX_REASONS]]
         lines.append(f"💡 {self.text(lang, 'tips', verdict)}")
         lines.append(f"_{self.text(lang, 'messages', 'footer')}_")
         return "\n".join(lines)
 
-    def message(self, lang: str, key: str) -> str:
-        return self.text(lang, "messages", key)
+    def message(self, lang: str, key: str, **params) -> str:
+        return self.text(lang, "messages", key, **params)

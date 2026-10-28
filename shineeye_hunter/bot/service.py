@@ -28,14 +28,33 @@ class Bot:
         self.limiter = RateLimiter(config.max_per_hour)
         self.sender = sender  # WhatsAppClient or anything with send_text(to, body, reply_to)
 
-    def check(self, text: str) -> tuple[Verdict, str]:
+    def check(self, text: str, language: str | None = None) -> tuple[Verdict, str]:
+        """Check ``text``; ``language`` (a picked reply language) beats detection."""
         verdict = self.checker.check(text)
+        if language:
+            verdict.language = language
         return verdict, self.translations.reply(verdict.language, verdict.verdict, verdict.reasons)
+
+    def language_command(self, who: str, text: str) -> str | None:
+        """Reply to "language", "auto" or a language name; None for other messages."""
+        command = self.translations.command(text)
+        if command is None:
+            return None
+        action, code = command
+        current = self.store.get_language(who) or self.checker.classifier.detect_language(text)
+        if action == "menu":
+            return self.translations.menu(current)
+        if action == "auto":
+            self.store.set_language(who, None)
+            return self.translations.message(current, "language_auto")
+        self.store.set_language(who, code)
+        return self.translations.message(code, "language_set", language=self.translations.name(code))
 
     def reply_to(self, message: IncomingMessage) -> str:
         """Build the reply and record anonymous counts."""
         who = hash_sender(message.sender, self.config.hash_salt)
-        language = self.checker.classifier.detect_language(message.text) if message.text else "en"
+        chosen = self.store.get_language(who)
+        language = chosen or (self.checker.classifier.detect_language(message.text) if message.text else "en")
         if not self.limiter.allow(who):
             log.info("rate limited sender=%s", who)
             return self.translations.message(language, "rate_limited")
@@ -43,7 +62,12 @@ class Bot:
             self.store.record(who, "UNSUPPORTED", language)
             log.info("unsupported message sender=%s kind=%s", who, message.kind)
             return self.translations.message(language, "unsupported")
-        verdict, reply = self.check(message.text)
+        command_reply = self.language_command(who, message.text)
+        if command_reply is not None:
+            self.store.record(who, "LANGUAGE", self.store.get_language(who) or "auto")
+            log.info("language command sender=%s", who)
+            return command_reply
+        verdict, reply = self.check(message.text, chosen)
         self.store.record(who, verdict.verdict, verdict.language)
         log.info("checked sender=%s verdict=%s language=%s links=%d",
                  who, verdict.verdict, verdict.language, len(verdict.links))

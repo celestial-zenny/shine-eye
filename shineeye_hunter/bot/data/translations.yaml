@@ -9,14 +9,35 @@
 # - WhatsApp formatting: *bold*, _italic_. The bot adds those itself around
 #   the verdict and footer, so do not add more.
 #
-# Languages: en English, pcm Nigerian Pidgin, ha Hausa, yo Yoruba, ig Igbo.
-# The pcm, ha, yo and ig text is a first draft. A native speaker must check
-# it before the demo.
+# Languages: en English, pcm Nigerian Pidgin, ha Hausa, yo Yoruba, ig Igbo,
+# ff Fulfulde, efi Efik/Ibibio.
+# Everything except English is a first draft. A native speaker must check
+# it before the demo. Fulfulde and Efik/Ibibio are the roughest.
+#
+# Each language starts with an `about` block:
+# - name: shown in the language menu and in "I will reply in {language}".
+# - aliases: what people can send to pick this language (write without
+#   accents, lower case). Sending "language" shows the menu; "auto" goes
+#   back to guessing from the message.
+# - english_backup: true adds the English verdict under the translated one,
+#   so a bad translation can never hide a warning. Set it to false once a
+#   native speaker has checked the block.
+#
+# ADDING A LANGUAGE (e.g. Tiv or Kanuri): copy the whole `en:` block to the
+# end of this file, change `en:` to the language code (tiv, kr), fill in
+# `about`, translate every line, and run `shineeye bot --check-translations`.
+# No code change is needed. Optionally add marker words for it under
+# `languages:` in scam_rules.yaml so it is picked automatically.
 #
 # Placeholders: {domain} web address, {name} official INEC site name,
-# {fields} what a page asks for (BVN, NIN, card details, PIN, password).
+# {fields} what a page asks for (BVN, NIN, card details, PIN, password),
+# {languages} the list of language names, {language} one language name.
 
 en:
+  about:
+    name: "English"
+    aliases: [english, eng]
+    english_backup: false
   verdict:
     SAFE: "✅ SAFE: official INEC link"
     SUSPICIOUS: "⚠️ SUSPICIOUS: be careful"
@@ -44,8 +65,15 @@ en:
     unsupported: "I can check text messages and links. Please send the link or paste the message text."
     rate_limited: "You have sent many checks. Please try again in an hour."
     footer: "ShineEye is an automatic check and can make mistakes."
+    language_menu: "Send the name of a language to get replies in it: {languages}. Send auto to let me pick from your message."
+    language_set: "OK, I will reply in {language}. Send language to change it."
+    language_auto: "OK, I will reply in the language of your message. Send language to change it."
 
 pcm:
+  about:
+    name: "Pidgin"
+    aliases: [pidgin, pidgin english, naija, broken english]
+    english_backup: false
   verdict:
     SAFE: "✅ E SAFE: na official INEC link"
     SUSPICIOUS: "⚠️ E NO CLEAR: shine your eye"
@@ -73,8 +101,15 @@ pcm:
     unsupported: "I fit check text message and link. Abeg send di link or paste di message."
     rate_limited: "You don send plenty checks. Abeg try again after one hour."
     footer: "ShineEye na automatic check, e fit make mistake."
+    language_menu: "Send di name of di language wey you want make I dey take reply you: {languages}. Send auto make I pick am from your message."
+    language_set: "Oya, I go dey reply you for {language}. Send language if you wan change am."
+    language_auto: "Oya, I go dey reply for di language wey you take write. Send language if you wan change am."
 
 ha:
+  about:
+    name: "Hausa"
+    aliases: [hausa, harshen hausa]
+    english_backup: false
   verdict:
     SAFE: "✅ BABU MATSALA: mahaɗin INEC na hukuma ne"
     SUSPICIOUS: "⚠️ AKWAI SHAKKU: a yi hankali"
@@ -102,8 +137,15 @@ ha:
     unsupported: "Zan iya duba saƙonnin rubutu da mahaɗi. Don Allah aiko mahaɗin ko rubutun saƙon."
     rate_limited: "Ka aiko bincike da yawa. Don Allah sake gwadawa bayan awa ɗaya."
     footer: "ShineEye bincike ne na atomatik, yana iya yin kuskure."
+    language_menu: "Aiko sunan harshen da kake so in riƙa amsa maka da shi: {languages}. Aiko auto don in gane daga saƙonka."
+    language_set: "To, zan riƙa amsa maka da {language}. Aiko language don ka canza."
+    language_auto: "To, zan riƙa amsawa da harshen saƙonka. Aiko language don ka canza."
 
 yo:
+  about:
+    name: "Yorùbá"
+    aliases: [yoruba, ede yoruba]
+    english_backup: false
   verdict:
     SAFE: "✅ Ó DÁA: ìjápọ̀ INEC tòótọ́ ni"
     SUSPICIOUS: "⚠️ Ẹ ṢỌ́RA: ó ní àmì ẹ̀tàn"
@@ -131,8 +173,15 @@ yo:
     unsupported: "Mo lè yẹ ọ̀rọ̀ àti ìjápọ̀ wò. Jọ̀wọ́ fi ìjápọ̀ náà ránṣẹ́ tàbí lẹ ọ̀rọ̀ náà."
     rate_limited: "O ti fi ọ̀pọ̀ àyẹ̀wò ránṣẹ́. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i lẹ́yìn wákàtí kan."
     footer: "ShineEye jẹ́ àyẹ̀wò aládàáṣe, ó lè ṣe àṣìṣe."
+    language_menu: "Fi orúkọ èdè tí o fẹ́ kí n máa fi dá ọ lóhùn ránṣẹ́: {languages}. Fi auto ránṣẹ́ kí n mọ̀ ọ́n láti inú ọ̀rọ̀ rẹ."
+    language_set: "Ó dáa, màá máa dá ọ lóhùn ní {language}. Fi language ránṣẹ́ láti yí i padà."
+    language_auto: "Ó dáa, màá máa dá ọ lóhùn ní èdè tí o fi kọ ọ̀rọ̀ rẹ. Fi language ránṣẹ́ láti yí i padà."
 
 ig:
+  about:
+    name: "Igbo"
+    aliases: [igbo, asusu igbo]
+    english_backup: false
   verdict:
     SAFE: "✅ Ọ DỊ MMA: njikọ INEC n'ezie"
     SUSPICIOUS: "⚠️ Ọ DỊ ENYO: kpachara anya"
@@ -160,3 +209,81 @@ ig:
     unsupported: "Enwere m ike ilele ozi ederede na njikọ. Biko ziga njikọ ahụ ma ọ bụ mado ozi ahụ."
     rate_limited: "Ị zitela ọtụtụ nlele. Biko nwaa ọzọ mgbe otu awa gachara."
     footer: "ShineEye bụ nlele akpaaka, ọ nwere ike ime njehie."
+    language_menu: "Ziga aha asụsụ ị chọrọ ka m jiri zaa gị: {languages}. Ziga auto ka m mata ya site n'ozi gị."
+    language_set: "Ọ dị mma, m ga-eji {language} zaa gị. Ziga language ịgbanwe ya."
+    language_auto: "Ọ dị mma, m ga-eji asụsụ ozi gị zaa gị. Ziga language ịgbanwe ya."
+
+# Fulfulde and Efik/Ibibio: rough first drafts, written without a native
+# speaker. english_backup adds the English verdict under the translated one
+# until a speaker has checked the block; then set it to false.
+ff:
+  about:
+    name: "Fulfulde"
+    aliases: [fulfulde, fulfude, fulani, fula, fulbe]
+    english_backup: true
+  verdict:
+    SAFE: "✅ ALAA BONE: jokkorde INEC laamu"
+    SUSPICIOUS: "⚠️ ƁALDE SIKKE: reen hoore maa"
+    DANGEROUS: "🛑 KULHAM: ina nanndi e jamfa"
+    NO_SIGNS: "ℹ️ Mi yi'aali alaama jamfa"
+  reasons:
+    official_link: "{domain} ko {name}."
+    known_bad: "{domain} ko nokku jamfa anndaaɗo."
+    lookalike_domain: "{domain} ina nanndi e INEC kono wonaa nokku INEC laamu."
+    clone_page: "Hello ngoo ina nanndina njeeweendi walla binndi nokku INEC."
+    asks_personal_data: "Hello ngoo ina naamnita humpito maa suturo ({fields})."
+    unofficial_link: "Mesaas oo ina yewta INEC kono jokkorde ndee wonaa INEC laamu."
+    fake_portal: "Ina fodoo karte woote (PVC), winndito woote walla golle INEC. Ɗum ko feere jamfa."
+    chain_share: "Ina wi'a a neldu ɗum fedde keewɗe. Mesaas INEC goonga naamnataa ɗum."
+    payment: "Ina naamnita ceede. INEC yoɓnataa ceede ngam winndito, PVC walla golle."
+    personal_data: "Ina naamnita BVN, PIN, OTP walla password maa. Wota a hokku goɗɗo."
+    cash_reward: "Ina fodoo ceede walla dokkal. Ɗum ko feere jamfa."
+    urgency: "Ina huutoroo ñalnde sakkitoore fenaande walla kulhinol ngam yaawnaade ma."
+  tips:
+    SAFE: "So a hoolaaki, winndu inecnigeria.org e hoore maa. INEC yoɓnataa ceede."
+    SUSPICIOUS: "Wota a winndu humpito maa. Ndaar kabaruuji tan e inecnigeria.org walla hellooji INEC goonga."
+    DANGEROUS: "Wota a uddit jokkorde ndee, wota a yoɓ, wota a neldu ɗum. Reentin on nelduɗo ɗum."
+    NO_SIGNS: "Mi waawaa teeŋtinde ɗum iwi INEC. Humpito goonga ina e inecnigeria.org. Neldam jokkorde walla mesaas woote fof mi ndaara."
+  messages:
+    unsupported: "Mi waawi ndaarde mesaasji binndi e jokkorde. Useko neldam jokkorde ndee walla binndi mesaas oo."
+    rate_limited: "A neldii ndaarooji keewɗi. Useko fuɗɗito caggal waktu gooto."
+    footer: "ShineEye ko ndaarol masiŋ, ina waawi waɗde juumre."
+    language_menu: "Neldam innde ɗemngal ngal njiɗ-ɗaa mi jaabora ma: {languages}. Neldu auto mi anndira e mesaas maa."
+    language_set: "Jam, mi jaabotoo ma e {language}. Neldu language ngam waylude."
+    language_auto: "Jam, mi jaabotoo ma e ɗemngal mesaas maa. Neldu language ngam waylude."
+
+efi:
+  about:
+    name: "Efik/Ibibio"
+    aliases: [efik, ibibio, efik ibibio, efik/ibibio]
+    english_backup: true
+  verdict:
+    SAFE: "✅ IDỤHE MFỊNA: link INEC eke akpanikọ"
+    SUSPICIOUS: "⚠️ KPEME IDEM: enyene ndịk"
+    DANGEROUS: "🛑 NDỊK: etie nte abian̄a"
+    NO_SIGNS: "ℹ️ N̄kụtke idiọn̄ọ abian̄a"
+  reasons:
+    official_link: "{domain} edi {name}."
+    known_bad: "{domain} edi website abian̄a emi ẹdiọn̄ọde."
+    lookalike_domain: "{domain} etie nte INEC edi idịghe website INEC eke akpanikọ."
+    clone_page: "Page emi ekpebe nte website INEC etiede mme ikọ esie."
+    asks_personal_data: "Page emi oyom ndịbe n̄kpọ fo ({fields})."
+    unofficial_link: "Ikọ emi etịn̄ aban̄a INEC edi link esie idịghe eke INEC."
+    fake_portal: "Ọn̄wọn̄ọ PVC, ndisịn enyịn̄ nte owo emekde, mme utom INEC. Emi edi n̄kari abian̄a."
+    chain_share: "Ọdọhọ fi ọnọ ediwak otu. Ikọ INEC eke akpanikọ isidọhọke ntre."
+    payment: "Ọyom okụk. INEC isibọkke okụk ke ndisịn enyịn̄, PVC mme utom."
+    personal_data: "Ọyom BVN, PIN, OTP mme password fo. Kûnọ owo ndomokiet."
+    cash_reward: "Ọn̄wọn̄ọ okụk mme enọ. Emi edi n̄kari abian̄a."
+    urgency: "Ada usen nsu mme ndịk anam fi ọsọp."
+  tips:
+    SAFE: "Edieke mûfiọkke, wet inecnigeria.org ke idem fo. INEC isibọkke okụk."
+    SUSPICIOUS: "Kûsịn n̄kpọ fo. Se mbụk ke inecnigeria.org mme page INEC eke akpanikọ kpọt."
+    DANGEROUS: "Kûberede link oro, kûkpe okụk, kûnọ owo en̄wen. Dọhọ owo emi ọkọnọde fi."
+    NO_SIGNS: "N̄kemeke ndidọhọ ke otode INEC. Ikọ akpanikọ odu ke inecnigeria.org. Nọ mi link mme ikọ election ekededi man nse."
+  messages:
+    unsupported: "Mmekeme ndise ikọ ye link. Mbọk nọ mi link oro mme wet ikọ oro."
+    rate_limited: "Ọnọ ediwak. Mbọk fiak dómo ke hour kiet ebede."
+    footer: "ShineEye edi machine edise, ekeme ndinam ndudue."
+    language_menu: "Nọ mi enyịn̄ usem emi amade nnọ fi ibọrọ: {languages}. Nọ auto man ndiọn̄ọ ke ikọ fo."
+    language_set: "Ọfọn, nyenọ fi ibọrọ ke {language}. Nọ language man ukpụhọ."
+    language_auto: "Ọfọn, nyenọ fi ibọrọ ke usem ikọ fo. Nọ language man ukpụhọ."
