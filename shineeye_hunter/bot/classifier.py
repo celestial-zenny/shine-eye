@@ -18,7 +18,7 @@ import yaml
 DATA_DIR = Path(__file__).parent / "data"
 DEFAULT_RULES = DATA_DIR / "scam_rules.yaml"
 
-LANGUAGES = ("en", "pcm", "ha", "yo", "ig")
+LANGUAGES = ("en", "pcm", "ha", "yo", "ig", "ff", "efi")
 DEFAULT_LANGUAGE = "en"
 LETTER_POINTS_CAP = 4
 

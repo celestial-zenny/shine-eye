@@ -215,7 +215,8 @@ campaigns.
 ## WhatsApp bot: `shineeye bot`
 
 People forward a link or a message to the ShineEye WhatsApp number and get a
-verdict back in English, Nigerian Pidgin, Hausa, Yoruba or Igbo:
+verdict back in English, Nigerian Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
+Efik/Ibibio:
 
 ```
 *🛑 DANGEROUS: likely scam*
@@ -229,6 +230,7 @@ _ShineEye is an automatic check and can make mistakes._
 pip install -r requirements-bot.txt                     # fastapi, uvicorn, httpx, pyyaml
 shineeye bot --simulate "Forward this to 10 groups or your PVC will be cancelled"
 shineeye bot --simulate "Abeg pay N2,000 make dem release your PVC" --no-scan --json
+shineeye bot --simulate "Pay N2,000 for your PVC" --no-scan --language ff   # reply in Fulfulde
 shineeye bot --serve --host 0.0.0.0 --port 8000         # webhook for the WhatsApp Cloud API
 shineeye bot --stats                                    # anonymous verdict counts per day
 shineeye bot --check-translations                       # missing or broken reply templates
@@ -273,6 +275,20 @@ Links in it are scanned for real unless you pass `--no-scan`.
 The reply comes in the language the message is written in, picked by counting
 marker words and letters (ẹ ṣ for Yoruba, ụ ị ṅ for Igbo, ɗ ƙ ɓ for Hausa);
 English is the default. It gives the two strongest reasons and one tip.
+
+**Picking a language.** Detection is a guess, so people can choose: sending
+just `language` (or `harshe`, `ede`, `asusu`) shows the menu, sending a
+language name such as `Fulfulde`, `Ibibio` or `Hausa` makes every later reply
+come in that language, and `auto` goes back to guessing. The choice is stored
+against the same keyed hash as `bot_senders`, never the phone number. Set
+`SHINEEYE_HASH_SALT`, or choices are forgotten when the bot restarts.
+
+**Unreviewed languages.** Fulfulde and Efik/Ibibio are rough drafts written
+without a native speaker. Until someone checks them, their replies also show
+the English verdict on the second line (`english_backup: true` in
+`translations.yaml`), so a bad translation can never hide a warning. Adding a
+language such as Tiv or Kanuri needs no code: copy the `en:` block in
+`translations.yaml`, translate it and run `--check-translations`.
 Dangerous domains are written defanged (`inec-pvc[.]xyz`) so they aren't
 clickable, and replies are sent with link previews off.
 
@@ -280,8 +296,9 @@ clickable, and replies are sent with link previews off.
 `shineeye_hunter/bot/data/translations.yaml`; scam phrases and language
 markers live in `scam_rules.yaml`. Both are commented for non-developers. A
 missing line falls back to English, and `shineeye bot --check-translations`
-(also a test) lists gaps. **The Pidgin, Hausa, Yoruba and Igbo text and
-keywords are a first draft and need a native speaker's review.**
+(also a test) lists gaps. **All non-English text and keywords are a first
+draft and need a native speaker's review; Fulfulde and Efik/Ibibio most of
+all.**
 
 **Connecting WhatsApp.** Create a Meta app with the WhatsApp product, point its
 webhook at `https://<your-host>/webhook`, subscribe to `messages`, and set
@@ -311,6 +328,8 @@ number is held in memory only long enough to send the reply. SQLite keeps:
 - `bot_scan_cache`: SHA-256 of the URL, a scan summary (scores, final host,
   which fields the page asks for) and the scan time. The URL itself isn't stored.
 - `bot_verdicts`: count per day, verdict and reply language.
+- `bot_language_choice`: the reply language a sender picked, keyed by the
+  same hash as `bot_senders`. Deleted when they send `auto`.
 - `bot_senders`: one HMAC-SHA256 of the sender ID, keyed with
   `SHINEEYE_HASH_SALT` and cut to 16 hex characters, per day, used to count
   unique users. It's keyed because a plain hash of a phone number can be
@@ -328,7 +347,10 @@ make the server load its own internal pages.
   on real scam messages collected in the wild. Accuracy on real traffic is
   unmeasured. Collect approved samples and measure before quoting numbers.
 - Language detection is word counting. Short or mixed-language messages fall
-  back to English or pick the language with the most markers.
+  back to English or pick the language with the most markers. Fulfulde and
+  Efik/Ibibio have only a dozen marker words each and no scam phrases of
+  their own (English words like PVC, BVN and "processing fee" still match).
+  Tiv and Kanuri are not supported yet.
 - Shortened links (bit.ly) score low on the domain check. The page scan
   follows the redirect, but without scans only the text rules can flag them.
 - The public-IP check runs on the link's own host. A public page that
