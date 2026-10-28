@@ -76,9 +76,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 
 ## Open issues
 
-- `references/` has no screenshots yet, so the visual check is skipped. Add inec_home,
-  cvr_portal and irev from a machine with internet access.
-- CLIP thresholds in `clone/embedding.py` (0.78 unrelated, 0.95 same page) are untested
+- `references/` now has inec_home, cvr_portal and irev, so the visual check runs. The CLIP
+  thresholds in `clone/embedding.py` (0.78 unrelated, 0.95 same page) are still untested
   guesses. Calibrate against real clones and unrelated sites.
 - gvly.xyz is only caught by a hardcoded known-bad list; clone detection should catch
   such domains on its own.
