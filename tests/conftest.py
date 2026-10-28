@@ -50,3 +50,17 @@ def browser_ok(fixture_server):
     except CaptureError as exc:
         pytest.skip(f"headless Chromium unavailable: {exc}")
     return base
+
+
+@pytest.fixture(autouse=True)
+def no_real_voice_model(monkeypatch):
+    """Tests never load or download a speech model; voice tests pass a fake engine."""
+    try:
+        import shineeye_hunter.bot.voice as voice
+    except ImportError:
+        return
+
+    def offline(*args, **kwargs):
+        raise ImportError("speech models are off in tests", name="transformers")
+
+    monkeypatch.setattr(voice, "MMSEngine", offline)

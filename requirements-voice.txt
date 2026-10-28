@@ -1,0 +1,6 @@
+# Extra dependencies for voice-note replies (`shineeye bot`, SHINEEYE_BOT_REPLY).
+# Also needs ffmpeg with libopus on the PATH (apt install ffmpeg).
+# For a small CPU-only torch: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-voice.txt
+transformers>=4.33
+torch>=2.1
+numpy>=1.26

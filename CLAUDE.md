@@ -57,6 +57,9 @@ Prince (designer).
   `auto` clears it. New languages are YAML-only. Stores no phone numbers or text: only HMAC-hashed sender IDs
   per day and verdict counts. `--simulate "msg"`, `--serve`, `--stats`, `--check-translations`.
   Credentials from env vars only (see README).
+- WhatsApp bot replies go out as a voice note plus the text (`SHINEEYE_BOT_REPLY`), spoken
+  locally with Meta MMS TTS for en, pcm, ha, yo (`about.voice` in translations.yaml). Igbo,
+  Fulfulde and Efik/Ibibio are text-only. No voice has been listened to by a native speaker yet.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
