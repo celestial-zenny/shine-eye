@@ -1,0 +1,131 @@
+// Reads the dashboard tables from Supabase's REST API on the server only.
+// The anon key never reaches the browser, and it can only SELECT (row level security).
+
+import { type DayCount, type Status, storageUrl } from "./format";
+
+export const REVALIDATE_SECONDS = 60;
+
+export type Load<T> = { ok: true; data: T } | { ok: false; reason: "unconfigured" | "unavailable" };
+
+export type Counts = { flagged: number; confirmed: number; campaigns: number; taken_down: number; synced_at: string | null };
+
+export type Domain = {
+  domain: string;
+  domain_score: number;
+  risk_score: number | null;
+  reasons: string[];
+  source: "certstream" | "scan";
+  status: Status;
+  first_seen: string;
+};
+
+export type CampaignLink = { a: number; b: number; confidence: number; signals: string[] };
+
+export type Campaign = {
+  id: string;
+  confidence: number;
+  site_count: number;
+  reasons: string[];
+  links: CampaignLink[];
+  first_seen: string;
+  last_seen: string;
+};
+
+export type Site = {
+  id: number;
+  host: string;
+  url: string;
+  title: string;
+  risk_score: number | null;
+  scanned_at: string;
+  campaign_id: string | null;
+  status: Status;
+  confirmed_at: string | null;
+  status_updated_at: string | null;
+  pack_id: string | null;
+  pack_path: string | null;
+  pack_sha256: string | null;
+  screenshot_path: string | null;
+  thumbnail_path: string | null;
+  screenshot_sha256: string | null;
+  html_hash: string;
+  html_tag_count: number;
+  script_hashes: string[];
+  style_hashes: string[];
+  favicon_hash: number | null;
+  form_fields: string[];
+  form_actions: string[];
+};
+
+export type OfficialLink = { domain: string; name: string; url: string; include_subdomains: boolean; last_checked: string | null };
+
+function config() {
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  return url && key ? { url: url.replace(/\/+$/, ""), key } : null;
+}
+
+async function get<T>(query: string): Promise<Load<T>> {
+  const cfg = config();
+  if (!cfg) return { ok: false, reason: "unconfigured" };
+  try {
+    const response = await fetch(`${cfg.url}/rest/v1/${query}`, {
+      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      console.error(`supabase ${query.split("?")[0]}: HTTP ${response.status}`);
+      return { ok: false, reason: "unavailable" };
+    }
+    return { ok: true, data: (await response.json()) as T };
+  } catch (error) {
+    console.error(`supabase ${query.split("?")[0]}: ${error}`);
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+function map<T, U>(load: Load<T>, fn: (data: T) => U): Load<U> {
+  return load.ok ? { ok: true, data: fn(load.data) } : load;
+}
+
+/** Public URL of a file in the evidence bucket. */
+export function fileUrl(path: string): string {
+  return storageUrl(config()?.url ?? "", path);
+}
+
+export async function getCounts(): Promise<Load<Counts | null>> {
+  return map(await get<Counts[]>("dashboard_counts?select=*"), (rows) => rows[0] ?? null);
+}
+
+export function getLatestDomains(limit = 20) {
+  return get<Domain[]>(`domains?select=*&order=first_seen.desc&limit=${limit}`);
+}
+
+export function getDailyDetections(since: string) {
+  return get<DayCount[]>(`detections_daily?select=day,detections&day=gte.${since}&order=day`);
+}
+
+export function getCampaigns() {
+  return get<(Campaign & { sites: Pick<Site, "host">[] })[]>(
+    "campaigns?select=*,sites(host)&order=site_count.desc,confidence.desc,id",
+  );
+}
+
+export async function getCampaign(id: string): Promise<Load<{ campaign: Campaign; sites: Site[] } | null>> {
+  const [campaign, sites] = await Promise.all([
+    get<Campaign[]>(`campaigns?select=*&id=eq.${encodeURIComponent(id)}`),
+    get<Site[]>(`sites?select=*&campaign_id=eq.${encodeURIComponent(id)}&order=id`),
+  ]);
+  if (!campaign.ok) return campaign;
+  if (!sites.ok) return sites;
+  return { ok: true, data: campaign.data[0] ? { campaign: campaign.data[0], sites: sites.data } : null };
+}
+
+export function getTakedowns() {
+  return get<Site[]>("sites?select=*&status=in.(confirmed,reported,down)&order=status_updated_at.desc.nullslast,id.desc");
+}
+
+export function getOfficialLinks() {
+  return get<OfficialLink[]>("official_links?select=*&order=name");
+}
