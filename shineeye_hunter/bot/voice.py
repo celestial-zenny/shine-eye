@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import threading
+import unicodedata
 from collections import OrderedDict
 
 log = logging.getLogger(__name__)
@@ -50,9 +51,33 @@ def sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
 
 
+def _strip_marks(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+
+
+def fit_to_vocab(text: str, vocab) -> tuple[str, int]:
+    """Spell ``text`` so the model's character vocabulary covers it.
+
+    MMS tokenizers silently drop any character they don't know. Igbo dotted
+    vowels (ị ọ ụ ṅ) can be stored precomposed or as a letter plus a combining
+    dot, so we try NFC, then NFD, then the bare letters (ọ -> o, which is still
+    better than losing the vowel), and keep whichever drops fewest letters.
+    Returns the text and how many letters or marks the model will still skip
+    (punctuation and digits are dropped anyway).
+    """
+    vocab = set(vocab)
+    best, best_missing = text, None
+    for candidate in (unicodedata.normalize("NFC", text), unicodedata.normalize("NFD", text), _strip_marks(text)):
+        missing = sum(1 for c in candidate if (c.isalpha() or unicodedata.combining(c)) and c not in vocab)
+        if best_missing is None or missing < best_missing:
+            best, best_missing = candidate, missing
+    return best, best_missing or 0
+
+
 class MMSEngine:
     """Meta MMS (VITS) text-to-speech, loaded on first use and kept in memory.
 
+    Used for every voiced language, Igbo (``facebook/mms-tts-ibo``) included.
     Models are licensed CC-BY-NC 4.0: fine for the hackathon and non-profit
     use, not for a commercial service.
     """
@@ -71,8 +96,10 @@ class MMSEngine:
             from transformers import AutoTokenizer, VitsModel
 
             log.info("loading voice model %s", model_id)
-            self._models[model_id] = (AutoTokenizer.from_pretrained(model_id),
-                                      VitsModel.from_pretrained(model_id).to(self.device).eval())
+            tokenizer = AutoTokenizer.from_pretrained(model_id)
+            if getattr(tokenizer, "is_uroman", False):
+                log.warning("%s expects romanized (uroman) input; it may skip words", model_id)
+            self._models[model_id] = (tokenizer, VitsModel.from_pretrained(model_id).to(self.device).eval())
         return self._models[model_id]
 
     def synthesize(self, text: str, model_id: str):
@@ -85,7 +112,13 @@ class MMSEngine:
             rate = model.config.sampling_rate
             gap = np.zeros(int(rate * SENTENCE_GAP), dtype=np.float32)
             parts = []
+            vocab = tokenizer.get_vocab()
             for sentence in sentences(text):
+                if getattr(tokenizer, "normalize", True):
+                    sentence = sentence.lower()
+                sentence, skipped = fit_to_vocab(sentence, vocab)
+                if skipped:  # counts only: the sentence can name a forwarded domain
+                    log.info("%s skips %d unknown letters", model_id, skipped)
                 inputs = tokenizer(sentence, return_tensors="pt").to(self.device)
                 if inputs["input_ids"].shape[-1] == 0:
                     continue  # nothing this model can pronounce (e.g. only digits)

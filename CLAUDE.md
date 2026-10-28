@@ -65,9 +65,14 @@ Prince (designer).
   network abuse contacts, kit fingerprint, campaign siblings, and where to report
   (`takedown/data/contacts.yaml`). PDF printed by Chromium from our own escaped HTML, JS off,
   all requests aborted. Nothing is sent automatically.
-- WhatsApp bot replies go out as a voice note plus the text (`SHINEEYE_BOT_REPLY`), spoken
-  locally with Meta MMS TTS for en, pcm, ha, yo (`about.voice` in translations.yaml). Igbo,
-  Fulfulde and Efik/Ibibio are text-only. No voice has been listened to by a native speaker yet.
+- Voice notes are a core feature, not optional: every WhatsApp bot reply goes out as a voice
+  note, then the same text. `SHINEEYE_BOT_REPLY` must keep defaulting to `voice+text` (`voice`
+  and `text` exist only as operator overrides; text is still the fallback if speech fails).
+  Speech runs locally with Meta MMS TTS (CC-BY-NC 4.0, no outside API) for en, pcm, ha, yo and
+  ig (`facebook/mms-tts-ibo`), set by `about.voice` in translations.yaml; `VOICE_REQUIRED` in
+  `bot/translations.py` makes `--check-translations` fail if any of these five loses its voice.
+  Fulfulde and Efik/Ibibio are text-only while `english_backup` is on. No voice has been
+  listened to by a native speaker yet.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
@@ -90,6 +95,10 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   measure on approved real scam messages. Registry `last_checked` dates are empty until each
   domain is confirmed on INEC's site. Rate limit and duplicate-ID tracking are in memory
   (one worker only).
+- Voice: no MMS model has been run on a real reply yet (huggingface.co is blocked in the build
+  sandbox). Before the demo, render each of en/pcm/ha/yo/ig with `--voice-out` and have native
+  speakers listen; for Igbo also check the log for "skips N unknown letters" (dotted vowels
+  missing from the model's alphabet) and that tone-only word pairs are still understood.
 - Takedown: no contact in `contacts.yaml` is verified yet; live RDAP/WHOIS lookups are untested
   (sandbox proxy blocks them; parsers tested on synthetic fixtures).
 
