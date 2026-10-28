@@ -234,6 +234,7 @@ shineeye bot --simulate "Pay N2,000 for your PVC" --no-scan --language ff   # re
 shineeye bot --serve --host 0.0.0.0 --port 8000         # webhook for the WhatsApp Cloud API
 shineeye bot --stats                                    # anonymous verdict counts per day
 shineeye bot --check-translations                       # missing or broken reply templates
+shineeye bot --simulate "Pay N2,000 for your PVC" --no-scan --language ha --voice-out reply.ogg   # hear the voice note
 ```
 
 `--simulate` prints the exact reply plus a table of every signal behind it.
@@ -292,6 +293,49 @@ language such as Tiv or Kanuri needs no code: copy the `en:` block in
 Dangerous domains are written defanged (`inec-pvc[.]xyz`) so they aren't
 clickable, and replies are sent with link previews off.
 
+**Voice-note replies.** Each reply is also sent as a WhatsApp voice note, so
+people who don't read well, or don't read the language, can listen to the
+verdict. The speech is made on the bot's own server with Meta's open MMS
+text-to-speech models (`facebook/mms-tts-<code>`), so the reply, which can
+name the domain someone forwarded, is never sent to an outside speech API.
+`ffmpeg` encodes it as mono OGG/Opus, the format WhatsApp needs to show a
+voice note with a play button. The voice note says the same thing as the text
+without emoji or markup, reads `inec-pvc[.]xyz` as "inec-pvc dot xyz" and
+spells out BVN, NIN, PVC, PIN and OTP.
+
+| Language | Voice note | Model |
+| --- | --- | --- |
+| English | yes | `facebook/mms-tts-eng` |
+| Nigerian Pidgin | yes | `facebook/mms-tts-pcm` |
+| Hausa | yes | `facebook/mms-tts-hau` |
+| Yorùbá | yes | `facebook/mms-tts-yor` |
+| Igbo | text only for now | none set yet; try `facebook/mms-tts-ibo` and listen first |
+| Fulfulde, Efik/Ibibio | text only | kept off while their text is an unreviewed draft, because a voice note can't carry the English backup line |
+
+The voice is set per language by `about.voice` in `translations.yaml`, so
+turning one on is a one-line change after someone has listened to a sample
+with `--voice-out`. **None of these voices has been checked by a native
+speaker yet.** MMS voices were trained on Bible readings: they sound robotic,
+skip digits (amounts like N2,000 are dropped from the audio but stay in the
+text) and may stumble on English words inside Hausa or Yoruba sentences.
+
+`SHINEEYE_BOT_REPLY` picks what goes out:
+
+- `voice+text` (default): the voice note, then the same reply as text. The
+  text keeps the English backup line, can be read in a noisy place and by
+  deaf users, and shows the defanged domain exactly.
+- `voice`: the voice note only, with the text as a fallback when the
+  language has no voice or the voice note fails.
+- `text`: text only, no speech model loaded.
+
+If the voice packages, the model or ffmpeg are missing, or making or
+uploading the audio fails, the person still gets the text reply. Voice
+notes are made once per distinct reply and kept in memory only (keyed by a
+SHA-256 of the text), never written to disk. Install with
+`pip install -r requirements-voice.txt` and `apt install ffmpeg`; each model
+is about 145 MB and downloads on first use. The MMS models are licensed
+CC-BY-NC 4.0, so they suit this non-commercial project but not a paid service.
+
 **Editing words.** Reply templates live in
 `shineeye_hunter/bot/data/translations.yaml`; scam phrases and language
 markers live in `scam_rules.yaml`. Both are commented for non-developers. A
@@ -316,11 +360,12 @@ these environment variables (credentials are read from env vars only):
 | `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
 | `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
 | `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited) |
+| `SHINEEYE_BOT_REPLY` | `voice+text` (default), `voice` or `text`; see voice-note replies above |
 
 The webhook answers 200 straight away and replies from a background task,
 because a page scan can take longer than Meta waits before re-delivering. A
-message ID that's re-delivered is answered only once. Voice notes and images
-without captions get a short "send me text or a link" reply.
+message ID that's re-delivered is answered only once. Incoming voice notes and
+images without captions get a short "send me text or a link" reply.
 
 **Privacy.** The bot stores no phone numbers and no message text. The phone
 number is held in memory only long enough to send the reply. SQLite keeps:
@@ -359,6 +404,13 @@ make the server load its own internal pages.
   worker, or move them to a shared store before scaling out.
 - The registry holds the four domains in the scorer's whitelist. Their
   `last_checked` fields are empty until someone confirms each on INEC's site.
+- Voice notes were built and tested offline with a fake speech engine and a
+  real ffmpeg encode. The MMS models themselves haven't been run on a reply
+  yet, so nobody has listened to how they sound; do that, with native
+  speakers, before the demo. Sending was written to Meta's documented
+  `/media` upload and `"voice": true` audio message but not yet tried
+  against the live Graph API. Synthesis runs on CPU, one reply at a time,
+  and adds a second or more to the first reply of each kind.
 
 ## Takedown evidence packs: `shineeye takedown`
 
@@ -495,7 +547,11 @@ scam rule in all five languages, negated warnings, language detection, the
 registry, template completeness, the scan cache and its 6-hour expiry, the
 public-IP guard, rate limiting, and a check that neither the database nor the
 logs contain a phone number or message text. One test runs the bot's real
-page scan against the fake INEC fixture in headless Chromium.
+page scan against the fake INEC fixture in headless Chromium. The voice tests
+swap in a fake speech engine (no model download) and cover the voice-then-text
+order, the three reply modes, text fallback when speech or upload fails,
+languages without a voice, the audio cache, the Graph API upload and voice
+message, and a real ffmpeg OGG/Opus encode when ffmpeg is installed.
 
 ## Layout
 
@@ -523,8 +579,9 @@ shineeye_hunter/
     urls.py         link extraction (bare and defanged domains)
     registry.py     official INEC links
     translations.py reply templates and formatting
+    voice.py        voice-note replies: speakable text, MMS text-to-speech, OGG/Opus encode
     store.py        SQLite scan cache, verdict counts, hashed senders
-    whatsapp.py     webhook payload parsing, X-Hub-Signature-256, Graph API client
+    whatsapp.py     webhook payload parsing, X-Hub-Signature-256, Graph API client (text, voice notes)
     data/           official_links.yaml, scam_rules.yaml, translations.yaml (team-editable)
   campaigns/
     fingerprint.py  kit fingerprint from a page capture

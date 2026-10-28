@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from shineeye_hunter.bot.classifier import DEFAULT_LANGUAGE, fold
+from shineeye_hunter.bot.voice import speakable
 
 DEFAULT_TRANSLATIONS = Path(__file__).parent / "data" / "translations.yaml"
 SECTIONS = ("verdict", "reasons", "tips", "messages")
@@ -42,6 +43,10 @@ class Translations:
 
     def name(self, lang: str) -> str:
         return str(self.about(lang).get("name") or lang)
+
+    def voice(self, lang: str) -> str:
+        """Text-to-speech model for voice-note replies, or "" for text only."""
+        return str(self.about(lang).get("voice") or "")
 
     def menu(self, lang: str) -> str:
         names = ", ".join(self.name(code) for code in self.languages)
@@ -99,6 +104,13 @@ class Translations:
         lines.append(f"💡 {self.text(lang, 'tips', verdict)}")
         lines.append(f"_{self.text(lang, 'messages', 'footer')}_")
         return "\n".join(lines)
+
+    def speech(self, lang: str, verdict: str, reasons: list[tuple[str, dict]]) -> str:
+        """What the voice note says: the reply without markup or the English backup line."""
+        lines = [self.text(lang, "verdict", verdict)]
+        lines += [self.text(lang, "reasons", key, **params) for key, params in reasons[:MAX_REASONS]]
+        lines += [self.text(lang, "tips", verdict), self.text(lang, "messages", "footer")]
+        return speakable("\n".join(lines))
 
     def message(self, lang: str, key: str, **params) -> str:
         return self.text(lang, "messages", key, **params)

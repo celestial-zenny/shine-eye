@@ -17,6 +17,16 @@ def _flag(name: str, default: bool) -> bool:
     return value.strip().lower() not in {"0", "false", "no", "off", ""}
 
 
+def _reply_mode(value: str) -> str:
+    from shineeye_hunter.bot.voice import REPLY_MODES
+
+    mode = value.strip().lower().replace(" ", "")
+    if mode not in REPLY_MODES:
+        log.warning("SHINEEYE_BOT_REPLY=%r is not one of %s; using voice+text", value, ", ".join(REPLY_MODES))
+        return "voice+text"
+    return mode
+
+
 @dataclass
 class BotConfig:
     verify_token: str = ""      # WHATSAPP_VERIFY_TOKEN: your choice, also entered in the Meta app dashboard
@@ -30,10 +40,11 @@ class BotConfig:
     embedder: str = "clip"      # SHINEEYE_BOT_EMBEDDER: clip or thumbnail
     max_scans: int = 2          # SHINEEYE_BOT_MAX_SCANS: pages scanned at once
     max_per_hour: int = 30      # SHINEEYE_BOT_MAX_PER_HOUR per sender, 0 = no limit
+    reply_mode: str = "voice+text"  # SHINEEYE_BOT_REPLY: voice+text, voice or text
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
-                f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r})")
+                f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r})")
 
     @classmethod
     def from_env(cls) -> "BotConfig":
@@ -55,4 +66,5 @@ class BotConfig:
             embedder=env.get("SHINEEYE_BOT_EMBEDDER", "clip"),
             max_scans=int(env.get("SHINEEYE_BOT_MAX_SCANS", "2")),
             max_per_hour=int(env.get("SHINEEYE_BOT_MAX_PER_HOUR", "30")),
+            reply_mode=_reply_mode(env.get("SHINEEYE_BOT_REPLY", "voice+text")),
         )

@@ -1,4 +1,4 @@
-"""WhatsApp Cloud API: webhook payload parsing, signature check, sending replies."""
+"""WhatsApp Cloud API: webhook payload parsing, signature check, sending text and voice replies."""
 
 from __future__ import annotations
 
@@ -66,18 +66,32 @@ class WhatsAppClient:
             http = httpx.Client(timeout=timeout)
         self.http = http
         self.url = f"{GRAPH_URL}/{api_version}/{phone_number_id}/messages"
+        self.media_url = f"{GRAPH_URL}/{api_version}/{phone_number_id}/media"
         self.headers = {"Authorization": f"Bearer {access_token}"}
 
-    def send_text(self, to: str, body: str, reply_to: str | None = None) -> None:
-        payload = {
-            "messaging_product": "whatsapp",
-            "recipient_type": "individual",
-            "to": to,
-            "type": "text",
-            # No link preview: WhatsApp would otherwise fetch the suspect page.
-            "text": {"body": body, "preview_url": False},
-        }
+    def _send(self, to: str, content: dict, reply_to: str | None) -> None:
+        payload = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, **content}
         if reply_to:
             payload["context"] = {"message_id": reply_to}
         response = self.http.post(self.url, json=payload, headers=self.headers)
         response.raise_for_status()
+
+    def send_text(self, to: str, body: str, reply_to: str | None = None) -> None:
+        # No link preview: WhatsApp would otherwise fetch the suspect page.
+        self._send(to, {"type": "text", "text": {"body": body, "preview_url": False}}, reply_to)
+
+    def upload_media(self, data: bytes, mime_type: str, filename: str) -> str:
+        """Upload a file to WhatsApp's media store and return its media ID."""
+        response = self.http.post(
+            self.media_url,
+            data={"messaging_product": "whatsapp", "type": mime_type},
+            files={"file": (filename, data, mime_type)},
+            headers=self.headers,
+        )
+        response.raise_for_status()
+        return str(response.json()["id"])
+
+    def send_voice(self, to: str, ogg_opus: bytes, reply_to: str | None = None) -> None:
+        """Send OGG/Opus audio as a voice note (play button and waveform, not a file)."""
+        media_id = self.upload_media(ogg_opus, "audio/ogg", "shineeye-reply.ogg")
+        self._send(to, {"type": "audio", "audio": {"id": media_id, "voice": True}}, reply_to)

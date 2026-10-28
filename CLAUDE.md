@@ -65,6 +65,9 @@ Prince (designer).
   network abuse contacts, kit fingerprint, campaign siblings, and where to report
   (`takedown/data/contacts.yaml`). PDF printed by Chromium from our own escaped HTML, JS off,
   all requests aborted. Nothing is sent automatically.
+- WhatsApp bot replies go out as a voice note plus the text (`SHINEEYE_BOT_REPLY`), spoken
+  locally with Meta MMS TTS for en, pcm, ha, yo (`about.voice` in translations.yaml). Igbo,
+  Fulfulde and Efik/Ibibio are text-only. No voice has been listened to by a native speaker yet.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 

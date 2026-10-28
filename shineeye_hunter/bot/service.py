@@ -1,13 +1,15 @@
-"""The bot itself, independent of FastAPI: message in, reply text out."""
+"""The bot itself, independent of FastAPI: message in, reply (text and voice note) out."""
 
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 from shineeye_hunter.bot.checker import Checker, PageScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
 from shineeye_hunter.bot.translations import Translations
+from shineeye_hunter.bot.voice import VoiceNotes, speakable
 from shineeye_hunter.bot.whatsapp import IncomingMessage
 
 log = logging.getLogger(__name__)
@@ -15,9 +17,17 @@ log = logging.getLogger(__name__)
 CHECKABLE = {"text", "image", "video", "document", "button"}  # kinds that can carry text
 
 
+@dataclass
+class Reply:
+    text: str      # WhatsApp text message
+    speech: str    # what the voice note says
+    language: str  # picks the voice
+
+
 class Bot:
     def __init__(self, config: BotConfig, checker: Checker | None = None,
-                 translations: Translations | None = None, sender=None) -> None:
+                 translations: Translations | None = None, sender=None,
+                 voices: VoiceNotes | None = None) -> None:
         self.config = config
         self.store = BotStore(config.db)
         if checker is None:
@@ -26,7 +36,10 @@ class Bot:
         self.checker = checker
         self.translations = translations or Translations()
         self.limiter = RateLimiter(config.max_per_hour)
-        self.sender = sender  # WhatsAppClient or anything with send_text(to, body, reply_to)
+        self.sender = sender  # WhatsAppClient or anything with send_text() and send_voice()
+        if voices is None and config.reply_mode != "text":
+            voices = VoiceNotes({code: self.translations.voice(code) for code in self.translations.languages})
+        self.voices = voices
 
     def check(self, text: str, language: str | None = None) -> tuple[Verdict, str]:
         """Check ``text``; ``language`` (a picked reply language) beats detection."""
@@ -50,34 +63,65 @@ class Bot:
         self.store.set_language(who, code)
         return self.translations.message(code, "language_set", language=self.translations.name(code))
 
-    def reply_to(self, message: IncomingMessage) -> str:
+    def respond(self, message: IncomingMessage) -> Reply:
         """Build the reply and record anonymous counts."""
         who = hash_sender(message.sender, self.config.hash_salt)
         chosen = self.store.get_language(who)
         language = chosen or (self.checker.classifier.detect_language(message.text) if message.text else "en")
+
+        def plain(text: str, lang: str = language) -> Reply:
+            return Reply(text, speakable(text), lang)
+
         if not self.limiter.allow(who):
             log.info("rate limited sender=%s", who)
-            return self.translations.message(language, "rate_limited")
+            return plain(self.translations.message(language, "rate_limited"))
         if message.kind not in CHECKABLE or not message.text.strip():
             self.store.record(who, "UNSUPPORTED", language)
             log.info("unsupported message sender=%s kind=%s", who, message.kind)
-            return self.translations.message(language, "unsupported")
+            return plain(self.translations.message(language, "unsupported"))
         command_reply = self.language_command(who, message.text)
         if command_reply is not None:
             self.store.record(who, "LANGUAGE", self.store.get_language(who) or "auto")
             log.info("language command sender=%s", who)
-            return command_reply
+            return plain(command_reply, self.store.get_language(who) or language)
         verdict, reply = self.check(message.text, chosen)
         self.store.record(who, verdict.verdict, verdict.language)
         log.info("checked sender=%s verdict=%s language=%s links=%d",
                  who, verdict.verdict, verdict.language, len(verdict.links))
-        return reply
+        speech = self.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
+        return Reply(reply, speech, verdict.language)
+
+    def reply_to(self, message: IncomingMessage) -> str:
+        """The reply text."""
+        return self.respond(message).text
+
+    def voice_note(self, reply: Reply) -> bytes | None:
+        """OGG/Opus voice note for ``reply``, or None for a text-only reply."""
+        if self.config.reply_mode == "text" or self.voices is None or not self.voices.can_speak(reply.language):
+            return None
+        try:
+            return self.voices.render(reply.speech, reply.language)
+        except Exception as exc:  # the text reply still goes out
+            log.error("voice note failed language=%s: %s", reply.language, type(exc).__name__)
+            return None
 
     def handle(self, message: IncomingMessage) -> None:
-        """Reply over WhatsApp. Errors are logged without message content."""
+        """Reply over WhatsApp: a voice note, then the text. Errors are logged without message content."""
         try:
-            reply = self.reply_to(message)
-            if self.sender is not None:
-                self.sender.send_text(message.sender, reply, reply_to=message.id)
+            reply = self.respond(message)
+            if self.sender is None:
+                return
+            sent_voice = False
+            audio = self.voice_note(reply)
+            if audio is not None:
+                try:
+                    self.sender.send_voice(message.sender, audio, reply_to=message.id)
+                    sent_voice = True
+                except Exception as exc:
+                    log.error("failed to send voice note %s: %s", message.id, type(exc).__name__)
+            # Text goes too unless voice-only was asked for and worked: it carries the
+            # English backup line, can be read in a noisy place and by deaf users.
+            if not (sent_voice and self.config.reply_mode == "voice"):
+                self.sender.send_text(message.sender, reply.text, reply_to=message.id)
         except Exception as exc:  # a background task has nobody to raise to
             log.error("failed to handle message %s: %s", message.id, type(exc).__name__)
