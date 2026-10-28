@@ -1,0 +1,14 @@
+Domain Name: inec-portal.com.ng
+Registry Domain ID: 000000-NG
+Registrar: Example NG Registrar (synthetic)
+Registrar IANA ID: 
+Updated Date: 2026-10-10T08:00:00Z
+Creation Date: 2026-10-09T07:30:00Z
+Registry Expiry Date: 2027-10-09T07:30:00Z
+Registrar Abuse Contact Email: abuse@ng-registrar.example
+Registrar Abuse Contact Phone: +234.0000000000
+Domain Status: ok https://icann.org/epp#ok
+Registrant Name: Private Person Name
+Registrant Email: scammer-personal@mail.example
+Name Server: ns1.ng-dns.example.
+Name Server: NS2.NG-DNS.EXAMPLE

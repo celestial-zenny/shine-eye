@@ -59,6 +59,9 @@ def render_scan(result, console: Console) -> None:
     console.print(Panel(table, title=head, title_align="left", expand=False))
     for note in result.notes:
         console.print(f"  [blue]note:[/] {note}")
+    if result.fingerprint_id is not None:
+        console.print(f"  [blue]site id:[/] #{result.fingerprint_id} "
+                      f"(confirm a fake with `shineeye takedown review {result.fingerprint_id} --confirm --reviewer NAME`)")
     if result.campaign:
         c = result.campaign
         console.print(f"  [magenta]campaign:[/] part of [bold]{c['id']}[/] with {c['sites'] - 1} other site(s), "

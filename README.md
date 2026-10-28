@@ -412,6 +412,77 @@ make the server load its own internal pages.
   against the live Graph API. Synthesis runs on CPU, one reply at a time,
   and adds a second or more to the first reply of each kind.
 
+## Takedown evidence packs: `shineeye takedown`
+
+When a team member confirms that a flagged site is a fake, ShineEye builds an
+evidence pack for the takedown request. Each pack is a PDF, a `pack.json` with
+the exact values, and the screenshot. ShineEye never sends a request itself;
+a person reads the pack and files the reports.
+
+```bash
+pip install -r requirements-takedown.txt     # httpx, pyyaml + the clone extras (Chromium)
+shineeye scan https://inec-pvc-verify.xyz    # prints the site id, e.g. #7
+shineeye takedown list                       # flagged sites, campaign, review status, pack
+shineeye takedown review 7 --confirm --reviewer Zenny --note "PVC lure asking for BVN"
+shineeye takedown pack 7                     # packs/SE-0007-<time>_<host>/pack.pdf
+shineeye takedown pack --all-confirmed       # every confirmed site without a pack
+shineeye takedown mark 7 reported            # after reporting; later: mark 7 down
+```
+
+**Human review comes first.** `pack` refuses a site no reviewer has confirmed,
+and a site a reviewer rejected. `--draft` makes a review copy of an unconfirmed
+site instead. It is saved as `DRAFT_pack.pdf` with a red "do not send" banner
+and isn't recorded against the case. Official INEC domains are always refused,
+draft or not. The reviewer's name, decision, note and dates are stored in a
+`takedown_cases` table in the same SQLite file, along with each pack's path and
+SHA-256. That table is also the takedown status for the dashboard.
+
+**What a pack contains**
+
+1. Summary: reported and final URL (defanged as `hxxps://inec-pvc[.]xyz`),
+   page title, risk score and every scoring reason, and the reviewer's note.
+2. A fresh full-page screenshot, taken with the same no-submit guard as
+   `shineeye scan`, with its capture time and SHA-256. If the site is down,
+   the pack says so.
+3. Domain registration from RDAP via rdap.org, falling back to WHOIS: registrar,
+   IANA ID, registration date and domain age, expiry, status, name servers,
+   and the registrar's abuse email and phone. Registrant names, emails and
+   addresses are never copied, even when a registry publishes them. A
+   subdomain of a free host (netlify.app, blogspot.com…) skips this, because
+   the host removes it, not a registrar.
+4. Hosting: IP addresses, the network owner and country, and the network's
+   abuse contact from RDAP.
+5. The kit fingerprint: HTML structure hash, favicon hash with a ready Shodan
+   query, script and stylesheet hashes, form fields and actions.
+6. The campaign, with every other site sharing the kit, so one report can
+   name them all.
+7. Where to report: registrar and network abuse contacts from the lookups,
+   the free host's abuse page, and INEC, ngCERT, NiRA (for .ng) and blocklist
+   channels from `shineeye_hunter/takedown/data/contacts.yaml`.
+8. How the evidence was collected, and its limits.
+
+**Safety of the pack itself.** The PDF is printed from ShineEye's own HTML
+in headless Chromium with JavaScript off and every network request aborted. A
+test checks that no request leaves the renderer. Text taken from the scam
+page, such as its title or field names, is HTML-escaped, so a page can't
+inject content into its own pack. Styling is in
+`shineeye_hunter/takedown/data/pack.css`. `--html` writes `pack.html` instead
+of a PDF, for machines without Chromium.
+
+**Limits.**
+- None of the contacts in `contacts.yaml` are verified yet, and each pack
+  marks them "check before use". Confirm them on each organisation's own site
+  and set `verified: true`. INEC's own takedown contact still has to be found.
+- RDAP and WHOIS coverage varies by registry, and some .ng data may only come
+  through WHOIS. Lookups that fail are written into the pack, not hidden.
+  Live lookups haven't been tested from the development sandbox, because its
+  proxy blocks them; the parsers are tested against synthetic RDAP and WHOIS
+  fixtures.
+- The pack lists the IP addresses at generation time. Fast-flux or
+  Cloudflare-fronted sites hide the real host.
+- Script and stylesheet hashes in the pack are the shortened values stored for
+  campaigns, not full SHA-256 digests.
+
 ## Database
 
 ```sql
@@ -461,6 +532,13 @@ extra list). The fourth comes from a different kit. The tests check that the
 first three form one campaign and the fourth matches nothing. Unit tests cover
 each signal on its own, the official-copy rule, and the CLI.
 
+The takedown tests use synthetic RDAP and WHOIS fixtures in
+`tests/fixtures/rdap/` (including registrant data that must never appear in
+a pack), so no registry or site is contacted. They cover the review gate, the
+refusal of official domains, drafts, contacts, HTML escaping of page content,
+the pack files and hashes, the CLI, and a check that the PDF renderer sends no
+requests.
+
 The bot tests post mocked WhatsApp Cloud API payloads to the FastAPI app with
 a valid or invalid `X-Hub-Signature-256`, and use a fake sender in place of
 the Graph API, so no real API calls are made. They cover the handshake,
@@ -485,6 +563,13 @@ shineeye_hunter/
   cli.py      argparse entry point, live feed, --test table
   scan_cli.py `shineeye scan` / `shineeye references add`
   campaigns_cli.py `shineeye campaigns list` / `show`
+  takedown_cli.py `shineeye takedown list / review / pack / mark`
+  takedown/
+    lookup.py   RDAP/WHOIS registration and hosting lookups (no registrant data)
+    cases.py    review decisions and takedown status (takedown_cases table)
+    contacts.py where to report, from lookups and data/contacts.yaml
+    pack.py     evidence gathering, HTML, PDF via Chromium, pack files
+    data/       contacts.yaml (team-editable), pack.css (designer-editable)
   bot_cli.py  `shineeye bot --simulate / --serve / --stats`
   bot/
     app.py          FastAPI webhook (handshake, signature check, background replies)
