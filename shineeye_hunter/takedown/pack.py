@@ -30,6 +30,16 @@ ROLE_LABELS = {"registrar": "Registrar", "host": "Hosting service", "network": "
                "inec": "INEC", "nigeria": "Nigeria", "blocklist": "Blocklist"}
 
 
+LOGO_SVG = (
+    "<svg class='mast-logo' viewBox='0 0 64 64' aria-hidden='true'>"
+    "<path d='M32 3 L57 11.5 V30 C57 45.5 46.5 56 32 61 C17.5 56 7 45.5 7 30 V11.5 Z' fill='#0F7A58'/>"
+    "<path d='M13.5 33 C19.5 22.5 44.5 22.5 50.5 33 C44.5 43.5 19.5 43.5 13.5 33 Z' fill='#fff'/>"
+    "<circle cx='32' cy='33' r='8' fill='#0B6E4F'/><circle cx='32' cy='33' r='3.6' fill='#0A1A12'/>"
+    "<circle cx='34.8' cy='30.2' r='1.7' fill='#fff'/>"
+    "<path d='M46 6.5 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 Z' fill='#F2B705'/></svg>"
+)
+
+
 class PackRefused(ValueError):
     pass
 
@@ -238,10 +248,27 @@ def render_html(ev: Evidence) -> str:
         parts.append(f"<div class='banner ok'>Confirmed as a fake by {_e(ev.case.reviewer)} on "
                      f"{_e(ev.case.reviewed_at[:10])}. Status: {_e(ev.case.status)}.</div>")
 
-    parts.append(f"<h1>Takedown evidence pack</h1><p class='sub'>{_e(defang_url(fp.host))} "
-                 f"&middot; pack {_e(ev.pack_id)} &middot; generated {_e(ev.generated_at)} UTC</p>")
+    parts.insert(0, "<header class='masthead'>" + LOGO_SVG +
+                 "<div><div class='mast-name'>Shine<span>Eye</span></div>"
+                 "<div class='mast-sub'>Election impersonation monitoring &middot; Nigeria</div></div>"
+                 f"<div class='mast-id'>Pack {_e(ev.pack_id)}</div></header>")
+    parts.append(f"<h1>Takedown evidence pack</h1><p class='sub'><strong>{_e(defang_url(fp.host))}</strong> "
+                 f"&middot; generated {_e(ev.generated_at)} UTC</p>")
 
     risk = scan.get("risk_score", fp.risk_score)
+    age = reg.age_days if reg is not None else None
+    others = (len(ev.campaign.members) - 1) if ev.campaign is not None and getattr(ev.campaign, "members", None) else 0
+    asks = ", ".join(f.upper() if len(f) <= 3 else f for f in fp.form_fields) if fp.form_fields else "nothing"
+    glance = [
+        ("Risk score", f"{risk}/100" if risk is not None else "n/a", "danger" if (risk or 0) >= 60 else "warn"),
+        ("Domain age", f"{age} days" if age is not None else ("free host" if reg is None else "unknown"),
+         "danger" if age is not None and age <= 90 else "plain"),
+        ("Same kit as", f"{others} other site{'s' if others != 1 else ''}", "warn" if others else "plain"),
+        ("Page asks for", asks, "danger" if fp.form_fields else "plain"),
+    ]
+    parts.append("<div class='glance'>" + "".join(
+        f"<div class='g g-{tone}'><div class='g-v'>{_e(value)}</div><div class='g-l'>{_e(label)}</div></div>"
+        for label, value, tone in glance) + "</div>")
     parts.append("<h2>1. Summary</h2>" + _rows([
         ("Reported URL", defang_url(fp.url)),
         ("Final URL", defang_url(scan.get("final_url") or fp.final_url)),

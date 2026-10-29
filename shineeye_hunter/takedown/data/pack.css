@@ -1,23 +1,47 @@
-/* Takedown pack styles. Designers: edit freely; the pack is printed to A4. */
-body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 10.5pt; color: #1a1a1a; }
-h1 { font-size: 20pt; margin: 0 0 2mm; color: #0b5d3b; }
-h2 { font-size: 13pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 1.5px solid #0b5d3b; color: #0b5d3b;
+/* Takedown pack styles, in the ShineEye brand (brand/README.md). The pack is printed to A4.
+   Designers: edit freely. Colours: shield green #0B6E4F, deep green #06402D, spark #F2B705,
+   danger red #C8322A, caution amber #D99A00. */
+body { font-family: "Noto Sans", "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 10pt; color: #14201a;
+       line-height: 1.4; margin: 0; }
+
+.masthead { display: flex; align-items: center; gap: 3mm; background: #06402d; color: #fff; padding: 3.5mm 5mm;
+            border-radius: 2.5mm; margin-bottom: 4mm; }
+.mast-logo { width: 11mm; height: 11mm; flex: none; }
+.mast-name { font-size: 15pt; font-weight: bold; letter-spacing: -0.2pt; line-height: 1.1; }
+.mast-name span { color: #8ee0b8; }
+.mast-sub { font-size: 8.5pt; color: #b9d8c9; }
+.mast-id { margin-left: auto; font-size: 8.5pt; color: #b9d8c9; text-align: right; }
+
+h1 { font-size: 21pt; margin: 2mm 0 1mm; color: #14201a; letter-spacing: -0.3pt; }
+h2 { font-size: 12.5pt; margin: 7mm 0 2.5mm; padding-left: 2.5mm; border-left: 1.2mm solid #0b6e4f; color: #06402d;
      break-after: avoid; }
-.sub { color: #555; margin: 0 0 4mm; }
-.small { font-size: 8.5pt; color: #555; }
-.banner { padding: 3mm 4mm; border-radius: 2mm; font-weight: bold; margin-bottom: 4mm; }
-.banner.draft { background: #fde2e1; color: #9b1c1c; border: 2px solid #9b1c1c; font-size: 12pt; }
-.banner.ok { background: #e3f4ea; color: #0b5d3b; border: 1px solid #0b5d3b; }
+.sub { color: #4a5a51; margin: 0 0 4mm; }
+.sub strong { color: #14201a; font-family: "DejaVu Sans Mono", monospace; font-size: 10pt; }
+.small { font-size: 8pt; color: #4a5a51; }
+
+.banner { padding: 2.8mm 4mm; border-radius: 2mm; font-weight: bold; margin-bottom: 3mm; }
+.banner.draft { background: #fde4e2; color: #8f1d14; border: 0.6mm solid #c8322a; font-size: 12pt; }
+.banner.ok { background: #dcf2e5; color: #0f5132; border-left: 1.5mm solid #1e9e6a; }
+
+/* At a glance: the four facts an abuse desk needs first */
+.glance { display: flex; gap: 2.5mm; margin: 2mm 0 1mm; break-inside: avoid; }
+.g { flex: 1; background: #f2f6f3; border-radius: 2mm; padding: 2.8mm 3mm; border-top: 1.2mm solid #cdd8d1; }
+.g-v { font-size: 14pt; font-weight: bold; line-height: 1.15; overflow-wrap: anywhere; }
+.g-l { font-size: 8pt; color: #4a5a51; text-transform: uppercase; letter-spacing: 0.4pt; margin-top: 0.8mm; }
+.g-danger { border-top-color: #c8322a; } .g-danger .g-v { color: #8f1d14; }
+.g-warn { border-top-color: #d99a00; } .g-warn .g-v { color: #6b4a00; }
+
 table { border-collapse: collapse; width: 100%; break-inside: auto; }
 tr { break-inside: avoid; }
-table.kv th { text-align: left; vertical-align: top; width: 34%; padding: 1.2mm 3mm 1.2mm 0; color: #444;
-              font-weight: 600; }
-table.kv td { padding: 1.2mm 0; vertical-align: top; word-break: break-all; }
-table.grid th, table.grid td { border: 1px solid #ccc; padding: 1.5mm 2mm; text-align: left; vertical-align: top;
+table.kv th { text-align: left; vertical-align: top; width: 32%; padding: 1.3mm 3mm 1.3mm 0; color: #4a5a51;
+              font-weight: 600; border-bottom: 0.2mm solid #e3ece6; }
+table.kv td { padding: 1.3mm 0; vertical-align: top; word-break: break-all; border-bottom: 0.2mm solid #e3ece6; }
+table.grid th, table.grid td { border: 0.25mm solid #cdd8d1; padding: 1.6mm 2mm; text-align: left; vertical-align: top;
                                word-break: break-word; }
-table.grid th { background: #f2f2f2; }
+table.grid th { background: #e3ece6; color: #06402d; }
 ul { margin: 0; padding-left: 5mm; }
 code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; word-break: break-all; }
-img.shot { display: block; max-width: 100%; max-height: 200mm; margin: 0 auto 3mm; border: 1px solid #bbb; }
-table.contacts td:first-child { white-space: nowrap; width: 18%; }
+img.shot { display: block; max-width: 100%; max-height: 72mm; margin: 0 auto 3mm; border: 0.3mm solid #cdd8d1;
+           border-radius: 1.5mm; }
+table.contacts td:first-child { white-space: nowrap; width: 18%; font-weight: 600; }
 table.contacts td:last-child { width: 14%; }
