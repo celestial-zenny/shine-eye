@@ -117,5 +117,48 @@ class Translations:
         lines += [self.text(lang, "tips", verdict), self.text(lang, "messages", "footer")]
         return speakable("\n".join(lines))
 
+    def speech_clips(self, verdict: str, reasons: list[tuple[str, dict]]) -> tuple[str, ...]:
+        """Recorded clip IDs for the voice note, in the order they are spoken."""
+        return (f"verdict.{verdict}", *(f"reasons.{key}" for key, _ in reasons[:MAX_REASONS]),
+                f"tips.{verdict}", "messages.footer")
+
+    def spoken(self, lang: str, section: str, key: str) -> tuple[str, bool] | None:
+        """The sentence a speaker records for one clip, and whether it is still
+        English (needs translating while recording).
+
+        Templates with a domain or other detail ({domain}) are recorded from
+        their generic ``spoken`` wording ("The link looks like INEC ...");
+        the exact detail is in the text reply sent right after. None when a
+        template has a placeholder and no spoken wording (it stays text-only).
+        """
+        template = (self.data.get(lang) or {}).get(section, {}).get(key)
+        if template and not placeholders(str(template)):
+            return speakable(str(template)), False
+        override = ((self.data.get(lang) or {}).get("spoken") or {}).get(section, {}).get(key)
+        if override:
+            return speakable(str(override)), False
+        if not template:
+            template = self.data[DEFAULT_LANGUAGE].get(section, {}).get(key)
+            if template and not placeholders(str(template)):
+                return speakable(str(template)), lang != DEFAULT_LANGUAGE
+        english = ((self.data[DEFAULT_LANGUAGE].get("spoken") or {}).get(section, {}).get(key))
+        if english:
+            return speakable(str(english)), lang != DEFAULT_LANGUAGE
+        return None
+
+    def clip_script(self, lang: str) -> list[dict]:
+        """Every sentence to record for ``lang``: clip ID, file name and wording."""
+        rows = []
+        for section in SECTIONS:
+            for key in self.data[DEFAULT_LANGUAGE].get(section, {}):
+                spoken = self.spoken(lang, section, key)
+                if spoken is None:
+                    continue
+                text, translate = spoken
+                clip_id = f"{section}.{key}"
+                rows.append({"clip_id": clip_id, "file": clip_id.replace(".", "_"),
+                             "text": text, "translate": translate})
+        return rows
+
     def message(self, lang: str, key: str, **params) -> str:
         return self.text(lang, "messages", key, **params)

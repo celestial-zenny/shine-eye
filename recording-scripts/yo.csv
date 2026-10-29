@@ -1,0 +1,26 @@
+file,clip_id,text,translate
+verdict_SAFE,verdict.SAFE,Ó DÁA: ìjápọ̀ INEC tòótọ́ ni.,
+verdict_SUSPICIOUS,verdict.SUSPICIOUS,Ẹ ṢỌ́RA: ó ní àmì ẹ̀tàn.,
+verdict_DANGEROUS,verdict.DANGEROUS,EWU: ó dàbí jìbìtì.,
+verdict_NO_SIGNS,verdict.NO_SIGNS,Mi ò rí àmì jìbìtì.,
+reasons_official_link,reasons.official_link,The link is an official INEC website.,yes
+reasons_known_bad,reasons.known_bad,The link is a known scam website.,yes
+reasons_lookalike_domain,reasons.lookalike_domain,The link looks like INEC but is not an official INEC website.,yes
+reasons_clone_page,reasons.clone_page,Ojú-ìwé náà ń ṣe àfarawé ìrísí tàbí ọ̀rọ̀ ojú-òpó INEC.,
+reasons_asks_personal_data,reasons.asks_personal_data,The page asks for your private details.,yes
+reasons_unofficial_link,reasons.unofficial_link,Ọ̀rọ̀ náà sọ nípa INEC ṣùgbọ́n ìjápọ̀ náà kì í ṣe ti INEC.,
+reasons_fake_portal,reasons.fake_portal,"Ó ń ṣèlérí káàdì ìdìbò P V C, ìforúkọsílẹ̀ olùdìbò tàbí iṣẹ́ INEC. Báyìí ni àwọn ojú-òpó irọ́ ṣe ń tan ènìyàn.",
+reasons_chain_share,reasons.chain_share,Ó ní kí o fi ránṣẹ́ sí ọ̀pọ̀lọpọ̀ ẹgbẹ́. Ìkéde INEC tòótọ́ kì í béèrè èyí.,
+reasons_payment,reasons.payment,"Ó ń béèrè owó. INEC kì í gba owó fún ìforúkọsílẹ̀, P V C tàbí iṣẹ́.",
+reasons_personal_data,reasons.personal_data,"Ó ń béèrè B V N, P I N, O T P tàbí ọ̀rọ̀ aṣínà rẹ. Má ṣe fún ẹnikẹ́ni.",
+reasons_cash_reward,reasons.cash_reward,Ó ń ṣèlérí owó tàbí ẹ̀bùn. Ọgbọ́n jìbìtì ni èyí.,
+reasons_urgency,reasons.urgency,Ó ń lo ọjọ́ ìparí irọ́ tàbí ìhalẹ̀ láti kán ọ lójú.,
+tips_SAFE,tips.SAFE,"Tí o kò bá dá ọ lójú, tẹ inecnigeria dot org fúnra rẹ. INEC kì í gba owó.",
+tips_SUSPICIOUS,tips.SUSPICIOUS,Má ṣe fi àlàyé rẹ sílẹ̀. Wo ìròyìn lórí inecnigeria dot org tàbí àwọn ojú-ìwé INEC tí a fọwọ́sí nìkan.,
+tips_DANGEROUS,tips.DANGEROUS,"Má ṣí ìjápọ̀ náà, má san owó kankan, má sì fi ránṣẹ́. Kìlọ̀ fún ẹni tó fi ránṣẹ́.",
+tips_NO_SIGNS,tips.NO_SIGNS,Mi ò lè fìdí rẹ̀ múlẹ̀ pé láti ọ̀dọ̀ INEC ló ti wá. Àlàyé tòótọ́ wà lórí inecnigeria dot org. Fi ìjápọ̀ tàbí ọ̀rọ̀ ìdìbò èyíkéyìí ránṣẹ́ sí mi kí n yẹ̀ ẹ́ wò.,
+messages_unsupported,messages.unsupported,Mo lè yẹ ọ̀rọ̀ àti ìjápọ̀ wò. Jọ̀wọ́ fi ìjápọ̀ náà ránṣẹ́ tàbí lẹ ọ̀rọ̀ náà.,
+messages_rate_limited,messages.rate_limited,O ti fi ọ̀pọ̀ àyẹ̀wò ránṣẹ́. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i lẹ́yìn wákàtí kan.,
+messages_footer,messages.footer,"ShineEye jẹ́ àyẹ̀wò aládàáṣe, ó lè ṣe àṣìṣe.",
+messages_language_set,messages.language_set,"OK, I will reply in this language. Send language to change it.",yes
+messages_language_auto,messages.language_auto,"Ó dáa, màá máa dá ọ lóhùn ní èdè tí o fi kọ ọ̀rọ̀ rẹ. Fi language ránṣẹ́ láti yí i padà.",

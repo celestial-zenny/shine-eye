@@ -26,6 +26,14 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     mode.add_argument("--serve", action="store_true", help="run the webhook server (uvicorn)")
     mode.add_argument("--stats", action="store_true", help="print anonymous verdict counts")
     mode.add_argument("--check-translations", action="store_true", help="list missing or broken reply templates")
+    mode.add_argument("--clips-script", metavar="CODE",
+                      help="write the recording script for a language (every sentence a speaker records)")
+    mode.add_argument("--clips-check", action="store_true",
+                      help="show which voice clips are recorded, missing, too long or too quiet")
+    parser.add_argument("--out", default="recording-scripts",
+                        help="--clips-script: folder for the script files (default: recording-scripts)")
+    parser.add_argument("--voices", default=None,
+                        help="recorded clips folder (default: $SHINEEYE_VOICES_DIR or voices/ in the repo)")
     parser.add_argument("--language", metavar="CODE", default=None,
                         help="--simulate: reply in this language (en, pcm, ha, yo, ig, ff, efi) instead of detecting it")
     parser.add_argument("--voice-out", metavar="FILE.ogg", default=None,
@@ -82,6 +90,15 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
                       "pip install -r requirements-bot.txt")
         return 2
 
+    if args.voices:
+        os.environ["SHINEEYE_VOICES_DIR"] = args.voices
+
+    if args.clips_script:
+        return write_clips_script(Translations(), args.clips_script, args.out, console)
+
+    if args.clips_check:
+        return check_clips(Translations(), console)
+
     if args.check_translations:
         problems = Translations().problems()
         for problem in problems:
@@ -135,33 +152,117 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     with console.status("checking..."):
         verdict, reply = bot.check(args.simulate, args.language)
     speech = bot.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
+    clips = bot.translations.speech_clips(verdict.verdict, verdict.reasons)
     if args.json:
         print(json.dumps({**verdict.as_dict(), "reply": reply, "speech": speech}, indent=2, ensure_ascii=False))
     else:
         render_simulation(verdict, reply, console)
     if args.voice_out:
-        return write_voice_note(bot, speech, verdict.language, args.voice_out, console)
+        return write_voice_note(bot, speech, verdict.language, args.voice_out, console, clips)
     return 0
 
 
-def write_voice_note(bot, speech: str, language: str, path: str, console: Console) -> int:
-    from shineeye_hunter.bot.voice import VoiceNotes
+def write_voice_note(bot, speech: str, language: str, path: str, console: Console, clips=()) -> int:
+    from shineeye_hunter.bot.voice import ClipLibrary, VoiceNotes
 
-    voices = bot.voices or VoiceNotes({code: bot.translations.voice(code) for code in bot.translations.languages})
-    if language not in voices.voices:
-        console.print(f"[yellow]{bot.translations.name(language)} has no voice set "
-                      "(about.voice in translations.yaml); the bot replies in text only.[/]")
-        return 1
-    if voices.engine is None:
-        console.print("[bold red]error:[/] voice replies need: pip install -r requirements-voice.txt")
-        return 2
-    with console.status(f"speaking with {voices.voices[language]}..."):
+    voices = bot.voices or VoiceNotes({code: bot.translations.voice(code) for code in bot.translations.languages},
+                                      clips=ClipLibrary())
+    if voices.recorded(language, clips):
+        how = "recorded voices"
+    else:
+        if language not in voices.voices:
+            console.print(f"[yellow]{bot.translations.name(language)} has no recordings for this reply and no "
+                          "voice model (about.voice in translations.yaml); the bot replies in text only.[/]")
+            return 1
+        if voices.engine is None:
+            console.print("[bold red]error:[/] this reply isn't fully recorded yet, and the model voice needs: "
+                          "pip install -r requirements-voice.txt")
+            return 2
+        how = voices.voices[language]
+    with console.status(f"speaking with {how}..."):
         try:
-            audio = voices.render(speech, language)
+            audio = voices.render(speech, language, clips)
         except Exception as exc:
             console.print(f"[bold red]error:[/] voice note failed: {exc}")
             return 2
     with open(path, "wb") as fh:
         fh.write(audio)
-    console.print(f"voice note: {path} ({len(audio) // 1024} KB) says: {speech}", highlight=False)
+    console.print(f"voice note: {path} ({len(audio) // 1024} KB, {how})", highlight=False)
     return 0
+
+
+def write_clips_script(translations, lang: str, out: str, console: Console) -> int:
+    """Markdown for the speaker plus a CSV, one row per clip to record."""
+    import csv
+    from pathlib import Path
+
+    if lang not in translations.languages:
+        console.print(f"[bold red]error:[/] unknown language {lang!r}; choose from {', '.join(translations.languages)}")
+        return 2
+    rows = translations.clip_script(lang)
+    folder = Path(out)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = translations.name(lang)
+    md = [f"# ShineEye voice recording script: {name}", "",
+          "Thank you for lending ShineEye your voice. Each line below is one short recording.", "",
+          "**How to record**", "",
+          "1. Find a quiet room (no fan, generator or TV). Hold the phone about a hand's width from your mouth.",
+          "2. Use your phone's voice recorder. Record **one sentence per file**.",
+          "3. Speak calmly and clearly, like you are warning a friend. Leave a short pause before and after.",
+          "4. Name each file exactly as shown in **File** (any audio format is fine, e.g. `verdict_DANGEROUS.m4a`).",
+          "5. Read numbers and short forms naturally: say P-V-C, B-V-N letter by letter, and \"inecnigeria dot org\".",
+          "6. Lines marked **translate** are written in English: say them naturally in your language.",
+          "", "| # | File | Say this |", "|---|------|----------|"]
+    for i, row in enumerate(rows, 1):
+        text = row["text"] + ("  **(translate)**" if row["translate"] else "")
+        md.append(f"| {i} | `{row['file']}` | {text} |")
+    md += ["", f"Send the files back to the ShineEye team. They go in `voices/{lang}/`."]
+    md_path = folder / f"{lang}.md"
+    md_path.write_text("\n".join(md) + "\n", encoding="utf-8")
+    csv_path = folder / f"{lang}.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["file", "clip_id", "text", "translate"])
+        for row in rows:
+            writer.writerow([row["file"], row["clip_id"], row["text"], "yes" if row["translate"] else ""])
+    console.print(f"{name}: {len(rows)} clips to record -> {md_path} and {csv_path}")
+    return 0
+
+
+def check_clips(translations, console: Console) -> int:
+    from shineeye_hunter.bot.voice import MAX_CLIP_SECONDS, QUIET_PEAK, ClipLibrary
+
+    library = ClipLibrary()
+    console.print(f"voice clips folder: {library.root}")
+    table = Table(header_style="bold")
+    for col in ("Language", "Recorded", "Missing", "Problems"):
+        table.add_column(col, overflow="fold")
+    any_problem = False
+    for lang in translations.languages:
+        rows = translations.clip_script(lang)
+        expected = {row["file"] for row in rows}
+        missing, problems, recorded = [], [], 0
+        for row in rows:
+            try:
+                info = library.info(lang, row["clip_id"])
+            except Exception as exc:  # unreadable file
+                problems.append(f"{row['file']}: can't read ({type(exc).__name__})")
+                continue
+            if info is None:
+                missing.append(row["file"])
+                continue
+            recorded += 1
+            if info.seconds > MAX_CLIP_SECONDS:
+                problems.append(f"{row['file']}: too long ({info.seconds:.0f}s)")
+            if info.peak < QUIET_PEAK:
+                problems.append(f"{row['file']}: too quiet")
+        extra = [p.name for p in library.recorded(lang) if p.stem not in expected]
+        problems += [f"{name}: unknown file name" for name in extra]
+        any_problem = any_problem or bool(problems)
+        table.add_row(translations.name(lang), f"{recorded}/{len(rows)}",
+                      ", ".join(missing) if 0 < len(missing) < len(rows) else ("none" if not missing else "all"),
+                      "\n".join(problems) or "-")
+    console.print(table)
+    console.print("Replies use recorded voices when every sentence is recorded; "
+                  "otherwise the model voice, then text.")
+    return 1 if any_problem else 0

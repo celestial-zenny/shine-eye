@@ -88,6 +88,15 @@ Prince (designer).
   `bot/translations.py` makes `--check-translations` fail if any of these five loses its voice.
   Fulfulde and Efik/Ibibio are text-only while `english_backup` is on. No voice has been
   listened to by a native speaker yet.
+- Recorded human voices come first (`ClipLibrary` in `bot/voice.py`): native speakers record each
+  fixed reply sentence once into `voices/<lang>/<section>_<key>.<ext>` (any phone format).
+  `shineeye bot --clips-script <lang>` writes the script (25 clips per language; templates with a
+  {placeholder} are recorded from their generic `spoken` wording in translations.yaml), and
+  `--clips-check` lists recorded, missing, too long or too quiet clips. A reply whose clips
+  (`Translations.speech_clips`: verdict, up to 2 reasons, tip, footer) are all recorded is
+  stitched with ffmpeg (trim, loudnorm, 0.3 s gaps) without loading any model; otherwise MMS
+  speaks it, then text. No clips are recorded yet. Only add clips from speakers who agreed in
+  writing.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
@@ -110,7 +119,9 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   measure on approved real scam messages. Registry `last_checked` dates are empty until each
   domain is confirmed on INEC's site. Rate limit and duplicate-ID tracking are in memory
   (one worker only).
-- Voice: no MMS model has been run on a real reply yet (huggingface.co is blocked in the build
+- Voice: MMS voices sound robotic with odd pronunciation (heard on a real English reply); the
+  plan is recorded native-speaker clips for en, pcm, ha, yo and ig before the demo.
+  Earlier note: no MMS model had been run on a real reply (huggingface.co is blocked in the build
   sandbox). Before the demo, render each of en/pcm/ha/yo/ig with `--voice-out` and have native
   speakers listen; for Igbo also check the log for "skips N unknown letters" (dotted vowels
   missing from the model's alphabet) and that tone-only word pairs are still understood.

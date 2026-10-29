@@ -293,6 +293,16 @@ language such as Tiv or Kanuri needs no code: copy the `en:` block in
 Dangerous domains are written defanged (`inec-pvc[.]xyz`) so they aren't
 clickable, and replies are sent with link previews off.
 
+**Recorded voices first.** The voice notes use real Nigerian voices when
+they exist: native speakers record each fixed reply sentence once and the bot
+stitches the clips. `shineeye bot --clips-script ha` writes the recording
+script for Hausa (25 short sentences), the speaker records one file per
+sentence on their phone, the files go in `voices/ha/`, and
+`shineeye bot --clips-check` shows what is recorded, missing, too long or too
+quiet. A reply uses the recordings only when every sentence in it is
+recorded; otherwise it falls back to the model voice below, then to text.
+See `voices/README.md`.
+
 **Voice-note replies (core feature).** Every reply goes out as a WhatsApp
 voice note first, followed by the same reply as text, so people who don't
 read well, or don't read the language, can listen to the verdict. English,

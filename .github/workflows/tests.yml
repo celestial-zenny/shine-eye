@@ -23,6 +23,8 @@ jobs:
       # weights, so no model is downloaded.
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt -r requirements-clone.txt
       - run: python -m playwright install --with-deps chromium
+      # ffmpeg stitches recorded voice clips and encodes voice notes.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # PostgreSQL ships on the runner image; tests/test_dashboard_schema.py uses its binaries.
       - run: pytest -v
       - run: python -m shineeye_hunter --test
