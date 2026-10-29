@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ShineEye bot flow</title>
+<style>
+@font-face{font-family:"Noto Sans";src:local("Noto Sans"),local("NotoSans-Regular")}
+:root{--g:#0B6E4F;--gd:#06402D;--spark:#F2B705;--ink:#14201A;--mut:#4A5A51;--line:#CDD8D1;--surf:#F2F6F3;
+--red:#C8322A;--redbg:#FDE4E2;--amb:#D99A00;--ambbg:#FFF2CC;--blu:#3D63D6;--blubg:#E5ECFF;--grn:#1E9E6A;--grnbg:#DCF2E5;
+--wa-bg:#EFE7DD;--wa-in:#FFFFFF;--wa-out:#D9FDD3;--wa-bar:#075E54}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;height:900px;font-family:"Noto Sans",Arial,sans-serif;color:var(--ink);background:#fff;display:grid;grid-template-columns:520px 1fr;overflow:hidden}
+.left{background:var(--gd);display:flex;align-items:center;justify-content:center;position:relative}
+.phone{width:380px;height:780px;background:#111;border-radius:46px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.screen{width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--wa-bg);display:flex;flex-direction:column}
+.bar{background:var(--wa-bar);color:#fff;padding:34px 16px 12px;display:flex;align-items:center;gap:10px}
+.bar svg{width:38px;height:38px;background:#fff;border-radius:50%;padding:3px}
+.bar b{display:block;font-size:16px}.bar small{opacity:.8;font-size:12px}
+.chat{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:8px;font-size:13.2px;line-height:1.38}
+.msg{max-width:88%;padding:7px 9px 5px;border-radius:9px;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.out{align-self:flex-end;background:var(--wa-out);border-top-right-radius:2px}
+.in{align-self:flex-start;background:var(--wa-in);border-top-left-radius:2px}
+.fwd{color:#667781;font-size:11.5px;font-style:italic;margin-bottom:2px}
+.t{color:#667781;font-size:10.5px;text-align:right;margin-top:2px}
+.lnk{color:#027EB5}
+.vn{display:flex;align-items:center;gap:8px;width:250px}
+.play{width:0;height:0;border-left:13px solid #54656F;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.wave{flex:1;height:26px;display:flex;align-items:center;gap:2px}
+.wave i{display:block;width:3px;background:#8696A0;border-radius:2px}
+.vn .av{width:34px;height:34px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center}
+.vn .av svg{width:26px;height:26px}
+.danger{font-weight:700}
+.right{padding:56px 64px 40px 60px;display:flex;flex-direction:column}
+.eyebrow{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:700}
+h1{font-size:44px;line-height:1.12;margin:10px 0 8px;letter-spacing:-.02em}
+.sub{font-size:19px;color:var(--mut);margin:0 0 30px;max-width:900px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;flex:1}
+.step{background:var(--surf);border-radius:14px;padding:20px 18px;border-top:5px solid var(--g);display:flex;flex-direction:column;gap:10px;position:relative}
+.step:not(:last-child)::after{content:"";position:absolute;right:-13px;top:46px;border-left:10px solid var(--g);border-top:9px solid transparent;border-bottom:9px solid transparent;z-index:2}
+.num{font-size:13px;font-weight:700;color:var(--g);letter-spacing:.08em}
+.step h2{font-size:22px;margin:0;line-height:1.2}
+.step p{font-size:15px;color:var(--mut);margin:0;line-height:1.45}
+.item{background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:14px;line-height:1.35}
+.item b{display:block;font-size:14.5px;color:var(--ink)}
+.item span{color:var(--mut)}
+.chip{display:block;border-radius:8px;padding:8px 11px;font-weight:700;font-size:14.5px}
+.c-red{background:var(--redbg);color:#8F1D14;border-left:5px solid var(--red)}
+.c-amb{background:var(--ambbg);color:#6B4A00;border-left:5px solid var(--amb)}
+.c-blu{background:var(--blubg);color:#1F3A8A;border-left:5px solid var(--blu)}
+.c-grn{background:var(--grnbg);color:#0F5132;border-left:5px solid var(--grn)}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13.5px;font-weight:700}
+.foot{margin-top:22px;display:flex;gap:28px;font-size:15px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
+.foot b{color:var(--ink)}
+.logo{position:absolute;left:30px;top:26px;display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:22px}
+.logo svg{width:34px;height:34px}.logo em{font-style:normal;color:#8EE0B8}
+</style></head><body>
+<div class="left">
+  <div class="logo"><svg viewBox="0 0 64 64"><path d="M32 3 L57 11.5 V30 C57 45.5 46.5 56 32 61 C17.5 56 7 45.5 7 30 V11.5 Z" fill="#0F7A58"/><path d="M13.5 33 C19.5 22.5 44.5 22.5 50.5 33 C44.5 43.5 19.5 43.5 13.5 33 Z" fill="#fff"/><circle cx="32" cy="33" r="8" fill="#0B6E4F"/><circle cx="32" cy="33" r="3.6" fill="#0A1A12"/><circle cx="34.8" cy="30.2" r="1.7" fill="#fff"/><path d="M46 6.5 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 Z" fill="#F2B705"/></svg><span>Shine<em>Eye</em></span></div>
+  <div class="phone"><div class="screen">
+    <div class="bar"><svg viewBox="0 0 64 64"><path d="M32 3 L57 11.5 V30 C57 45.5 46.5 56 32 61 C17.5 56 7 45.5 7 30 V11.5 Z" fill="#0B6E4F"/><path d="M13.5 33 C19.5 22.5 44.5 22.5 50.5 33 C44.5 43.5 19.5 43.5 13.5 33 Z" fill="#fff"/><circle cx="32" cy="33" r="8" fill="#0B6E4F"/><circle cx="32" cy="33" r="3.6" fill="#0A1A12"/></svg><div><b>ShineEye</b><small>checks election links</small></div></div>
+    <div class="chat">
+      <div class="msg out"><div class="fwd">↪ Forwarded</div>Una don see am? INEC don open portal make you download your PVC for <span class="lnk">inec-pvc-download.xyz</span>. Pay N2,000 quick quick before Friday. Share am give 5 groups<div class="t">10:41 ✓✓</div></div>
+      <div class="msg in"><div class="vn"><div class="av"><svg viewBox="0 0 64 64"><path d="M13.5 33 C19.5 22.5 44.5 22.5 50.5 33 C44.5 43.5 19.5 43.5 13.5 33 Z" fill="#fff"/><circle cx="32" cy="33" r="7" fill="#06402D"/></svg></div><div class="play"></div><div class="wave" id="w"></div></div><div class="t">0:12 · 10:41</div></div>
+      <div class="msg in"><div class="danger">🛑 DANGER: e be like scam</div>• inec-pvc-download[.]xyz dey form like INEC but e no be INEC official website.<br>• E dey ask for money. INEC no dey collect money for registration, PVC or recruitment.<br>💡 No open di link, no pay anything, no forward am. Warn di person wey send am.<br><i style="color:#667781">ShineEye na automatic check, e fit make mistake.</i><div class="t">10:41</div></div>
+    </div>
+  </div></div>
+</div>
+<div class="right">
+  <div class="eyebrow">How the WhatsApp bot works</div>
+  <h1>Forward a suspicious message. Get a verdict in your language, by voice and text.</h1>
+  <p class="sub">No app to install. Works on any phone that has WhatsApp. The reply comes back in seconds.</p>
+  <div class="flow">
+    <div class="step"><div class="num">STEP 1</div><h2>Forward it</h2><p>Anyone forwards a link or message they got on WhatsApp, or pastes it in.</p>
+      <div class="item"><b>Links and text</b><span>Up to 3 links per message, plus the message wording.</span></div>
+      <div class="item"><b>Pick a language</b><span>Send "language" to choose, or the bot detects it.</span></div></div>
+    <div class="step"><div class="num">STEP 2</div><h2>ShineEye checks</h2>
+      <div class="item"><b>Official INEC list</b><span>Real INEC links are marked safe and never scanned.</span></div>
+      <div class="item"><b>Lookalike domain</b><span>Typos, fake spellings and INEC words in the address.</span></div>
+      <div class="item"><b>Page scan</b><span>Screenshot compared with real INEC pages; asks for NIN, BVN or PIN?</span></div>
+      <div class="item"><b>Scam wording</b><span>Payment, "share to 5 groups", fake deadlines, in 5 languages.</span></div></div>
+    <div class="step"><div class="num">STEP 3</div><h2>Clear verdict</h2><p>With the two biggest reasons and what to do.</p>
+      <span class="chip c-red">DANGEROUS: likely scam</span><span class="chip c-amb">SUSPICIOUS: be careful</span><span class="chip c-grn">SAFE: official INEC link</span><span class="chip c-blu">NO SIGNS: can't confirm, check INEC</span></div>
+    <div class="step"><div class="num">STEP 4</div><h2>Reply by voice and text</h2><p>A voice note in their language, then the same message as text.</p>
+      <div class="langs"><span>English</span><span>Pidgin</span><span>Hausa</span><span>Yorùbá</span><span>Igbo</span></div>
+      <div class="item"><b>Coming next</b><span>Efik/Ibibio and Igala voices, recorded by native speakers.</span></div>
+      <div class="item"><b>Private by design</b><span>No phone numbers or messages stored. Only anonymous daily counts.</span></div></div>
+  </div>
+  <div class="foot"><span><b>Defensive only:</b> never touches INEC systems</span><span><b>Never submits</b> anything to scam sites</span><span><b>A person reviews</b> before any takedown</span></div>
+</div>
+<script>
+const w=document.getElementById('w');[6,12,20,9,16,24,14,8,18,22,11,6,15,20,10,7,17,13,9,5,12,19,8,14].forEach(h=>{const i=document.createElement('i');i.style.height=h+'px';w.appendChild(i)});
+</script>
+</body></html>
