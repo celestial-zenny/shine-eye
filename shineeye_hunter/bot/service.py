@@ -9,7 +9,7 @@ from shineeye_hunter.bot.checker import Checker, PageScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
 from shineeye_hunter.bot.translations import Translations
-from shineeye_hunter.bot.voice import VoiceNotes, speakable
+from shineeye_hunter.bot.voice import ClipLibrary, VoiceNotes, speakable
 from shineeye_hunter.bot.whatsapp import IncomingMessage
 
 log = logging.getLogger(__name__)
@@ -20,8 +20,9 @@ CHECKABLE = {"text", "image", "video", "document", "button"}  # kinds that can c
 @dataclass
 class Reply:
     text: str      # WhatsApp text message
-    speech: str    # what the voice note says
+    speech: str    # what the voice note says (model voice)
     language: str  # picks the voice
+    clips: tuple[str, ...] = ()  # recorded clips that make up the voice note, in order
 
 
 class Bot:
@@ -38,7 +39,8 @@ class Bot:
         self.limiter = RateLimiter(config.max_per_hour)
         self.sender = sender  # WhatsAppClient or anything with send_text() and send_voice()
         if voices is None and config.reply_mode != "text":
-            voices = VoiceNotes({code: self.translations.voice(code) for code in self.translations.languages})
+            voices = VoiceNotes({code: self.translations.voice(code) for code in self.translations.languages},
+                                clips=ClipLibrary())
         self.voices = voices
 
     def check(self, text: str, language: str | None = None) -> tuple[Verdict, str]:
@@ -69,16 +71,16 @@ class Bot:
         chosen = self.store.get_language(who)
         language = chosen or (self.checker.classifier.detect_language(message.text) if message.text else "en")
 
-        def plain(text: str, lang: str = language) -> Reply:
-            return Reply(text, speakable(text), lang)
+        def plain(text: str, lang: str = language, key: str | None = None) -> Reply:
+            return Reply(text, speakable(text), lang, (f"messages.{key}",) if key else ())
 
         if not self.limiter.allow(who):
             log.info("rate limited sender=%s", who)
-            return plain(self.translations.message(language, "rate_limited"))
+            return plain(self.translations.message(language, "rate_limited"), key="rate_limited")
         if message.kind not in CHECKABLE or not message.text.strip():
             self.store.record(who, "UNSUPPORTED", language)
             log.info("unsupported message sender=%s kind=%s", who, message.kind)
-            return plain(self.translations.message(language, "unsupported"))
+            return plain(self.translations.message(language, "unsupported"), key="unsupported")
         command_reply = self.language_command(who, message.text)
         if command_reply is not None:
             self.store.record(who, "LANGUAGE", self.store.get_language(who) or "auto")
@@ -89,7 +91,8 @@ class Bot:
         log.info("checked sender=%s verdict=%s language=%s links=%d",
                  who, verdict.verdict, verdict.language, len(verdict.links))
         speech = self.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
-        return Reply(reply, speech, verdict.language)
+        clips = self.translations.speech_clips(verdict.verdict, verdict.reasons)
+        return Reply(reply, speech, verdict.language, clips)
 
     def reply_to(self, message: IncomingMessage) -> str:
         """The reply text."""
@@ -97,10 +100,11 @@ class Bot:
 
     def voice_note(self, reply: Reply) -> bytes | None:
         """OGG/Opus voice note for ``reply``, or None for a text-only reply."""
-        if self.config.reply_mode == "text" or self.voices is None or not self.voices.can_speak(reply.language):
+        if (self.config.reply_mode == "text" or self.voices is None
+                or not self.voices.can_speak(reply.language, reply.clips)):
             return None
         try:
-            return self.voices.render(reply.speech, reply.language)
+            return self.voices.render(reply.speech, reply.language, reply.clips)
         except Exception as exc:  # the text reply still goes out
             log.error("voice note failed language=%s: %s", reply.language, type(exc).__name__)
             return None

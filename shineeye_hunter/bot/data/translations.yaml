@@ -37,6 +37,14 @@
 # No code change is needed. Optionally add marker words for it under
 # `languages:` in scam_rules.yaml so it is picked automatically.
 #
+# RECORDED VOICES: native speakers record each reply sentence once and the
+# bot stitches the clips into the voice note (see `shineeye bot --clips-script`).
+# A line with a {placeholder} can't be recorded as it is, so the optional
+# `spoken` block gives a general wording to record instead ("The link looks
+# like INEC ..."). The exact detail is in the text reply sent right after.
+# A language without its own `spoken` lines uses the English ones, and the
+# speaker translates them while recording.
+#
 # Placeholders: {domain} web address, {name} official INEC site name,
 # {fields} what a page asks for (BVN, NIN, card details, PIN, password),
 # {languages} the list of language names, {language} one language name.
@@ -77,6 +85,14 @@ en:
     language_menu: "Send the name of a language to get replies in it: {languages}. Send auto to let me pick from your message."
     language_set: "OK, I will reply in {language}. Send language to change it."
     language_auto: "OK, I will reply in the language of your message. Send language to change it."
+  spoken:
+    reasons:
+      official_link: "The link is an official INEC website."
+      known_bad: "The link is a known scam website."
+      lookalike_domain: "The link looks like INEC but is not an official INEC website."
+      asks_personal_data: "The page asks for your private details."
+    messages:
+      language_set: "OK, I will reply in this language. Send language to change it."
 
 pcm:
   about:
@@ -114,6 +130,14 @@ pcm:
     language_menu: "Send di name of di language wey you want make I dey take reply you: {languages}. Send auto make I pick am from your message."
     language_set: "Oya, I go dey reply you for {language}. Send language if you wan change am."
     language_auto: "Oya, I go dey reply for di language wey you take write. Send language if you wan change am."
+  spoken:
+    reasons:
+      official_link: "Di link na INEC official website."
+      known_bad: "Di link na scam website wey we don know before."
+      lookalike_domain: "Di link dey form like INEC but e no be INEC official website."
+      asks_personal_data: "Di page dey ask for your private details."
+    messages:
+      language_set: "Oya, I go dey reply you for dis language. Send language if you wan change am."
 
 ha:
   about:

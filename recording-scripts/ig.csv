@@ -1,0 +1,26 @@
+file,clip_id,text,translate
+verdict_SAFE,verdict.SAFE,Ọ DỊ MMA: njikọ INEC n'ezie.,
+verdict_SUSPICIOUS,verdict.SUSPICIOUS,Ọ DỊ ENYO: kpachara anya.,
+verdict_DANGEROUS,verdict.DANGEROUS,IHE EGWU: ọ dị ka aghụghọ.,
+verdict_NO_SIGNS,verdict.NO_SIGNS,Ahụghị m akara aghụghọ.,
+reasons_official_link,reasons.official_link,The link is an official INEC website.,yes
+reasons_known_bad,reasons.known_bad,The link is a known scam website.,yes
+reasons_lookalike_domain,reasons.lookalike_domain,The link looks like INEC but is not an official INEC website.,yes
+reasons_clone_page,reasons.clone_page,Peeji a na-eṅomi ọdịdị ma ọ bụ okwu weebụsaịtị INEC.,
+reasons_asks_personal_data,reasons.asks_personal_data,The page asks for your private details.,yes
+reasons_unofficial_link,reasons.unofficial_link,Ozi a na-ekwu maka INEC mana njikọ ya abụghị nke INEC.,
+reasons_fake_portal,reasons.fake_portal,"Ọ na-ekwe nkwa kaadị ntuli aka P V C, ndebanye aha ma ọ bụ ọrụ INEC. Otú a ka weebụsaịtị adịgboroja si aghọgbu mmadụ.",
+reasons_chain_share,reasons.chain_share,Ọ sị gị zigara ya ọtụtụ otu. Ezigbo ozi INEC anaghị arịọ nke a.,
+reasons_payment,reasons.payment,"Ọ na-arịọ ego. INEC anaghị ana ego maka ndebanye aha, P V C ma ọ bụ ọrụ.",
+reasons_personal_data,reasons.personal_data,"Ọ na-arịọ B V N, P I N, O T P ma ọ bụ paswọọdụ gị. Enyela onye ọ bụla.",
+reasons_cash_reward,reasons.cash_reward,Ọ na-ekwe nkwa ego ma ọ bụ onyinye. Nke a bụ aghụghọ a ma ama.,
+reasons_urgency,reasons.urgency,Ọ na-eji ụbọchị njedebe ụgha ma ọ bụ iyi egwu mee ka ị gbaa ọsọ.,
+tips_SAFE,tips.SAFE,"Ọ bụrụ na o doghị gị anya, pịa inecnigeria dot org n'onwe gị. INEC anaghị ana ego.",
+tips_SUSPICIOUS,tips.SUSPICIOUS,Etinyela nkọwa gị. Lelee akụkọ naanị na inecnigeria dot org ma ọ bụ peeji INEC a kwadoro.,
+tips_DANGEROUS,tips.DANGEROUS,"Emepela njikọ ahụ, akwụla ụgwọ ọ bụla, ezigakwala ya. Dọọ onye zitere ya aka na ntị.",
+tips_NO_SIGNS,tips.NO_SIGNS,Enweghị m ike ikwenye na ọ si n'aka INEC. Ezigbo ozi dị na inecnigeria dot org. Zitere m njikọ ma ọ bụ ozi ntuli aka ọ bụla ka m lelee ya.,
+messages_unsupported,messages.unsupported,Enwere m ike ilele ozi ederede na njikọ. Biko ziga njikọ ahụ ma ọ bụ mado ozi ahụ.,
+messages_rate_limited,messages.rate_limited,Ị zitela ọtụtụ nlele. Biko nwaa ọzọ mgbe otu awa gachara.,
+messages_footer,messages.footer,"ShineEye bụ nlele akpaaka, ọ nwere ike ime njehie.",
+messages_language_set,messages.language_set,"OK, I will reply in this language. Send language to change it.",yes
+messages_language_auto,messages.language_auto,"Ọ dị mma, m ga-eji asụsụ ozi gị zaa gị. Ziga language ịgbanwe ya.",

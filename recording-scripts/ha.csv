@@ -1,0 +1,26 @@
+file,clip_id,text,translate
+verdict_SAFE,verdict.SAFE,BABU MATSALA: mahaɗin INEC na hukuma ne.,
+verdict_SUSPICIOUS,verdict.SUSPICIOUS,AKWAI SHAKKU: a yi hankali.,
+verdict_DANGEROUS,verdict.DANGEROUS,HAƊARI: yana kama da damfara.,
+verdict_NO_SIGNS,verdict.NO_SIGNS,Ban ga alamar damfara ba.,
+reasons_official_link,reasons.official_link,The link is an official INEC website.,yes
+reasons_known_bad,reasons.known_bad,The link is a known scam website.,yes
+reasons_lookalike_domain,reasons.lookalike_domain,The link looks like INEC but is not an official INEC website.,yes
+reasons_clone_page,reasons.clone_page,Shafin yana kwaikwayon kamanni ko rubutun shafin INEC.,
+reasons_asks_personal_data,reasons.asks_personal_data,The page asks for your private details.,yes
+reasons_unofficial_link,reasons.unofficial_link,Saƙon yana magana kan INEC amma mahaɗin ba na INEC na hukuma ba ne.,
+reasons_fake_portal,reasons.fake_portal,"Yana alƙawarin katin zaɓe, rajistar masu zaɓe ko aikin INEC. Haka shafukan bogi ke yaudarar mutane.",
+reasons_chain_share,reasons.chain_share,Yana cewa ka tura shi zuwa ƙungiyoyi da yawa. Sahihin saƙon INEC ba ya neman haka.,
+reasons_payment,reasons.payment,"Yana neman kuɗi. INEC ba ta karɓar kuɗi don rajista, katin zaɓe ko ɗaukar ma'aikata.",
+reasons_personal_data,reasons.personal_data,"Yana neman B V N, P I N, O T P ko kalmar sirrinka. Kada ka ba kowa.",
+reasons_cash_reward,reasons.cash_reward,Yana alƙawarin kuɗi ko kyauta. Wannan dabarar damfara ce.,
+reasons_urgency,reasons.urgency,Yana amfani da wa'adin bogi ko barazana don ya gaggauta ka.,
+tips_SAFE,tips.SAFE,"Idan ba ka da tabbas, rubuta inecnigeria dot org da kanka. INEC ba ta karɓar kuɗi.",
+tips_SUSPICIOUS,tips.SUSPICIOUS,Kada ka saka bayananka. Duba labarai a inecnigeria dot org ko shafukan INEC da aka tabbatar kawai.,
+tips_DANGEROUS,tips.DANGEROUS,"Kada ka buɗe mahaɗin, kada ka biya komai, kada ka tura shi. Ka gargaɗi wanda ya aiko maka.",
+tips_NO_SIGNS,tips.NO_SIGNS,Ba zan iya tabbatar cewa daga INEC ya fito ba. Sahihin bayani yana a inecnigeria dot org. Aiko min kowane mahaɗi ko saƙon zaɓe don in duba.,
+messages_unsupported,messages.unsupported,Zan iya duba saƙonnin rubutu da mahaɗi. Don Allah aiko mahaɗin ko rubutun saƙon.,
+messages_rate_limited,messages.rate_limited,Ka aiko bincike da yawa. Don Allah sake gwadawa bayan awa ɗaya.,
+messages_footer,messages.footer,"ShineEye bincike ne na atomatik, yana iya yin kuskure.",
+messages_language_set,messages.language_set,"OK, I will reply in this language. Send language to change it.",yes
+messages_language_auto,messages.language_auto,"To, zan riƙa amsawa da harshen saƙonka. Aiko language don ka canza.",
