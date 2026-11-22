@@ -128,9 +128,12 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Takedown: no contact in `contacts.yaml` is verified yet; live RDAP/WHOIS lookups are untested
   (sandbox proxy blocks them; parsers tested on synthetic fixtures).
 
-- Dashboard: not deployed yet. Migration tested on local PostgreSQL 16 with Supabase roles stubbed;
-  pages tested against a local stand-in for PostgREST fed by a real sync. Set
-  `SHINEEYE_WHATSAPP_NUMBER` on Vercel before the demo. Sync mirrors the whole DB each run and never
+- Dashboard: live at https://dashboard-seven-xi-58.vercel.app (Vercel), reading Supabase project
+  `shine-eye` (ref icpjoacrzfjwtedtzwjp, London, free plan: pauses after ~1 week idle, so wake it
+  before the demo). Schema applied and matches the repo; security advisors clean. No data synced
+  yet. WhatsApp button hidden until the bot has a number: no Meta test number yet (Zenny has no
+  registered business). Hunter runs on Zenny's laptop against a self-hosted certstream-server-go
+  in Docker (`--url ws://localhost:8080/domains-only`); the public calidog feed was silent. Sync mirrors the whole DB each run and never
   deletes old storage files. Pack PDFs (public) name the reviewer.
 
 ## Roadmap (in priority order)
@@ -145,8 +148,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
    kit fingerprint, and registrar, host and INEC contacts. Done; contacts in
    `takedown/data/contacts.yaml` are unverified and INEC's takedown contact is still missing.
 4. Dashboard (Next.js on Vercel, Supabase Postgres): overview, campaign view, takedown
-   status, and the official INEC links registry. Built; not yet deployed to a real Supabase
-   project or Vercel. No threat map (hosting locations would need IP lookups).
+   status, and the official INEC links registry. Deployed (Vercel + Supabase); waiting for the
+   first real sync. No threat map (hosting locations would need IP lookups).
 5. Stretch only if everything above works: voice-note input, browser extension.
 6. Before submission: run all historical fake sites through the full pipeline and record
    accuracy honestly.
