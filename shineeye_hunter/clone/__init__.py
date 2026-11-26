@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -10,7 +11,8 @@ from shineeye_hunter.clone.capture import DEFAULT_TIMEOUT, CaptureError, PageCap
 from shineeye_hunter.clone.embedding import Embedder, get_embedder
 from shineeye_hunter.scorer import is_whitelisted
 
-DEFAULT_REFERENCES = Path("references")
+# SHINEEYE_REFERENCES lets a container keep reference screenshots apart from its working directory.
+DEFAULT_REFERENCES = Path(os.environ.get("SHINEEYE_REFERENCES") or "references")
 
 __all__ = [
     "CaptureError",

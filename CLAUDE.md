@@ -13,6 +13,9 @@ Prince (designer).
 - Build sprint Nov 28 to Dec 13, 2026. Demo day Dec 15 to 16 in Lagos.
 - Submission needs: problem description, working prototype, technical notes, testing evidence
   with honest limitations, a privacy and safety note, and a 2-minute video.
+- Microsoft Azure is required: the organisers said on a call that every team must use it, and
+  they provide Azure credits. The credits are still pending, so the backend is prepared for Azure
+  (`Dockerfile`, `infra/`, `docs/azure.md`) but not deployed yet.
 
 ## Hard rules (never break these)
 
@@ -97,6 +100,20 @@ Prince (designer).
   stitched with ffmpeg (trim, loudnorm, 0.3 s gaps) without loading any model; otherwise MMS
   speaks it, then text. No clips are recorded yet. Only add clips from speakers who agreed in
   writing.
+- Azure readiness (not deployed; waiting for credits): one `Dockerfile` (Python 3.12, Chromium,
+  ffmpeg, CPU CLIP; MMS packages only with `--build-arg INSTALL_VOICE=true`, no weights baked in)
+  with roles from `docker/entrypoint.sh`: `bot`, `hunter` (runs `shineeye sync` every
+  `SHINEEYE_SYNC_EVERY` s when Supabase secrets are set), `sync`, or any command. Working files on
+  `/data`; `SHINEEYE_REFERENCES` / `SHINEEYE_VOICES_DIR` point at the image copies. `infra/main.bicep`:
+  Container Apps (bot always on with public HTTPS and /health probes; hunter always on, no ingress,
+  certstream-server-go sidecar on localhost; both exactly 1 replica), Azure Files share for /data,
+  private Blob container `evidence` (not used yet; evidence still goes to Supabase Storage), Key Vault
+  (RBAC, apps read secrets via a user-assigned identity), ACR Basic (no admin user), Log Analytics
+  (30 days). Two passes: platform first, secrets into Key Vault, then `deployApps=true`. All names
+  and the region are parameters; no secrets in the repo. The hunter is an app, not a job, because
+  Container Apps jobs are for tasks that finish. Plans and costs for AI Vision OCR (screenshots of
+  scam messages) and AI Speech (`en-NG` voices only; Azure has no TTS for ha/yo/ig/pcm) are in
+  `docs/azure.md`.
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13.
 
@@ -104,7 +121,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
 `clone/` (capture, embedding, analysis), `campaigns/` (fingerprint, store, cluster),
 `campaigns_cli.py` (campaigns commands), `bot/` (WhatsApp bot), `bot_cli.py` (bot command), `takedown/` (evidence packs),
-`takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `dashboard/` (Next.js).
+`takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `dashboard/` (Next.js),
+`Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
 ## Open issues
 
@@ -150,8 +168,13 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 4. Dashboard (Next.js on Vercel, Supabase Postgres): overview, campaign view, takedown
    status, and the official INEC links registry. Deployed (Vercel + Supabase); waiting for the
    first real sync. No threat map (hosting locations would need IP lookups).
-5. Stretch only if everything above works: voice-note input, browser extension.
-6. Before submission: run all historical fake sites through the full pipeline and record
+5. Azure (required by the organisers; credits pending): deploy the bot and hunter to Azure
+   Container Apps with `infra/main.bicep` following `docs/azure.md`, keeping Vercel and
+   Supabase until we switch. Then, if time allows: AI Vision OCR so people can forward a
+   screenshot of a scam message, and AI Speech `en-NG` as the English fallback voice (recorded
+   clips first, MMS for the other languages).
+6. Stretch only if everything above works: voice-note input, browser extension.
+7. Before submission: run all historical fake sites through the full pipeline and record
    accuracy honestly.
 
 ## Working style
