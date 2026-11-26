@@ -123,6 +123,8 @@ def test_references_dir_from_environment(tmp_path):
 def test_dockerfile_has_browser_ffmpeg_and_runs_as_non_root():
     assert "playwright install --with-deps chromium" in DOCKERFILE
     assert re.search(r"apt-get install[^\n]*\bffmpeg\b", DOCKERFILE)
+    # Playwright's bundled Node.js won't start on slim Debian without libatomic1 (first CI build failed on it).
+    assert re.search(r"apt-get install[^\n]*\blibatomic1\b", DOCKERFILE)
     assert "USER shineeye" in DOCKERFILE and "--uid 10001" in DOCKERFILE
     assert 'ENTRYPOINT ["tini", "--", "shineeye-entrypoint"]' in DOCKERFILE
 

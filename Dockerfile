@@ -31,8 +31,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/data/cache/huggingface \
     SHINEEYE_HAS_CLIP=${INSTALL_CLIP}
 
+# libatomic1: Playwright's bundled Node.js needs it before `playwright install --with-deps` can run.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg tini \
+    && apt-get install -y --no-install-recommends ffmpeg tini libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
