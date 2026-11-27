@@ -134,8 +134,9 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Bot: all non-English templates and keywords are a first draft; a native speaker must
   review them, especially Fulfulde (ff) and Efik/Ibibio (efi), then set
   `english_backup: false`. Tiv and Kanuri need a speaker to write their blocks. Rule points and thresholds are tuned only on test examples;
-  measure on approved real scam messages. Registry `last_checked` dates are empty until each
-  domain is confirmed on INEC's site. Rate limit and duplicate-ID tracking are in memory
+  measure on approved real scam messages. Registry: inecnigeria.org, cvr.inecnigeria.org and
+  inecelectionresults.ng confirmed 2026-11-27 (linked from INEC's homepage); inec.gov.ng is not
+  linked or mentioned there, so it stays unconfirmed (decide whether to drop it from the registry). Rate limit and duplicate-ID tracking are in memory
   (one worker only).
 - Voice: MMS voices sound robotic with odd pronunciation (heard on a real English reply); the
   plan is recorded native-speaker clips for en, pcm, ha, yo and ig before the demo.
