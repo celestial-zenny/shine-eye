@@ -1,0 +1,61 @@
+# Privacy and safety note
+
+ShineEye protects voters from scams, so it must never become a risk to them itself. These rules are
+built into the code and covered by tests.
+
+## Data we keep about people: almost none
+
+- **Phone numbers and message text are never stored and never logged.** A test checks the bot's
+  database and logs for both.
+- To count unique users per day, the bot keeps only an **HMAC-SHA256 hash** of the sender ID with a
+  secret salt, cut short, per day. Voters' language choices are stored against that same hash.
+- Verdicts are stored only as **daily counts** per verdict and language.
+- The page-scan cache is keyed by a **hash of the URL** and holds only the verdict summary.
+- Forwarded links are scanned only if the site is on a **public IP address**. The bot never reaches into
+  private networks.
+- The public dashboard shows **website data only:** domains, scores, evidence and takedown status. The
+  sync step never reads the bot's data. It strips query strings and long numbers (which could be phone,
+  NIN or BVN numbers) from URLs, and keeps reviewer notes private.
+
+## Safe by design
+
+- **Strictly defensive and non-partisan.** ShineEye checks links and messages that claim to be from
+  INEC. It does not persuade, target or profile anyone.
+- **INEC's systems are never probed.** The hunter reads public Certificate Transparency logs. The
+  official links registry was checked by reading INEC's public homepage only, and official domains are
+  never scanned.
+- **The scanner can't hand over data.** It never clicks, types or submits on a suspect site. Every
+  outgoing request from the page is answered inside the browser with an empty 204, so nothing reaches
+  the scammer.
+- **No one lands on a scam by accident.** The dashboard shows suspect domains defanged
+  (`inec-pvc[.]xyz`) and never as links.
+- **Registrant personal data is never collected.** Evidence packs record only the registrar, dates and
+  abuse contacts.
+
+## Human in the loop
+
+- **No takedown request is ever sent automatically.** A named team member must confirm a site is fake
+  before an evidence pack can be built, and a person files each report.
+- **The bot never calls an unknown link "safe".** Only links on the checked official registry get SAFE.
+  Otherwise the best answer is "No signs found", plus a tip to check INEC's official site.
+- **Verdicts are explainable.** Every verdict comes with its reasons: points from simple, published
+  rules, not a black box.
+
+## Responsible use of AI
+
+- **The image model only compares screenshots** of suspect pages with real INEC pages. It never sees
+  anything about voters.
+- **Speech runs locally.** No message is sent to an outside AI service to make the voice note.
+- **Real voices come from people who agreed.** Recorded clips are used only from native speakers who
+  agreed in writing to their voice being used.
+- **Accuracy is not overstated.** The [testing evidence](testing.md) lists real numbers and known limits.
+
+## Security
+
+- **Secrets:** read only from environment variables, or from Azure Key Vault through a managed
+  identity. None are in the code or the container image.
+- **Webhook:** every WhatsApp call is verified with Meta's `X-Hub-Signature-256` signature, and
+  unsigned calls are rejected.
+- **Dashboard:** its public key can only read (row-level security), and it sends a strict
+  Content-Security-Policy, with no cookies, analytics or third-party scripts.
+- **Repository:** secret scanning (GitGuardian) runs on every pull request.
