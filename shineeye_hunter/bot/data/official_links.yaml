@@ -12,28 +12,33 @@
 #   url                the canonical link we point people to
 #   include_subdomains true if every subdomain is also INEC's
 #   last_checked       date someone confirmed it (YYYY-MM-DD)
+#
+# How the dates below were confirmed: by reading INEC's public homepage
+# (https://inecnigeria.org/, titled "INEC Nigeria - Independent National
+# Electoral Commission") and checking which of these domains it links to.
+# The CVR portal and IReV themselves were not opened (live INEC systems).
 
 links:
   - name: INEC website
     domain: inecnigeria.org
     url: https://inecnigeria.org
     include_subdomains: true
-    last_checked: null  # copied from scorer WHITELIST; confirm on inecnigeria.org
+    last_checked: 2026-11-27  # INEC's main site; the root the other entries are checked against
 
   - name: INEC CVR portal (voter registration)
     domain: cvr.inecnigeria.org
     url: https://cvr.inecnigeria.org
     include_subdomains: false
-    last_checked: null  # copied from scorer WHITELIST; confirm on inecnigeria.org
+    last_checked: 2026-11-27  # linked from inecnigeria.org as "Voter Registration"
 
   - name: INEC Result Viewing Portal (IReV)
     domain: inecelectionresults.ng
     url: https://inecelectionresults.ng
     include_subdomains: true
-    last_checked: null  # copied from scorer WHITELIST; confirm on inecnigeria.org
+    last_checked: 2026-11-27  # linked from inecnigeria.org as "Visit IReV Portal"
 
   - name: INEC (gov.ng domain)
     domain: inec.gov.ng
     url: https://inec.gov.ng
     include_subdomains: true
-    last_checked: null  # copied from scorer WHITELIST; confirm on inecnigeria.org
+    last_checked: null  # NOT confirmed: inecnigeria.org did not link to or mention it on 2026-11-27

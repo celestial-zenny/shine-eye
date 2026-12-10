@@ -1,0 +1,21 @@
+# Keep the image small and free of local data and secrets.
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.egg-info
+build
+dist
+.env
+.env.*
+*.db
+*.db-journal
+packs
+screenshots
+recording-scripts
+dashboard
+docs
+infra
+tests

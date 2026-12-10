@@ -577,6 +577,14 @@ job. Run it after hunting, scanning or reviewing; a cron job every few minutes w
 Limits: sync mirrors the whole database on every run, which is fine at hackathon scale (thousands of
 rows), not at millions. Old files in the storage bucket are not deleted.
 
+## Running on Azure
+
+The hackathon requires Microsoft Azure. One container image (`Dockerfile`) runs the bot, the
+hunter, scans, packs and sync; `infra/main.bicep` deploys the bot and hunter to Azure Container
+Apps with Azure Files, Key Vault and Log Analytics. [docs/azure.md](docs/azure.md) walks through
+the deployment step by step and covers privacy, monthly cost, and the planned AI Vision and AI
+Speech features.
+
 ## Database
 
 ```sql
@@ -704,6 +712,9 @@ shineeye_hunter/
     capture.py    headless Chromium capture (screenshot, text, DOM features)
     embedding.py  CLIP and thumbnail image embedders
     analysis.py   clone_score signals and the combined risk score
+Dockerfile    container image (roles: bot, hunter, sync, any command; see docker/entrypoint.sh)
+infra/        Azure Bicep: Container Apps, Files/Blob storage, Key Vault, Log Analytics, registry
+docs/         azure.md: deploying to Azure, privacy, costs, planned Azure features
 dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
 references/   genuine INEC screenshots (add your own)
 tests/

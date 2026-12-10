@@ -1,0 +1,222 @@
+"""Azure readiness, checked offline: the container entrypoint, the Dockerfile and the Bicep template.
+
+The entrypoint runs for real with stub `shineeye` and `shineeye-hunter` commands that record how they
+were called. The Dockerfile and Bicep checks are rule checks (names and region are parameters, no
+secrets, private storage, secrets from Key Vault); CI also compiles the Bicep and builds the image.
+"""
+
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parent.parent
+ENTRYPOINT = ROOT / "docker" / "entrypoint.sh"
+DOCKERFILE = (ROOT / "Dockerfile").read_text()
+DOCKERIGNORE = (ROOT / ".dockerignore").read_text().split()
+BICEP = (ROOT / "infra" / "main.bicep").read_text()
+BICEPPARAM = (ROOT / "infra" / "main.bicepparam").read_text()
+
+pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+
+STUB = """#!/usr/bin/env bash
+echo "$(basename "$0") $* | cwd=$PWD | embedder=${SHINEEYE_BOT_EMBEDDER:-}" >> "$CALLS"
+if [[ "$(basename "$0")" == "shineeye-hunter" ]]; then sleep "${HUNTER_SECONDS:-0}"; exit "${HUNTER_EXIT:-0}"; fi
+"""
+
+
+@pytest.fixture
+def run(tmp_path):
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    for name in ("shineeye", "shineeye-hunter"):
+        stub = bindir / name
+        stub.write_text(STUB)
+        stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
+    calls = tmp_path / "calls.log"
+    data = tmp_path / "data"
+
+    def _run(*args, **env):
+        full = {"PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}", "CALLS": str(calls),
+                "SHINEEYE_DATA": str(data), "HOME": str(tmp_path), **env}
+        result = subprocess.run(["bash", str(ENTRYPOINT), *args], env=full, capture_output=True, text=True,
+                                timeout=30)
+        lines = calls.read_text().splitlines() if calls.exists() else []
+        return result, lines
+
+    _run.data = data
+    return _run
+
+
+def test_bot_role_serves_on_port(run):
+    result, calls = run("bot", PORT="9001")
+    assert result.returncode == 0
+    assert calls == [f"shineeye bot --serve --host 0.0.0.0 --port 9001 | cwd={run.data} | embedder="]
+    for sub in ("screenshots", "packs", "bot"):
+        assert (run.data / sub).is_dir()
+
+
+def test_default_role_is_bot(run):
+    _, calls = run()
+    assert calls[0].startswith("shineeye bot --serve --host 0.0.0.0 --port 8000")
+
+
+def test_hunter_without_supabase_never_syncs(run):
+    result, calls = run("hunter", CERTSTREAM_URL="ws://localhost:8080/domains-only", SHINEEYE_SYNC_EVERY="1",
+                        HUNTER_SECONDS="2")
+    assert result.returncode == 0
+    assert calls == [f"shineeye-hunter --db {run.data}/shineeye_hits.db --url ws://localhost:8080/domains-only"
+                     f" | cwd={run.data} | embedder="]
+
+
+def test_hunter_syncs_on_a_timer(run):
+    result, calls = run("hunter", SHINEEYE_SYNC_EVERY="1", HUNTER_SECONDS="3.5",
+                        SUPABASE_URL="https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY="test-key")
+    assert result.returncode == 0
+    syncs = [c for c in calls if c.startswith("shineeye sync")]
+    assert 2 <= len(syncs) <= 4
+    assert syncs[0].startswith(f"shineeye sync --db {run.data}/shineeye_hits.db --screenshots {run.data}/screenshots")
+    assert calls[0].startswith("shineeye-hunter --db")
+    assert "test-key" not in result.stdout + result.stderr  # the key is never echoed
+    time.sleep(1.5)
+    assert len(Path(run.data.parent / "calls.log").read_text().splitlines()) == len(calls)  # loop stopped
+
+
+def test_hunter_exit_code_is_passed_on(run):
+    result, _ = run("hunter", HUNTER_EXIT="3")
+    assert result.returncode == 3
+
+
+def test_sync_role_and_passthrough(run):
+    _, calls = run("sync", "--dry-run")
+    assert calls == [f"shineeye sync --db {run.data}/shineeye_hits.db --screenshots {run.data}/screenshots --dry-run"
+                     f" | cwd={run.data} | embedder="]
+    _, calls = run("shineeye", "takedown", "list")
+    assert calls[-1].startswith("shineeye takedown list | cwd=")
+
+
+def test_image_without_clip_scans_with_thumbnails(run):
+    _, calls = run("bot", SHINEEYE_HAS_CLIP="false")
+    assert calls[0].endswith("embedder=thumbnail")
+    _, calls = run("bot", SHINEEYE_HAS_CLIP="false", SHINEEYE_BOT_EMBEDDER="clip")
+    assert calls[-1].endswith("embedder=clip")
+
+
+def test_references_dir_from_environment(tmp_path):
+    code = "from shineeye_hunter.clone import DEFAULT_REFERENCES; print(DEFAULT_REFERENCES)"
+    pytest.importorskip("numpy")
+    pytest.importorskip("PIL")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, "SHINEEYE_REFERENCES": str(tmp_path)})
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == str(tmp_path)
+
+
+# --- Dockerfile ---------------------------------------------------------------------
+
+def test_dockerfile_has_browser_ffmpeg_and_runs_as_non_root():
+    assert "playwright install --with-deps chromium" in DOCKERFILE
+    assert re.search(r"apt-get install[^\n]*\bffmpeg\b", DOCKERFILE)
+    # Playwright's bundled Node.js won't start on slim Debian without libatomic1 (first CI build failed on it).
+    assert re.search(r"apt-get install[^\n]*\blibatomic1\b", DOCKERFILE)
+    assert "USER shineeye" in DOCKERFILE and "--uid 10001" in DOCKERFILE
+    assert 'ENTRYPOINT ["tini", "--", "shineeye-entrypoint"]' in DOCKERFILE
+
+
+def test_dockerfile_keeps_speech_models_optional():
+    assert "ARG INSTALL_VOICE=false" in DOCKERFILE
+    assert re.search(r'if \[ "\$INSTALL_VOICE" = "true" \]; then pip install transformers', DOCKERFILE)
+    assert "from_pretrained" not in DOCKERFILE and "huggingface-cli download" not in DOCKERFILE  # nothing baked in
+    assert "HF_HOME=/data/" in DOCKERFILE
+    # CPU-only torch: torchvision comes from the same index, so PyPI's CUDA build is never pulled in.
+    assert 'pip install --extra-index-url "$TORCH_INDEX" torch torchvision' in DOCKERFILE
+
+
+def test_dockerfile_and_dockerignore_keep_secrets_and_data_out():
+    for line in DOCKERFILE.splitlines():
+        if line.strip().startswith(("ENV", "ARG")) or "=" in line:
+            assert not re.search(r"(TOKEN|SECRET|PASSWORD|SERVICE_ROLE_KEY|SALT)\w*=", line), line
+    for pattern in (".env", "*.db", "packs", "screenshots", ".git"):
+        assert pattern in DOCKERIGNORE
+
+
+def test_dockerfile_copies_runtime_data():
+    for path in ("references", "voices", "shineeye_hunter"):
+        assert f"COPY {path} ./{path}" in DOCKERFILE
+    assert "SHINEEYE_REFERENCES=/app/references" in DOCKERFILE
+    assert "SHINEEYE_VOICES_DIR=/app/voices" in DOCKERFILE
+
+
+# --- Bicep --------------------------------------------------------------------------
+
+def _resource_blocks():
+    """(symbol, type, body) for each top-level resource."""
+    blocks = re.split(r"\n(?=(?:resource|var|output|param) )", BICEP)
+    out = []
+    for block in blocks:
+        m = re.match(r"resource (\w+) '([^']+)'", block)
+        if m:
+            out.append((m.group(1), m.group(2), block))
+    return out
+
+
+def test_every_name_and_region_is_a_parameter():
+    assert "param location string = resourceGroup().location" in BICEP
+    for symbol, rtype, body in _resource_blocks():
+        name = re.search(r"\n  name: (.+)", body).group(1).strip()
+        if rtype.count("/") > 1 and name == "'default'":
+            continue  # fixed child names Azure requires (fileServices/default, blobServices/default)
+        assert not name.startswith("'"), f"{symbol} has a hard-coded name {name}"
+        if "location:" in body.split("properties:")[0]:
+            assert re.search(r"\n  location: location\b", body), f"{symbol} ignores the location parameter"
+
+
+def test_no_secrets_in_infra():
+    text = BICEP + BICEPPARAM
+    for pattern in (r"sb_secret_", r"\bEAA[A-Za-z0-9]{20,}", r"AccountKey=", r"eyJhbGci", r"password\s*[:=]\s*'"):
+        assert not re.search(pattern, text, re.I), pattern
+    # Parameters carry names and settings only; nothing that looks like a credential.
+    assert not re.search(r"param \w*(token|secret|password|key)\w* string = '[^']+'", text, re.I)
+    assert "@secure()" not in BICEP  # no secret is passed in at all
+
+
+def test_secrets_come_from_key_vault_with_a_managed_identity():
+    assert "enableRbacAuthorization: true" in BICEP
+    assert BICEP.count("keyVaultUrl: '${vault.properties.vaultUri}secrets/${name}'") == 2
+    for name in ("whatsapp-access-token", "whatsapp-app-secret", "whatsapp-verify-token", "shineeye-hash-salt",
+                 "supabase-service-role-key"):
+        assert f"'{name}'" in BICEP
+    assert "adminUserEnabled: false" in BICEP  # images are pulled with the identity, not a password
+    assert "value: '" not in re.sub(r"value: '(8000|ws://localhost:8080/domains-only)'", "", BICEP)
+
+
+def test_storage_is_private():
+    assert "allowBlobPublicAccess: false" in BICEP
+    assert "publicAccess: 'None'" in BICEP
+    assert "minimumTlsVersion: 'TLS1_2'" in BICEP
+    assert "supportsHttpsTrafficOnly: true" in BICEP
+
+
+def test_apps_are_single_replica_and_always_on():
+    for app in ("bot", "hunter"):
+        body = next(b for s, _, b in _resource_blocks() if s == app)
+        assert "minReplicas: 1" in body and "maxReplicas: 1" in body
+        assert "if (deployApps)" in body
+    hunter = next(b for s, _, b in _resource_blocks() if s == "hunter")
+    assert "ingress" not in hunter  # nothing reaches the hunter from outside
+    assert "ws://localhost:8080/domains-only" in hunter and "certstreamImage" in hunter
+    bot = next(b for s, _, b in _resource_blocks() if s == "bot")
+    assert "allowInsecure: false" in bot and "path: '/health'" in bot
+    assert "value: botReplyMode" in bot
+    assert re.search(r"param botReplyMode string = 'voice\+text'", BICEP)
+
+
+def test_logs_are_kept_briefly():
+    assert re.search(r"param logRetentionDays int = 30\b", BICEP)
+    assert "retentionInDays: logRetentionDays" in BICEP
