@@ -98,7 +98,10 @@ Prince (designer).
   `--clips-check` lists recorded, missing, too long or too quiet clips. A reply whose clips
   (`Translations.speech_clips`: verdict, up to 2 reasons, tip, footer) are all recorded is
   stitched with ffmpeg (trim, loudnorm, 0.3 s gaps) without loading any model; otherwise MMS
-  speaks it, then text. No clips are recorded yet. Only add clips from speakers who agreed in
+  speaks it, then text. Recorded so far (2026-12-10): English 25/25 and Hausa 25/25 (all their
+  replies play as recorded voice notes); Efik/Ibibio 9/25 (verdicts SAFE/SUSPICIOUS/DANGEROUS, five
+  reasons, rate_limited), but no tips or footer yet, so every Efik reply is still text only.
+  Pidgin, Yoruba and Igbo have no clips (MMS voice). Only add clips from speakers who agreed in
   writing.
 - Azure readiness (not deployed; waiting for credits): one `Dockerfile` (Python 3.12, Chromium,
   ffmpeg, CPU CLIP; MMS packages only with `--build-arg INSTALL_VOICE=true`, no weights baked in)
@@ -125,6 +128,10 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
 ## Open issues
+
+- Voices: Efik/Ibibio needs tips_SAFE/SUSPICIOUS/DANGEROUS/NO_SIGNS, messages_footer and
+  verdict_NO_SIGNS recorded before any Efik reply can be a voice note (plus lookalike_domain,
+  unofficial_link and fake_portal for common link replies). Pidgin, Yoruba and Igbo need speakers.
 
 - `references/` now has inec_home, cvr_portal and irev, so the visual check runs. The CLIP
   thresholds in `clone/embedding.py` (0.78 unrelated, 0.95 same page) are still untested

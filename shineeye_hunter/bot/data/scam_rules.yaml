@@ -75,7 +75,7 @@ rules:
            form fee, printing fee, account number, account no, pay now, make payment, make a payment,
            recharge card, airtime pin]
       pcm: [pay money, send money, drop money, pay small money, pay small]
-      ha: [biya kudi, a biya, ka biya, kudin rajista, kudin fom]
+      ha: [biya kudi, a biya, ka biya, ku biya, kudin rajista, kudin fom]
       yo: [sanwo, san owo, owo iforukosile]
       ig: [kwuo ugwo, kwuo ego, ziga ego, ego ndebanye aha]
     patterns:
@@ -90,7 +90,7 @@ rules:
     phrases:
       en: [your bvn, your otp, your atm pin, your card pin, your card details, your card number, your password]
     patterns:
-      - '\b(send|enter|provide|submit|drop|reply|share|give|input|type|fill|confirm|update|aiko|turo|ranse|ziga|zitere|nye)\b.{0,40}?\b(bvn|nin|otp|cvv|pin|password|card (number|details)|account details)\b'
+      - '\b(send|enter|provide|submit|drop|reply|share|give|input|type|fill|confirm|update|aiko|turo|tura|ranse|ziga|zitere|nye)\b.{0,40}?\b(bvn|nin|otp|cvv|pin|password|card (number|details)|account details)\b'
 
   cash_reward:
     points: 25
