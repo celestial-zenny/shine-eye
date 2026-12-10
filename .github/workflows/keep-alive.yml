@@ -1,0 +1,41 @@
+name: keep-alive
+
+# Free Supabase projects pause after about a week without database activity, which would
+# break the public dashboard. One small read a day keeps the project awake.
+# Needs two repository secrets: SUPABASE_URL and SUPABASE_ANON_KEY (the publishable,
+# read-only key the dashboard uses; never the service key).
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # daily, 06:17 in Lagos
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the dashboard counts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets"
+            exit 1
+          fi
+          # sb_publishable_ keys go in the apikey header only; legacy JWT keys also as a bearer token.
+          if [[ "$SUPABASE_ANON_KEY" == sb_* ]]; then auth=(); else auth=(-H "Authorization: Bearer $SUPABASE_ANON_KEY"); fi
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS --max-time 30 "$SUPABASE_URL/rest/v1/dashboard_counts?select=synced_at" \
+                 -H "apikey: $SUPABASE_ANON_KEY" "${auth[@]}"; then
+              echo; echo "Supabase is awake"
+              exit 0
+            fi
+            echo "attempt $attempt failed; a paused project can take a few minutes to start"
+            sleep 60
+          done
+          echo "::error::Supabase did not answer; check whether the project is paused"
+          exit 1
