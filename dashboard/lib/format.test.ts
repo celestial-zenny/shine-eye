@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fillDays, formatDate, formatDateTime, hostAndPath, plural, storageUrl, whatsappLink } from "./format.ts";
+import { compareToOfficial, fillDays, formatDate, formatDateTime, hostAndPath, plural, storageUrl, whatsappLink } from "./format.ts";
 
 test("whatsappLink accepts international numbers only", () => {
   assert.equal(whatsappLink("+234 801 234 5678"), "https://wa.me/2348012345678");
@@ -43,4 +43,44 @@ test("storageUrl encodes the object path", () => {
 test("plural", () => {
   assert.equal(plural(1, "site"), "1 site");
   assert.equal(plural(1200, "site"), "1,200 sites");
+});
+
+const OFFICIAL = ["inecnigeria.org", "cvr.inecnigeria.org", "inecelectionresults.ng", "inec.gov.ng"];
+
+test("compareToOfficial marks a swapped letter", () => {
+  const c = compareToOfficial("1necnigeria.org", OFFICIAL);
+  assert.equal(c.kind, "lookalike");
+  if (c.kind !== "lookalike") return;
+  assert.equal(c.genuine, "inecnigeria.org");
+  assert.deepEqual(c.segments, [{ text: "1", mark: "changed" }, { text: "necnigeria.org", mark: "same" }]);
+  assert.deepEqual(c.swaps, [{ fake: "1", real: "i" }]);
+});
+
+test("compareToOfficial marks added and missing letters", () => {
+  const added = compareToOfficial("inecnigeriaa.org", OFFICIAL);
+  assert.equal(added.kind, "lookalike");
+  if (added.kind === "lookalike") assert.deepEqual(added.swaps, [{ fake: "a", real: "" }]);
+  const missing = compareToOfficial("inecngeria.org", OFFICIAL);
+  assert.equal(missing.kind, "lookalike");
+  if (missing.kind === "lookalike") {
+    assert.deepEqual(missing.swaps, [{ fake: "", real: "i" }]);
+    assert.equal(missing.segments.map((s) => s.text).join(""), "inecngeria.org");
+  }
+});
+
+test("compareToOfficial finds a borrowed INEC name", () => {
+  const c = compareToOfficial("cvr-inecnigeria.online", OFFICIAL);
+  assert.equal(c.kind, "borrowed");
+  if (c.kind !== "borrowed") return;
+  assert.equal(c.name, "inecnigeria");
+  assert.equal(c.genuine, "inecnigeria.org");
+  assert.deepEqual(c.segments.map((s) => s.mark), ["same", "borrowed", "same"]);
+  const plain = compareToOfficial("inec-pvc-portal.xyz", OFFICIAL);
+  assert.equal(plain.kind === "borrowed" && plain.name, "inec");
+});
+
+test("compareToOfficial leaves unrelated and genuine domains unmarked", () => {
+  assert.equal(compareToOfficial("gvly.xyz", OFFICIAL).kind, "none");
+  assert.equal(compareToOfficial("example.com", []).kind, "none");
+  assert.equal(compareToOfficial("inecnigeria.org", OFFICIAL).kind, "borrowed"); // never shown: official domains score 0
 });

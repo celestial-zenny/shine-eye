@@ -134,6 +134,10 @@ How to work in this repo from a cloud session (learned the hard way):
   (`SHINEEYE_WHATSAPP_NUMBER`), no web form. Server-rendered with 60 s ISR, anon key server-side
   only, suspect domains defanged and never linked, self-hosted Noto Sans, no analytics, strict CSP,
   plain `globals.css` with tokens for the designer. Never show anything about bot users.
+  Design (2026-12-10 redesign, see `dashboard/README.md` Design): the overview centrepiece is a
+  "specimen" of the newest flagged address with forged characters marked against the real INEC address
+  (`compareToOfficial` in `lib/format.ts`); Noto Sans condensed headings, Atkinson Hyperlegible Mono for
+  domains; violet (`--examiner`) only for examiner findings; guilloche strip under the header.
 - Voice notes are a core feature, not optional: every WhatsApp bot reply goes out as a voice
   note, then the same text. `SHINEEYE_BOT_REPLY` must keep defaulting to `voice+text` (`voice`
   and `text` exist only as operator overrides; text is still the fallback if speech fails).

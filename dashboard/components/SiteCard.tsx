@@ -1,18 +1,18 @@
 import { fileUrl, type Site } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { Domain, SuspectUrl } from "./Domain";
-import { Score, StatusBadge } from "./StatusBadge";
+import { ScoreMeter, StatusBadge } from "./StatusBadge";
 
 /** One scanned suspect site: screenshot, verdict and the kit fingerprint behind its campaign grouping. */
 export function SiteCard({ site, headingLevel = 3 }: { site: Site; headingLevel?: 2 | 3 }) {
   const Heading = `h${headingLevel}` as const;
   return (
-    <article className="card site">
+    <article className="site-card">
       <Heading className="card-title">
         <Domain host={site.host} />
       </Heading>
-      <p className="meta">
-        <StatusBadge status={site.status} /> <Score label="Risk" value={site.risk_score} />
+      <p className="site-meta">
+        <StatusBadge status={site.status} /> <ScoreMeter label="Page risk" value={site.risk_score} />
       </p>
       {site.thumbnail_path ? (
         <img
@@ -25,7 +25,7 @@ export function SiteCard({ site, headingLevel = 3 }: { site: Site; headingLevel?
           alt={`Screenshot of the top of ${site.host}, taken by ShineEye's scanner`}
         />
       ) : (
-        <p className="shot-missing">No screenshot synced for this site.</p>
+        <p className="shot-missing">No screenshot has been synced for this site yet.</p>
       )}
       <dl className="facts">
         <dt>Address</dt>
