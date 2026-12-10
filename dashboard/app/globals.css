@@ -1,49 +1,67 @@
-/* ShineEye brand (see brand/README.md). Every colour and size lives in these tokens, so the
-   designer can restyle the whole dashboard here. Verdict colours match the WhatsApp bot:
-   red = dangerous/confirmed fake, amber = suspicious/flagged, blue = reported, green = safe/taken down. */
+/* ShineEye dashboard (see brand/README.md). Every colour and size lives in these tokens, so the
+   designer can restyle the whole dashboard here.
+
+   The idea: an examiner's bench for forged web addresses. Suspect addresses are set in a typeface built
+   so that l/I/1 and 0/O never look alike, and what the examiner found (a changed letter, a borrowed INEC
+   name, the kit linking sites) is marked in indelible-ink violet, the ink on a voter's finger. Violet is
+   used for nothing else.
+
+   Verdict colours match the WhatsApp bot: red = dangerous/confirmed fake, amber = suspicious/flagged,
+   blue = reported, green = safe/taken down. Every pair below passes WCAG AA in light and dark mode. */
 
 :root {
-  --font: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font: "Noto Sans Variable", "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --condensed: 75%;          /* heading width (Noto Sans goes down to 62.5%) */
+
   --bg: #ffffff;
+  --tint: #eaf2ec;           /* the overview's top band */
   --surface: #f2f6f3;
-  --surface-strong: #e3ece6;
-  --ink: #14201a;
+  --surface-strong: #dbe6de;
+  --ink: #13231b;
   --ink-muted: #4a5a51;
-  --line: #cdd8d1;
-  --brand: #0b6e4f;         /* shield green */
-  --brand-deep: #06402d;
+  --line: #cbd7cf;
+  --brand: #0b6e4f;          /* shield green */
+  --brand-deep: #06402d;     /* header band */
   --brand-ink: #ffffff;
-  --spark: #f2b705;         /* the "shine" in the logo */
-  --accent: #0b6e4f;        /* links, chart bars */
-  --cta-bg: #25d366;        /* WhatsApp button: WhatsApp's own green, so people recognise it */
+  --header-muted: #b9d8c9;
+  --spark: #f2b705;          /* the "shine": active tab only */
+  --accent: #0b6e4f;         /* links, chart bars */
+  --genuine: #0b6e4f;        /* a real INEC address */
+  --examiner: #5b2c83;       /* what the examiner found */
+  --examiner-bg: #efe4f8;
+  --cta-bg: #25d366;         /* WhatsApp's own green, so people recognise it */
   --cta-ink: #062a14;
   --focus: #1a4fd6;
-  --flagged-bg: #fff2cc; --flagged-ink: #6b4a00; --flagged-edge: #d99a00;
+  --flagged-bg: #fff2cc; --flagged-ink: #6b4a00; --flagged-edge: #b07f00;
   --confirmed-bg: #fde4e2; --confirmed-ink: #8f1d14; --confirmed-edge: #c8322a;
   --reported-bg: #e5ecff; --reported-ink: #1f3a8a; --reported-edge: #3d63d6;
   --down-bg: #dcf2e5; --down-ink: #0f5132; --down-edge: #1e9e6a;
-  --radius: 10px;
-  --radius-sm: 6px;
+
+  --radius: 6px;             /* frames: specimen, screenshots */
   --space: 1rem;
-  --max: 68rem;
+  --gutter: 1rem;            /* page side margin; 1.5rem from 48rem wide */
+  --max: 70rem;
+  --measure: 40rem;          /* longest line of prose */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e1411;
+    --tint: #14211a;
     --surface: #17201b;
-    --surface-strong: #1f2b24;
+    --surface-strong: #26352c;
     --ink: #e8efea;
     --ink-muted: #a7b6ad;
     --line: #2f3d35;
     --brand: #0f7a58;
     --brand-deep: #08251a;
-    --brand-ink: #ffffff;
+    --header-muted: #a9c9ba;
     --spark: #f6c94a;
     --accent: #5fd09a;
-    --cta-bg: #25d366;
-    --cta-ink: #062a14;
+    --genuine: #5fd09a;
+    --examiner: #d3b2f5;
+    --examiner-bg: #3a2352;
     --focus: #8fb3ff;
     --flagged-bg: #3a2d08; --flagged-ink: #ffe08a; --flagged-edge: #e0a91c;
     --confirmed-bg: #451613; --confirmed-ink: #ffb8b0; --confirmed-edge: #ef5b4f;
@@ -53,6 +71,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+@media (min-width: 48rem) { :root { --gutter: 1.5rem; } }
 
 html { -webkit-text-size-adjust: 100%; }
 
@@ -62,115 +81,277 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.55;
   overflow-wrap: anywhere;
+  overflow-x: clip;
 }
 
-.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--space); }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
 
-a { color: var(--accent); text-underline-offset: 0.15em; }
+a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
 a:focus-visible, summary:focus-visible, main:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+  border-radius: 2px;
 }
 main:focus { outline: none; }
+main > h1:first-child, main > .back:first-child { margin-top: 2.5rem; }
 
-h1 { font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.015em; margin: 1.75rem 0 0.5rem; text-wrap: balance; }
-h2 { font-size: 1.3rem; line-height: 1.3; margin: 2.25rem 0 0.5rem; text-wrap: balance; }
-h3 { font-size: 1.05rem; margin: 0; }
+/* Type: condensed, heavy headings (poster lettering), plain body. */
+h1, h2 {
+  font-stretch: var(--condensed);
+  font-weight: 800;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); line-height: 1; letter-spacing: -0.012em; margin: 0 0 1rem; }
+h2 { font-size: clamp(1.55rem, 1.35rem + 0.8vw, 1.9rem); line-height: 1.1; margin: 3rem 0 0.6rem; }
+h3 { font-size: 1.05rem; line-height: 1.35; margin: 0; }
 p { margin: 0.5rem 0; }
 code, .hash { font-family: var(--mono); font-size: 0.875em; }
 .hash { color: var(--ink-muted); }
+.explain, .lede { max-width: var(--measure); }
+.explain { color: var(--ink-muted); }
+.lede { font-size: 1.1rem; }
+.updated { color: var(--ink-muted); font-size: 0.9rem; }
 
-.skip-link { position: absolute; left: -999px; top: 0; padding: 0.5rem 1rem; background: var(--bg); }
+.skip-link { position: absolute; left: -999px; top: 0; padding: 0.5rem 1rem; background: var(--bg); color: var(--ink); }
 .skip-link:focus { left: 0.5rem; z-index: 10; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
-/* Header and navigation: a green band with the shield logo */
-.site-header { background: var(--brand-deep); color: var(--brand-ink); padding: 0.9rem 0 0; }
-.brand { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
-.brand a { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 1.45rem;
-  letter-spacing: -0.01em; color: var(--brand-ink); text-decoration: none; }
-.brand-mark { width: 2.25rem; height: 2.25rem; flex: none; }
+/* Header: the deep green band, closed off by a strip of guilloche, the anti-forgery print on PVCs. */
+.site-header { background: var(--brand-deep); color: var(--brand-ink); }
+.site-header::after { content: ""; display: block; height: 14px; background: url("/guilloche.svg") repeat-x left center; }
+.header-inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-areas: "brand" "cta" "nav";
+  column-gap: 2rem;
+  padding-top: 0.9rem;
+  padding-bottom: 0.25rem;
+}
+@media (min-width: 52rem) {
+  .header-inner { grid-template-columns: 1fr auto; grid-template-areas: "brand cta" "nav cta"; align-items: start; }
+}
+.brand { grid-area: brand; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.9rem; }
+.brand a { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--brand-ink); text-decoration: none; }
+.brand-name { font-weight: 800; font-stretch: var(--condensed); font-size: 1.7rem; letter-spacing: -0.005em; line-height: 1; }
+.brand-mark { width: 2.4rem; height: 2.4rem; flex: none; }
 .brand-eye { color: #8ee0b8; }
-.tagline { color: #b9d8c9; font-size: 0.95rem; }
-.site-header .cta-note { color: #b9d8c9; }
-.nav-list { list-style: none; margin: 0.25rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.nav-list a { display: inline-block; padding: 0.65rem 0; min-height: 44px; color: #d9ebe2; text-decoration: none; }
-.nav-list a:hover { color: #ffffff; }
-.nav-list a[aria-current="page"] { color: #ffffff; font-weight: 700; box-shadow: inset 0 -3px 0 var(--spark); }
+.tagline { color: var(--header-muted); font-size: 0.95rem; }
+.site-nav { grid-area: nav; }
+.nav-list { list-style: none; margin: 0.35rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
+.nav-list a {
+  display: inline-block; padding: 0.7rem 0 0.6rem; min-height: 44px;
+  color: #d9ebe2; text-decoration: none; border-bottom: 3px solid transparent;
+}
+.nav-list a:hover { color: #ffffff; border-bottom-color: #5f8f79; }
+.nav-list a[aria-current="page"] { color: #ffffff; font-weight: 700; border-bottom-color: var(--spark); }
 .site-header a:focus-visible { outline-color: var(--spark); }
 
-/* WhatsApp call to action */
-.cta { margin: 0.75rem 0; }
+/* WhatsApp call to action, in the header on every page */
+.cta { grid-area: cta; margin: 0.9rem 0 0.25rem; max-width: 22rem; }
 .cta-button {
   display: inline-block;
-  padding: 0.8rem 1.25rem;
+  padding: 0.7rem 1.15rem;
   min-height: 48px;
   border-radius: var(--radius);
   background: var(--cta-bg);
   color: var(--cta-ink);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   text-decoration: none;
 }
 .cta-button:hover { text-decoration: underline; }
-.cta-note { color: var(--ink-muted); font-size: 0.9rem; max-width: 40rem; }
+.cta-note { display: block; margin-top: 0.4rem; color: var(--header-muted); font-size: 0.85rem; line-height: 1.4; }
 
-/* Overview numbers: each tile carries the colour of the status it counts */
-.stats { list-style: none; padding: 0; margin: 1.25rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
-@media (min-width: 40rem) { .stats { grid-template-columns: repeat(4, 1fr); } }
-.stat { background: var(--surface); border-radius: var(--radius); padding: 0.9rem 1rem; border-top: 4px solid var(--line); }
-.stat:nth-child(1) { border-top-color: var(--flagged-edge); }
-.stat:nth-child(2) { border-top-color: var(--confirmed-edge); }
-.stat:nth-child(3) { border-top-color: var(--reported-edge); }
-.stat:nth-child(4) { border-top-color: var(--down-edge); }
-.stat-value { display: block; font-size: 2.4rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.stat-label { color: var(--ink-muted); font-size: 0.9rem; }
+/* Overview top band: intro on the left, the specimen on the right. */
+.hero {
+  margin-inline: calc(50% - 50vw);
+  padding: 2.25rem calc(50vw - 50%) 2.5rem; /* lines up with .wrap */
+  background: var(--tint);
+  display: grid;
+  gap: 1.75rem;
+}
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; align-items: start; padding-top: 3rem; padding-bottom: 3rem; }
+}
+.hero-empty { color: var(--ink-muted); align-self: center; }
 
-/* Lists of cards */
-.cards { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.75rem; }
-@media (min-width: 48rem) { .cards.grid-2 { grid-template-columns: repeat(2, 1fr); } }
-.card { border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: var(--radius); padding: 0.85rem 1rem; background: var(--bg); }
-.card:has(.badge-flagged) { border-left-color: var(--flagged-edge); }
-.card:has(.badge-confirmed) { border-left-color: var(--confirmed-edge); }
-.card:has(.badge-reported) { border-left-color: var(--reported-edge); }
-.card:has(.badge-down) { border-left-color: var(--down-edge); }
-.card-title { font-size: 1.05rem; margin: 0 0 0.25rem; }
-.meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; color: var(--ink-muted); font-size: 0.9rem; margin: 0.25rem 0; }
-.reasons { margin: 0.25rem 0 0; padding-left: 1.25rem; color: var(--ink-muted); font-size: 0.9rem; }
+/* The specimen: one suspect address under examination. */
+.specimen {
+  margin: 0;
+  container-type: inline-size;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.25rem 1.1rem;
+}
+@media (min-width: 40rem) { .specimen { padding: 1.6rem 1.75rem 1.4rem; } }
+.specimen-when { margin: 0 0 0.75rem; color: var(--ink-muted); font-size: 0.9rem; }
+.specimen-fake, .specimen-real-domain {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 700;
+  /* Sized so the whole address fits one line where it can (Atkinson Mono: 0.632em per character
+     plus letter-spacing); long ones wrap. */
+  font-size: clamp(1.05rem, calc(100cqi / (var(--chars, 18) * 0.66)), 3.4rem);
+  line-height: 1.15;
+  overflow-wrap: break-word; /* break inside an address only if it can't fit at all */
+  letter-spacing: 0.01em;
+}
+.defang { color: var(--ink-muted); font-weight: 400; }
+.specimen-real { margin: 0.35rem 0 0; }
+.specimen-real-domain { display: block; font-weight: 400; color: var(--genuine); }
+.specimen-real-label { display: block; margin-top: 0.15rem; color: var(--ink-muted); font-size: 0.85rem; }
+.specimen-caption { margin: 1rem 0 0; font-size: 1rem; max-width: var(--measure); }
+.specimen-reasons { margin: 0.5rem 0 0; padding-left: 1.2rem; color: var(--ink-muted); font-size: 0.9rem; }
+.specimen-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 1.1rem; }
 
-.badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+/* What the examiner found: marked in violet, never by colour alone (a solid underline, plus the caption). */
+mark.examined { color: var(--examiner); background: transparent; text-decoration: underline 0.12em; text-underline-offset: 0.16em; }
+mark.examined-changed, mark.examined-added { background: var(--examiner-bg); border-radius: 0.12em; box-shadow: 0 0 0 0.06em var(--examiner-bg); }
+mark.examined .defang { color: inherit; }
+
+/* Status badges */
+.badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 3px; font-size: 0.85rem; font-weight: 700; line-height: 1.4; }
 .badge-flagged { background: var(--flagged-bg); color: var(--flagged-ink); }
 .badge-confirmed { background: var(--confirmed-bg); color: var(--confirmed-ink); }
 .badge-reported { background: var(--reported-bg); color: var(--reported-ink); }
 .badge-down { background: var(--down-bg); color: var(--down-ink); }
-.score strong { color: var(--ink); }
 
-.domain { font-weight: 700; }
-.suspect-url { font-family: var(--mono); font-size: 0.9em; }
+/* Score out of 100: text first, a bar with a tick at 40 underneath. */
+.score { display: inline-flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; color: var(--ink-muted); }
+.score strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.score-bar { position: relative; display: block; width: 9rem; height: 6px; background: var(--surface-strong); border-radius: 3px; }
+.score-fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 3px; }
+.score-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink-muted); }
+
+/* Funnel: flagged → confirmed → taken down */
+.funnel-stages { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.funnel-stage {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-areas: "value label" "value bar";
+  column-gap: 1rem; row-gap: 0.35rem; align-items: center;
+}
+@media (min-width: 48rem) {
+  .funnel-stage { grid-template-columns: 3.5rem 19rem minmax(0, 1fr); grid-template-areas: "value label bar"; }
+}
+.funnel-value {
+  grid-area: value; font-size: 2.6rem; font-weight: 800; font-stretch: var(--condensed);
+  line-height: 1; font-variant-numeric: tabular-nums; text-align: right;
+}
+.funnel-label { grid-area: label; font-weight: 700; }
+.funnel-note { font-weight: 400; color: var(--ink-muted); }
+.funnel-bar { grid-area: bar; display: block; height: 1.1rem; background: var(--surface); border-radius: 3px; overflow: hidden; }
+.funnel-bar > span { display: block; height: 100%; min-width: 3px; }
+.funnel-flagged .funnel-bar > span { background: var(--flagged-edge); }
+.funnel-confirmed .funnel-bar > span { background: var(--confirmed-edge); }
+.funnel-down .funnel-bar > span { background: var(--down-edge); }
+.funnel-campaigns { margin-top: 1rem; color: var(--ink-muted); }
+
+/* Register: ruled rows for lists of suspect addresses */
+.register { list-style: none; padding: 0; margin: 1.25rem 0; border-bottom: 1px solid var(--line); }
+.register-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--line);
+}
+.register-row > p, .register-row > ul { margin: 0; }
+@media (min-width: 52rem) {
+  .register-row {
+    grid-template-columns: minmax(0, 1fr) auto 20rem;
+    grid-template-areas: "domain status scores" "reasons reasons scores" "when when scores";
+    column-gap: 1.5rem;
+  }
+  .register-domain { grid-area: domain; }
+  .register-status { grid-area: status; }
+  .register-scores { grid-area: scores; }
+  .register-reasons { grid-area: reasons; }
+  .register-when { grid-area: when; }
+}
+.register-domain { font-size: 1.2rem; }
+@media (min-width: 52rem) {
+  .register-row.takedown-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-areas: none; }
+  .takedown-row > * { grid-area: auto; }
+  .takedown-row .facts { margin: 0; }
+}
+.register-scores { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
+.register-when { color: var(--ink-muted); font-size: 0.9rem; }
+.register-reasons { padding-left: 1.2rem; color: var(--ink-muted); font-size: 0.92rem; }
+
+.domain { font-family: var(--mono); font-weight: 700; }
+.suspect-url { font-family: var(--mono); font-size: 0.95em; }
 .suspect-url .domain { font-weight: 400; }
 
-.facts { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: 0.25rem 0.75rem; margin: 0.5rem 0; font-size: 0.9rem; }
+.facts { display: grid; grid-template-columns: minmax(7.5rem, auto) 1fr; gap: 0.3rem 1rem; margin: 0.75rem 0 0; font-size: 0.92rem; }
 .facts dt { color: var(--ink-muted); }
 .facts dd { margin: 0; min-width: 0; }
 .hashes { list-style: none; margin: 0; padding: 0; }
 
-.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); margin: 0.5rem 0; background: var(--surface); }
-.shot-missing { color: var(--ink-muted); font-size: 0.9rem; }
+/* Campaigns: sites joined by a violet bracket, because one kit links them. */
+.campaigns { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 2.25rem 3rem; }
+@media (min-width: 52rem) { .campaigns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.campaign { border-top: 3px solid var(--ink); padding-top: 0.9rem; }
+.campaign-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1rem; }
+.campaign-head h2, .campaign-head h1 { margin: 0; }
+.campaign-span { color: var(--ink-muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
+.kit {
+  list-style: none; margin: 1rem 0; padding: 0.15rem 0 0.15rem 1rem;
+  border-left: 3px solid var(--examiner);
+  display: grid; gap: 0.35rem;
+}
+.kit .domain { font-size: 1.1rem; }
+.kit-more { color: var(--ink-muted); }
+.signals-title { font-size: 0.95rem; font-weight: 700; margin: 1rem 0 0.25rem; }
+.signals { margin: 0; padding-left: 1.2rem; font-size: 0.92rem; }
+.signals li::marker { color: var(--examiner); }
 
-details > summary { cursor: pointer; padding: 0.4rem 0; min-height: 44px; display: list-item; }
+/* Site cards (campaign detail): the one place with frames, around the screenshots. */
+.sites { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 1.5rem; }
+@media (min-width: 52rem) { .sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.site-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem 0.75rem; height: 100%; }
+.site-card .card-title { font-size: 1.15rem; margin-bottom: 0.4rem; }
+.site-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin: 0 0 0.6rem; }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 3px; margin: 0.5rem 0; background: var(--surface); }
+.shot-missing {
+  display: grid; place-items: center; aspect-ratio: 16 / 10; margin: 0.5rem 0;
+  background: var(--surface); border-radius: 3px; color: var(--ink-muted); font-size: 0.9rem; text-align: center; padding: 1rem;
+}
 
-.notice { background: var(--flagged-bg); color: var(--flagged-ink); padding: 0.75rem; border-radius: var(--radius); }
-.explain { color: var(--ink-muted); max-width: 46rem; }
-.updated { color: var(--ink-muted); font-size: 0.9rem; }
+details > summary { cursor: pointer; padding: 0.5rem 0; min-height: 44px; display: list-item; }
+details[open] > summary { margin-bottom: 0.25rem; }
+
+/* Takedowns: grouped in the order a fake moves through */
+.stage-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+.stage-head .count { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-weight: 400; }
+.stage-confirmed { --stage: var(--confirmed-edge); }
+.stage-reported { --stage: var(--reported-edge); }
+.stage-down { --stage: var(--down-edge); }
+.stage h2 { padding-left: 0.75rem; border-left: 6px solid var(--stage, var(--line)); }
+.stage-meaning { color: var(--ink-muted); max-width: var(--measure); }
+.stage-empty { color: var(--ink-muted); }
+
+/* Official registry: the genuine addresses, set the same way as the specimen so they can be compared */
+.registry { list-style: none; padding: 0; margin: 1.25rem 0; border-bottom: 1px solid var(--line); }
+.registry > li { padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.registry-domain { font-family: var(--mono); font-weight: 700; font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem); margin: 0; }
+.registry-domain a { color: var(--genuine); }
+.registry-name { margin: 0.15rem 0 0; font-weight: 700; }
+.unconfirmed { color: var(--flagged-ink); background: var(--flagged-bg); padding: 0.05rem 0.4rem; border-radius: 3px; }
+
+.notice { background: var(--flagged-bg); color: var(--flagged-ink); padding: 0.75rem 1rem; border-radius: var(--radius); max-width: var(--measure); }
+.back { margin: 1.5rem 0 0.75rem; }
 
 /* Chart */
-.chart { margin: 1.5rem 0; }
-.chart figcaption h2 { margin-top: 0; }
-.chart-plot { position: relative; padding-left: 2rem; }
+.chart { margin: 0; }
+.chart figcaption h2 { margin-bottom: 0.4rem; }
+.chart-plot { position: relative; padding-left: 2rem; margin-top: 1rem; }
 .chart-svg { display: block; width: 100%; height: 9rem; }
 .chart-bar { fill: var(--accent); }
 .chart-hit { fill: transparent; }
@@ -182,9 +363,11 @@ details > summary { cursor: pointer; padding: 0.4rem 0; min-height: 44px; displa
 .chart-table table { border-collapse: collapse; font-size: 0.9rem; }
 .chart-table th, .chart-table td { text-align: left; padding: 0.2rem 1rem 0.2rem 0; border-bottom: 1px solid var(--line); }
 
-.site-footer { margin-top: 3rem; padding: 1.25rem 0 2rem; background: var(--surface); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 0.9rem; }
+.site-footer { margin-top: 4rem; padding: 1.5rem 0 2.25rem; background: var(--surface); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 0.9rem; }
+.site-footer p { max-width: 48rem; }
 
 @media (forced-colors: active) {
-  .chart-bar { fill: CanvasText; }
-  .badge { border: 1px solid CanvasText; }
+  .chart-bar, .funnel-bar > span, .score-fill { background: CanvasText; fill: CanvasText; forced-color-adjust: none; }
+  .badge, .specimen { border: 1px solid CanvasText; }
+  mark.examined { color: MarkText; background: Mark; }
 }

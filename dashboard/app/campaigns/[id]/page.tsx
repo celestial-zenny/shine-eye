@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { DataNotice } from "@/components/DataNotice";
 import { SiteCard } from "@/components/SiteCard";
+import { ScoreMeter } from "@/components/StatusBadge";
 import { getCampaign } from "@/lib/data";
 import { formatDate, plural } from "@/lib/format";
 
@@ -28,16 +29,18 @@ export default async function CampaignPage({ params }: Props) {
 
   return (
     <>
-      <p><Link href="/campaigns" prefetch={false}>All campaigns</Link></p>
-      <h1>Campaign {campaign.id}</h1>
-      <p className="meta">
-        <span>{plural(campaign.site_count, "site")}</span>
-        <span>Confidence <strong>{campaign.confidence}</strong>/100</span>
-        <span>First seen {formatDate(campaign.first_seen)}, last seen {formatDate(campaign.last_seen)}</span>
+      <p className="back"><Link href="/campaigns" prefetch={false}>All campaigns</Link></p>
+      <div className="campaign-head">
+        <h1>Campaign {campaign.id}</h1>
+        <ScoreMeter label="Confidence" value={campaign.confidence} />
+      </div>
+      <p className="campaign-span">
+        {plural(campaign.site_count, "site")}, first seen {formatDate(campaign.first_seen)}, last seen{" "}
+        {formatDate(campaign.last_seen)}
       </p>
 
       <h2>Why these sites are grouped</h2>
-      <ul>
+      <ul className="signals">
         {campaign.reasons.map((r) => <li key={r}>{r}</li>)}
       </ul>
 
@@ -45,7 +48,7 @@ export default async function CampaignPage({ params }: Props) {
       {sites.length === 0 ? (
         <p>No sites are linked to this campaign any more.</p>
       ) : (
-        <ul className="cards grid-2">
+        <ul className="sites">
           {sites.map((s) => (
             <li key={s.id}><SiteCard site={s} /></li>
           ))}

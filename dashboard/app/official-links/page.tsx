@@ -22,20 +22,21 @@ export default async function OfficialLinksPage() {
       ) : links.data.length === 0 ? (
         <p>No official links have been published yet.</p>
       ) : (
-        <ul className="cards">
+        <ul className="registry">
           {links.data.map((l) => (
-            <li key={l.domain} className="card">
-              <h2 className="card-title">{l.name}</h2>
+            <li key={l.domain}>
+              <h2 className="registry-domain" translate="no">
+                <a href={l.url} rel="noopener">{l.url.replace(/^https?:\/\//, "")}</a>
+              </h2>
+              <p className="registry-name">{l.name}</p>
               <dl className="facts">
-                <dt>Website</dt>
-                <dd><a href={l.url} rel="noopener">{l.url.replace(/^https?:\/\//, "")}</a></dd>
                 <dt>Covers</dt>
                 <dd>{l.include_subdomains ? `${l.domain} and its subdomains` : `${l.domain} only`}</dd>
                 <dt>Last confirmed</dt>
                 <dd>
                   {l.last_checked
-                    ? `${formatDate(l.last_checked)} on INEC's own website`
-                    : "Not yet confirmed on INEC's own website"}
+                    ? `${formatDate(l.last_checked)}, on INEC's own website`
+                    : <span className="unconfirmed">Not yet confirmed on INEC&apos;s own website</span>}
                 </dd>
               </dl>
             </li>

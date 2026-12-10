@@ -8,14 +8,14 @@ export function WhatsAppButton() {
     return null;
   }
   return (
-    <div className="cta">
-      <a className="cta-button" href={href} rel="noopener">
+    <p className="cta">
+      <a className="cta-button" href={href} rel="noopener" aria-describedby="cta-note">
         Check a link on WhatsApp
       </a>
-      <p className="cta-note">
-        Forward a suspicious link or message to the ShineEye bot. It replies with a voice note and text in English,
-        Pidgin, Hausa, Yoruba or Igbo.
-      </p>
-    </div>
+      <span id="cta-note" className="cta-note">
+        Forward a suspicious link or message. The bot replies with a voice note and text in English, Pidgin, Hausa,
+        Yoruba or Igbo.
+      </span>
+    </p>
   );
 }

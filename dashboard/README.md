@@ -23,7 +23,7 @@ main README). The dashboard only reads.
   phishing page from the dashboard. Screen readers read them as normal domains.
 - The anon key is used on the server only. Row level security lets it SELECT and nothing else.
 - No analytics, session replay, cookies or third-party scripts. Fonts are self-hosted from
-  `@fontsource/noto-sans`, so no font CDN is involved. Production responses send a strict
+  `@fontsource-variable/noto-sans` and `@fontsource/atkinson-hyperlegible-mono`, so no font CDN is involved. Production responses send a strict
   Content-Security-Policy (only our own origin plus the Supabase storage origin for images),
   `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`.
 - The footer says ShineEye is an independent project, not an INEC service, and points to the
@@ -34,8 +34,9 @@ main README). The dashboard only reads.
 - Pages are rendered on the server and cached for 60 seconds (ISR), and they work with JavaScript
   turned off. There is no client-side data fetching, and the chart is plain SVG, so no chart library
   is shipped.
-- A first visit transfers about 170 kB, mostly the cached framework runtime, plus one 13 kB font file
-  per weight. Links don't prefetch other pages. Screenshots are 640×400 WebP thumbnails (a few kB
+- A first visit to the overview transfers about 240 kB (measured on a local production build), mostly
+  the cached framework runtime. Fonts are 81 kB of it: one 60 kB Noto Sans file covers every weight
+  and width, plus two 10 kB Atkinson Hyperlegible Mono files. Links don't prefetch other pages. Screenshots are 640×400 WebP thumbnails (a few kB
   each) that load lazily; the full PNG is one click away.
 - Mobile first: single column at phone width, cards instead of wide tables, tap targets at least
   44 px.
@@ -44,6 +45,30 @@ main README). The dashboard only reads.
   table" view. All colour pairs pass WCAG AA in light and dark mode.
 - Styling is one plain stylesheet, `app/globals.css`. Colours and sizes are CSS variables at the top,
   so the designer can restyle without touching components.
+
+## Design
+
+The dashboard is laid out like an examiner's bench for forged web addresses.
+
+- **The specimen** (overview, top right): the newest flagged address set large, with the characters
+  that differ from the real INEC address marked, and the real address set underneath at the same size
+  so they line up letter by letter. `compareToOfficial` in `lib/format.ts` decides what to mark: a
+  lookalike (at most 3 edits from a genuine domain) gets its changed or added characters marked; an
+  address that contains the name of a genuine site (`cvr-inecnigeria.online`) gets that name
+  underlined; anything else is unmarked. The caption says the same in words. This is an explanation
+  drawn by the dashboard, not part of ShineEye's score.
+- **Type:** Noto Sans for all text (it has ƙ ɗ ẹ ọ ṣ ị ụ), with headings at 75% width and heavy weight.
+  Suspect and genuine domains and hashes use Atkinson Hyperlegible Mono, designed so l/I/1 and 0/O
+  never look alike. It has no Nigerian letters, so it is never used for prose.
+- **Colour:** brand greens and the gold spark as before, status colours matching the bot, and one new
+  colour, indelible-ink violet (`--examiner`), used only for what the examiner found: marked
+  characters, the bracket joining a campaign's sites, and its shared signals.
+- **Guilloche:** the thin strip under the header (`public/guilloche.svg`) is the anti-forgery print
+  used on PVCs and banknotes. It appears nowhere else.
+- **Structure:** the overview's totals are a funnel (flagged, confirmed, taken down) with bars sized
+  against all flagged domains; lists are ruled rows; takedowns are grouped in the order a fake moves
+  through; only screenshots get a frame. Score bars carry a tick at 40, where "flagged" starts, and
+  the score is always written out in text as well.
 
 ## Set up
 
@@ -109,9 +134,11 @@ app/
   takedowns/page.tsx    confirmed fakes and evidence packs
   official-links/       official INEC links registry
   globals.css           all styling (tokens at the top)
-components/             WhatsAppButton, NavLinks, Domain (defanged), StatusBadge, SiteCard, DetectionsChart
+components/             WhatsAppButton, NavLinks, Domain (defanged), StatusBadge + ScoreMeter, SiteCard,
+                        DetectionsChart, Specimen (overview centrepiece), Funnel
+public/guilloche.svg    the header's security-print strip
 lib/data.ts             server-only reads from Supabase's REST API
-lib/format.ts           pure helpers (dates in WAT, wa.me link, day filling) with tests
+lib/format.ts           pure helpers (dates in WAT, wa.me link, day filling, domain comparison) with tests
 supabase/migrations/    database schema
 ```
 

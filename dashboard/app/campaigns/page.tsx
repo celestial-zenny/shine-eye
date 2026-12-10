@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { DataNotice } from "@/components/DataNotice";
 import { Domain } from "@/components/Domain";
+import { ScoreMeter } from "@/components/StatusBadge";
 import { getCampaigns } from "@/lib/data";
 import { formatDate, plural } from "@/lib/format";
 
@@ -23,32 +24,28 @@ export default async function CampaignsPage() {
       {!campaigns.ok ? (
         <DataNotice reason={campaigns.reason} />
       ) : campaigns.data.length === 0 ? (
-        <p>No campaigns yet: no two scanned sites share a kit.</p>
+        <p>No campaigns yet: no two scanned sites share a kit. Campaigns appear here once they do.</p>
       ) : (
-        <ul className="cards grid-2">
+        <ul className="campaigns">
           {campaigns.data.map((c) => {
             const hosts = [...new Set(c.sites.map((s) => s.host))];
             return (
-              <li key={c.id} className="card">
-                <h2 className="card-title">
-                  <Link href={`/campaigns/${c.id}`} prefetch={false}>Campaign {c.id}</Link>
-                </h2>
-                <p className="meta">
-                  <span>{plural(c.site_count, "site")}</span>
-                  <span>Confidence <strong>{c.confidence}</strong>/100</span>
-                  <span>{formatDate(c.first_seen)} to {formatDate(c.last_seen)}</span>
+              <li key={c.id} className="campaign">
+                <div className="campaign-head">
+                  <h2><Link href={`/campaigns/${c.id}`} prefetch={false}>Campaign {c.id}</Link></h2>
+                  <ScoreMeter label="Confidence" value={c.confidence} />
+                </div>
+                <p className="campaign-span">
+                  {plural(c.site_count, "site")}, seen from {formatDate(c.first_seen)} to {formatDate(c.last_seen)}
                 </p>
-                <p className="meta">Shared signals:</p>
-                <ul className="reasons">
+                <ul className="kit" aria-label={`Sites in campaign ${c.id}`}>
+                  {hosts.slice(0, 5).map((h) => <li key={h}><Domain host={h} /></li>)}
+                  {hosts.length > 5 && <li className="kit-more">and {hosts.length - 5} more</li>}
+                </ul>
+                <h3 className="signals-title">What they share</h3>
+                <ul className="signals">
                   {c.reasons.slice(0, 4).map((r) => <li key={r}>{r}</li>)}
                 </ul>
-                <p className="meta">
-                  Sites:{" "}
-                  {hosts.slice(0, 4).map((h, i) => (
-                    <span key={h}>{i > 0 && ", "}<Domain host={h} /></span>
-                  ))}
-                  {hosts.length > 4 && ` and ${hosts.length - 4} more`}
-                </p>
               </li>
             );
           })}

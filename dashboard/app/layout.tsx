@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
-// Self-hosted Noto Sans, served from our own domain (no font CDN). These files declare every
-// subset with a unicode-range, so a browser downloads only the subsets a page uses: plain
-// English text needs the 13 kB latin file per weight, and the latin-ext and vietnamese
-// files carry the letters Hausa, Yoruba and Igbo need (ƙ ɗ ẹ ọ ṣ ị ụ) when a page has them.
-import "@fontsource/noto-sans/400.css";
-import "@fontsource/noto-sans/700.css";
+// Self-hosted fonts, served from our own domain (no font CDN). Each file declares its subset with a
+// unicode-range, so a browser downloads only what a page uses.
+// - Noto Sans (variable weight and width, 60 kB for latin): all text. Its latin-ext and vietnamese
+//   files carry the letters Hausa, Yoruba and Igbo need (ƙ ɗ ẹ ọ ṣ ị ụ). Headings use its condensed width.
+// - Atkinson Hyperlegible Mono (10 kB per weight): suspect domains and hashes only. It was drawn so that
+//   l, I and 1, and 0 and O, never look alike, which is exactly how lookalike domains fool people.
+//   It has no Nigerian letters, so it is never used for prose.
+import "@fontsource-variable/noto-sans/wdth.css";
+import "@fontsource/atkinson-hyperlegible-mono/latin-400.css";
+import "@fontsource/atkinson-hyperlegible-mono/latin-700.css";
 import "./globals.css";
 
 import { NavLinks } from "@/components/NavLinks";
@@ -28,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <header className="site-header">
-          <div className="wrap">
+          <div className="wrap header-inner">
             <p className="brand">
               <Link href="/" prefetch={false}>
                 <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -40,14 +44,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <circle cx="34.8" cy="30.2" r="1.7" fill="#FFFFFF" />
                   <path d="M46 6.5 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 Z" fill="#F2B705" />
                 </svg>
-                <span>Shine<span className="brand-eye">Eye</span></span>
+                <span className="brand-name">Shine<span className="brand-eye">Eye</span></span>
               </Link>
               <span className="tagline">Fake INEC website detection</span>
             </p>
-            <WhatsAppButton />
-            <nav aria-label="Main">
+            <nav aria-label="Main" className="site-nav">
               <NavLinks />
             </nav>
+            <WhatsAppButton />
           </div>
         </header>
         <main id="main" className="wrap" tabIndex={-1}>

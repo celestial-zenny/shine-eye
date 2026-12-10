@@ -20,20 +20,29 @@ dashboard header does.
 | Spark | `#F2B705` | `#F6C94A` | The "shine"; used sparingly (active tab, logo) |
 | Ink / muted | `#14201A` / `#4A5A51` | `#E8EFEA` / `#A7B6AD` | Greens-tinted neutrals |
 | WhatsApp button | `#25D366` on `#062A14` | same | WhatsApp's own green, so people recognise it |
+| Examiner violet | `#5B2C83` on `#EFE4F8` | `#D3B2F5` on `#3A2352` | Indelible ink, the mark on a voter's finger. Only for what the examiner found (forged characters, a campaign's shared kit) |
 
 Verdict colours match the WhatsApp bot, so a colour means the same thing everywhere:
 
 | Meaning | Bot verdict | Dashboard status | Colour |
 |---|---|---|---|
 | Danger | DANGEROUS | Confirmed fake | Red `#C8322A` |
-| Caution | SUSPICIOUS | Flagged | Amber `#D99A00` |
+| Caution | SUSPICIOUS | Flagged | Amber `#B07F00` (bars; darkened from `#D99A00` to reach 3:1 on white) |
 | Information | NO SIGNS | Reported | Blue `#3D63D6` |
 | Safe / resolved | SAFE | Taken down | Green `#1E9E6A` |
 
 ## Type
 
-**Noto Sans** (400 and 700), self-hosted. Chosen because it has every letter Hausa, Yoruba and
-Igbo need (ƙ ɗ ẹ ọ ṣ ị ụ), so translated text never falls back to a mismatched font.
+**Noto Sans** (variable), self-hosted. Chosen because it has every letter Hausa, Yoruba and
+Igbo need (ƙ ɗ ẹ ọ ṣ ị ụ), so translated text never falls back to a mismatched font. Headings use it at
+75% width and weight 800, like poster lettering.
+
+**Atkinson Hyperlegible Mono**, for web addresses and hashes only. It was drawn so l, I and 1, and 0 and
+O, never look alike, which is how lookalike domains fool people. It lacks the Nigerian letters, so never
+use it for prose.
+
+**Guilloche** (`dashboard/public/guilloche.svg`): the anti-forgery print on PVCs and banknotes, used as
+one thin strip under the dashboard header.
 
 ## For the designer
 
