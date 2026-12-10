@@ -83,6 +83,8 @@ def test_defang():
     ("Abeg send am give 10 people", "chain_share"),
     ("Ku tura zuwa rukuni 5", "chain_share"),
     ("A biya kudin rajista", "payment"),
+    ("Ku biya N2000 a inecc-adhoc-recruitment.top", "payment"),           # confirmed by a native Hausa speaker
+    ("Ku tura BVN da NIN dinku yanzu", "personal_data"),                  # confirmed by a native Hausa speaker
     ("Ẹ sanwó fún káàdì ìdìbò", "payment"),
     ("Kwụọ ụgwọ taa", "payment"),
     ("Katin zaɓe", "fake_portal"),
