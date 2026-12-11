@@ -67,7 +67,7 @@ def test_scan_cli_reports_campaign(browser_ok, tmp_path, capsys):
     db = str(tmp_path / "hits.db")
     shots = tmp_path / "screenshots"
     for name in KIT_A[:2]:
-        assert main(["scan", f"{browser_ok}/kits/{name}.html", "--embedder", "thumbnail",
+        assert main(["scan", f"{browser_ok}/kits/{name}.html", "--embedder", "thumbnail", "--allow-private",
                      "--references", str(tmp_path), "--db", db, "--screenshots", str(shots), "--json"]) == 0
         out = json.loads(capsys.readouterr().out)
     assert out["campaign"]["sites"] == 2
@@ -76,14 +76,14 @@ def test_scan_cli_reports_campaign(browser_ok, tmp_path, capsys):
     assert sorted(p.name for p in shots.iterdir()) == ["1.png", "2.png"]
     assert (shots / "2.png").read_bytes().startswith(b"\x89PNG")
 
-    assert main(["scan", f"{browser_ok}/kits/b1_grant.html", "--embedder", "thumbnail",
+    assert main(["scan", f"{browser_ok}/kits/b1_grant.html", "--embedder", "thumbnail", "--allow-private",
                  "--references", str(tmp_path), "--db", db, "--screenshots", str(shots), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["campaign"] is None
 
 
 def test_scan_no_save_stores_nothing(browser_ok, tmp_path, capsys):
     db = tmp_path / "hits.db"
-    assert main(["scan", f"{browser_ok}/kits/a1_pvc.html", "--embedder", "thumbnail",
+    assert main(["scan", f"{browser_ok}/kits/a1_pvc.html", "--embedder", "thumbnail", "--allow-private",
                  "--references", str(tmp_path), "--db", str(db), "--screenshots", str(tmp_path / "shots"),
                  "--no-save", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["fingerprint_id"] is None

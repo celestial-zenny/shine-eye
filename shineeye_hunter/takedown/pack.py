@@ -189,8 +189,12 @@ def gather(
     return evidence
 
 
-def default_scanner(embedder: str = "clip", references=None, db=None):
-    """A scan function that also saves the screenshot, for gather()."""
+def default_scanner(embedder: str = "clip", references=None, db=None, public_only: bool = True):
+    """A scan function that also saves the screenshot, for gather().
+
+    ``public_only`` (default) keeps the browser away from private addresses: the
+    suspect site is attacker-controlled and may redirect to internal systems.
+    """
     from shineeye_hunter.clone import DEFAULT_REFERENCES, scan_url
 
     def scan(url: str):
@@ -199,7 +203,7 @@ def default_scanner(embedder: str = "clip", references=None, db=None):
         with tempfile.TemporaryDirectory() as tmp:
             shot = Path(tmp) / "shot.png"
             result = scan_url(url, references=references or DEFAULT_REFERENCES, embedder=embedder,
-                              screenshot_path=shot, db=db)
+                              screenshot_path=shot, db=db, public_only=public_only)
             return result, shot.read_bytes()
 
     return scan

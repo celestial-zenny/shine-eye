@@ -87,7 +87,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
-| **Server-side request forgery:** a forwarded link to `http://169.254.169.254/` or `http://localhost` makes our scanner load internal pages | M / H | The bot scans a link only if *every* address its host resolves to is public (`bot/checker.py: is_public_host`, tested). Only `http(s)` links are scanned. | **Open, and the most important fix left.** The check runs once, before the browser starts. A public page can still **redirect** or load sub-resources from a private address, and DNS can change between the check and the load (DNS rebinding). Planned: re-check every request's resolved address inside the browser route guard, or send the scanner through an egress proxy that refuses private ranges. |
+| **Server-side request forgery:** a forwarded link to `http://169.254.169.254/` or `http://localhost` makes our scanner load internal pages | M / H | **Fixed 11 Dec.** The browser's only way out is a local egress guard (`clone/egress.py`). It resolves every host itself, refuses the connection unless *every* address is public (loopback, private, link-local such as 169.254.169.254, CGNAT and IPv4-mapped forms included), and then connects to the exact address it checked. That covers the first page, **redirects, sub-resources, fetch/XHR, WebSockets and the favicon**, and leaves no second lookup to rebind. Loopback is forced through the guard, and WebRTC may not send UDP around it. A page that ends on a refused address fails the scan. On by default for the bot, `shineeye scan` and takedown packs; `--allow-private` exists only for local test pages. `tests/test_egress.py` attacks an internal server by redirect, image, iframe, fetch, WebSocket and favicon, and fails on any hit; the same attack without the guard does reach it. | Low. Remaining: a Chromium bug that bypasses its proxy settings, and plain-HTTP requests can still carry the URL to a *public* host the attacker chose (that is just the scan). |
 | Exploit in Chromium from a malicious page | L / H | Headless Chromium kept current with Playwright. JavaScript runs, but no downloads, no service workers and no clicks. The container runs as a non-root user (uid 10001). Secrets come through the managed identity, not files. | A Chromium zero-day would run as that user inside the bot container, which holds the WhatsApp token. Planned: run scans in a separate container without the secrets. |
 | Pack HTML or the dashboard used to attack the people reading them | L / M | Suspect domains are defanged (`inec-pvc[.]xyz`) and never linked. The dashboard has a strict Content-Security-Policy and no third-party scripts. | Low. |
 
@@ -102,16 +102,16 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 
 ## 4. Residual risks, ranked
 
-1. **SSRF through redirects or DNS rebinding in the bot's scanner.** Fix before running the bot
-   publicly at scale: re-check resolved addresses for every browser request.
-2. **Text-rule evasion.** Simple phrase rules miss reworded scams. Mitigated partly by the domain score
+1. **Text-rule evasion.** Simple phrase rules miss reworded scams. Mitigated partly by the domain score
    and page scan. Needs real, approved scam messages to measure and improve.
-3. **Link-open confirmation to scammers** when a forwarded link is scanned.
-4. **Lookalikes without the word "INEC"** are missed by the domain score (1 of 12 caught in the
+2. **Link-open confirmation to scammers** when a forwarded link is scanned.
+3. **Lookalikes without the word "INEC"** are missed by the domain score (1 of 12 caught in the
    evaluation). Only the page scan can catch them.
-5. **Reviewer names in public packs**, and indefinite retention of hashed sender IDs.
-6. **Meta processes all WhatsApp content.** This is inherent to using WhatsApp and must be in the bot's
+4. **Reviewer names in public packs**, and indefinite retention of hashed sender IDs.
+5. **Meta processes all WhatsApp content.** This is inherent to using WhatsApp and must be in the bot's
    welcome text.
+6. **A Chromium exploit runs next to the bot's secrets.** Scans share the bot container. Planned:
+   scan in a separate container without the WhatsApp token.
 7. **A single developer, no outside review** of the code or of the translations.
 
 ## 5. Privacy metrics

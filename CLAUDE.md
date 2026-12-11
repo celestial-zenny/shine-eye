@@ -179,6 +179,11 @@ How to work in this repo from a cloud session (learned the hard way):
   is `capture(..., offline_sites=DIR)`: every request is fulfilled from files (never `route.continue_`),
   Chromium gets `--host-resolver-rules=MAP * ~NOTFOUND`, and `no_network()` blocks Python inet sockets.
   `tests/test_demo.py` fails if a request is passed through. Output in `demo_out/` (gitignored).
+- Egress guard (`clone/egress.py`, 2026-12-11): `capture(public_only=True)` starts a threaded local
+  HTTP/CONNECT proxy and launches Chromium with it (`--proxy-bypass-list=<-loopback>`, WebRTC UDP off).
+  It resolves each host, refuses unless every address is public, connects to the checked address, and
+  forces `Connection: close` upstream. Refusals land in `PageCapture.refused_connections` and scan notes;
+  a refused final page raises CaptureError. `tests/test_egress.py` uses an "internal" server on 127.0.0.2.
 - `eval/` (2026-12-11): frozen synthetic test sets committed before the first run (commit `00095e2`,
   `SHA256SUMS`, builders reproduce them byte for byte): 319 domains, 88 messages (non-English rows are
   unreviewed AI drafts). `python eval/run_eval.py` writes `results.md`/`results.json`. Results: domain
@@ -202,10 +207,10 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 
 ## Open issues
 
-- Security (from the threat model): the bot's scanner checks `is_public_host` once, but redirects,
-  sub-resources and DNS rebinding can still reach private addresses (SSRF). Fix before a public bot:
-  re-check every request in the route guard or use an egress proxy, and scan in a container without
-  secrets. Also: scanning a tokenised link tells the scammer it was opened; `bot_senders` and
+- Security (from the threat model): SSRF fixed 2026-12-11 with `clone/egress.py`, a local proxy that
+  is Chromium's only way out in `public_only` mode (default for the bot, `shineeye scan` and takedown
+  packs; `--allow-private` for local fixture pages; `PageScanner(egress_allow=...)` in tests). Still
+  open: scans share the bot container and its secrets. Also: scanning a tokenised link tells the scammer it was opened; `bot_senders` and
   `bot_language_choice` have no expiry; pack PDFs name the reviewer publicly.
 - Text rules have no negation handling (warnings like "INEC no dey collect money... na scammer" are
   DANGEROUS).

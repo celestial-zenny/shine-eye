@@ -140,6 +140,17 @@ including redirects, gets a 15-second budget (`--timeout`). If the page is
 still loading after that, the scan captures whatever has rendered. HTTPS
 certificate errors are ignored, because phishing sites often have broken TLS.
 
+**No reaching inside (SSRF).** Suspect pages are chosen by attackers, so a page
+could redirect to `http://169.254.169.254/` (cloud metadata), `localhost` or
+the private network. The browser's only way out is a small local proxy
+(`clone/egress.py`). It resolves every host itself, refuses the connection
+unless every address is public, and connects to the exact address it checked,
+so redirects, images, scripts, fetch/XHR, WebSockets and the favicon are all
+covered and DNS rebinding has no second lookup to exploit. Refused connections
+are listed in the scan notes, and a page that ends on a refused address fails.
+This is on by default for `shineeye scan`, the bot and takedown packs. Pass
+`--allow-private` only to scan pages served on your own machine for testing.
+
 **clone_score (0–100)** is the sum of these signals, capped at 100:
 
 | Signal | Points |
@@ -451,7 +462,9 @@ never include text, URLs or numbers. The uvicorn access log is off because the
 handshake URL carries the verify token. Forwarded links are scanned with the
 same no-submit guard as `shineeye scan`, and only if the host resolves to a
 public IP address, so a link to `127.0.0.1` or a cloud metadata address can't
-make the server load its own internal pages.
+make the server load its own internal pages. The browser itself can only reach
+the internet through an egress guard (`clone/egress.py`, see `shineeye scan`),
+so a public page can't redirect or load resources into the private network either.
 
 **Limits.**
 - The rules and thresholds were tuned on examples written for the tests, not
@@ -464,8 +477,6 @@ make the server load its own internal pages.
   Tiv and Kanuri are not supported yet.
 - Shortened links (bit.ly) score low on the domain check. The page scan
   follows the redirect, but without scans only the text rules can flag them.
-- The public-IP check runs on the link's own host. A public page that
-  redirects to, or loads resources from, a private address isn't blocked.
 - Rate limiting and duplicate detection are in memory, per process. Run one
   worker, or move them to a shared store before scaling out.
 - The registry holds the four domains in the scorer's whitelist. Their

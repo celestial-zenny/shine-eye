@@ -145,11 +145,14 @@ class PageScanner:
     """Runs ``shineeye scan`` for the bot, a few pages at a time."""
 
     def __init__(self, embedder: str = "clip", references=None, timeout: float | None = None,
-                 max_concurrent: int = 2, resolve=socket.getaddrinfo) -> None:
+                 max_concurrent: int = 2, resolve=socket.getaddrinfo, egress_allow=None) -> None:
         self.embedder_kind = embedder
         self.references = references
         self.timeout = timeout
         self.resolve = resolve
+        # Which resolved addresses the browser may connect to (default: public ones).
+        # Tests narrow it to the fixture server; production never sets it.
+        self.egress_allow = egress_allow
         self._embedder = None
         self._lock = threading.Lock()
         self._slots = threading.BoundedSemaphore(max(1, max_concurrent))
@@ -161,6 +164,13 @@ class PageScanner:
 
                 self._embedder = get_embedder(self.embedder_kind)
             return self._embedder
+
+    def _egress(self):
+        if self.egress_allow is None:
+            return None  # capture() makes a default guard: public addresses only
+        from shineeye_hunter.clone.egress import EgressGuard
+
+        return EgressGuard(allow=self.egress_allow)
 
     def __call__(self, url: str) -> dict:
         if not url.lower().startswith(("http://", "https://")):
@@ -178,6 +188,8 @@ class PageScanner:
                     references=self.references or DEFAULT_REFERENCES,
                     embedder=self._get_embedder(),
                     timeout=self.timeout or DEFAULT_TIMEOUT,
+                    public_only=True,  # redirects and sub-resources may not reach private addresses
+                    egress=self._egress(),
                 )
             except (CaptureError, ValueError) as exc:
                 raise ScanUnavailable(f"scan failed: {exc}") from exc

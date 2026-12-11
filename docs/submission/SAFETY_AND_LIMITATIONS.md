@@ -28,7 +28,7 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 | **False negative:** a scam message or site gets NO_SIGNS or is not flagged | Voters, who may pay or give away BVN/NIN | Medium (4 of 45 test scams; 11 of 12 lookalikes without "inec") | High | NO_SIGNS never says "safe" and points to inecnigeria.org. The page scan catches clones the domain score misses. | **Medium–High** for reworded scams and brand-free domains. |
 | **Language bias:** weaker detection or worse replies outside English | Speakers of pcm, ha, yo, ig, ff, efi and unsupported languages | High | Medium | Replies in 7 languages; voice notes for people who read less; English backup for draft languages. | **High** until native speakers review the rules and test messages. Yoruba recall was 71% on a tiny sample. |
 | **Privacy breach or re-identification** of people who check links | Bot users | Low | High | No phone numbers, text or URLs stored. Keyed 64-bit sender hash. Bot data never published. | **Low–Medium.** Hashed senders are kept indefinitely with one salt (linkable across days). Meta processes WhatsApp content. Scanning a tokenised link tells the scammer someone opened it. |
-| **Misuse:** the scanner pointed at systems it should not touch, or packs used to harass | Third-party sites, INEC, reviewers | Low | Medium | Official domains refused. Private addresses refused before a scan. Packs need human confirmation. | **Medium:** redirects to private addresses are not re-checked (SSRF). Reviewer names appear in public pack PDFs. |
+| **Misuse:** the scanner pointed at systems it should not touch, or packs used to harass | Third-party sites, INEC, reviewers | Low | Medium | Official domains refused. Private addresses refused before a scan. Packs need human confirmation. | **Low–Medium:** an egress guard now stops redirects and sub-resources reaching private addresses (SSRF fixed 11 Dec, tested). Reviewer names still appear in public pack PDFs. |
 | **Adversarial manipulation:** scammers avoid keywords, show the scanner a clean page (cloaking), or use names without "inec" | Voters | High | High | Several independent signals (domain, page look, wording, form fields, text). Kit fingerprints group operators. | **High.** Simple rules are easy to study and avoid; they are published. |
 | **Over-reliance:** people treat NO_SIGNS as "safe", or partners treat flags as proof | Voters; accused site owners | Medium | High | Every reply says the check is automatic and can make mistakes. NO_SIGNS wording says we cannot confirm. Evidence packs are reviewed by people. | **Medium.** Wording helps, but cannot guarantee how people read it. |
 | **Availability** during peak election days | Voters | Medium | Medium | Per-sender rate limit, bounded scans, background replies. Domain-only fallback when scanning fails. | **Medium:** one replica only (in-memory limits). |
@@ -68,8 +68,8 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 
 Before any pilot with real users, all of these must hold:
 
-1. **SSRF hardening:** every browser request's resolved address is re-checked, or scans go through an
-   egress proxy that refuses private ranges. Scans run in a container without the bot's secrets.
+1. **Scan isolation:** page scans run in a container without the bot's secrets. (SSRF hardening, the
+   egress guard that refuses private addresses for every browser connection, is done.)
 2. **Native-speaker review** of every non-English phrase list, reply template and test message, with
    `english_backup` switched off only after that review.
 3. **Evaluation on approved real data:** reported scam messages and phishing domains, obtained with

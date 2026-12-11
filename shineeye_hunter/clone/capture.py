@@ -17,11 +17,19 @@ request, whatever its host, is answered from files in
 ``offline_sites/<host>/<path>`` (404 if missing), the favicon is read from the
 same files, and Chromium is started with every host name resolving to nothing.
 No request can leave the machine.
+
+Public-only mode (``public_only``, used by the WhatsApp bot for links people
+forward): Chromium's only way out is a local egress guard
+(``clone/egress.py``) that resolves every host itself and refuses private,
+loopback, link-local and other non-public addresses, then connects to the
+address it checked. Redirects, sub-resources, WebSockets and DNS rebinding
+cannot reach internal systems. WebRTC is kept from sending UDP around it.
 """
 
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import mimetypes
 import os
@@ -92,6 +100,7 @@ class PageCapture:
     field_names: list[str] = field(default_factory=list)
     favicon: bytes | None = None
     favicon_url: str | None = None
+    refused_connections: list[str] = field(default_factory=list)  # "host:port (reason)", public-only mode
 
 
 def normalize_url(url: str) -> str:
@@ -103,6 +112,10 @@ def normalize_url(url: str) -> str:
 
 # Chromium flag that makes every host name fail to resolve: nothing can connect out.
 NO_DNS_ARG = "--host-resolver-rules=MAP * ~NOTFOUND"
+# With the egress guard: loopback goes through the proxy too (Chromium bypasses it by
+# default), and WebRTC may not send UDP that skips the proxy.
+PUBLIC_ONLY_ARGS = ["--proxy-bypass-list=<-loopback>",
+                    "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
 
 
 def offline_file(root: str | Path, url: str) -> tuple[int, bytes, str]:
@@ -125,7 +138,8 @@ def offline_file(root: str | Path, url: str) -> tuple[int, bytes, str]:
     return 404, b"", "text/plain"
 
 
-def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Path | None = None) -> PageCapture:
+def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Path | None = None,
+            public_only: bool = False, egress=None) -> PageCapture:
     """Open ``url`` and capture a full-page screenshot, text and DOM features.
 
     ``timeout`` (seconds) bounds navigation plus the wait for the network to
@@ -134,6 +148,10 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Pat
 
     With ``offline_sites`` the page and everything it loads come from that
     directory (see the module docstring); nothing goes out on the network.
+
+    With ``public_only`` every connection goes through an egress guard that only
+    lets public addresses through (see the module docstring). ``egress`` lets a
+    test supply its own ``EgressGuard``.
     """
     try:
         from playwright.sync_api import Error as PlaywrightError
@@ -168,10 +186,18 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Pat
         else:
             route.continue_()
 
-    with sync_playwright() as pw:
+    with contextlib.ExitStack() as stack, sync_playwright() as pw:
         launch_args = {"headless": True}
         if offline_sites is not None:
             launch_args["args"] = [NO_DNS_ARG]
+        elif public_only or egress is not None:
+            if egress is None:
+                from shineeye_hunter.clone.egress import EgressGuard
+
+                egress = EgressGuard()
+            stack.enter_context(egress)
+            launch_args["proxy"] = {"server": egress.url}
+            launch_args["args"] = list(PUBLIC_ONLY_ARGS)
         if os.environ.get("SHINEEYE_CHROMIUM_PATH"):
             launch_args["executable_path"] = os.environ["SHINEEYE_CHROMIUM_PATH"]
         try:
@@ -220,6 +246,8 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Pat
                 html = page.content()
             except PlaywrightError as exc:
                 raise CaptureError(f"could not capture {url}: {exc.message}") from exc
+            if egress is not None and _refused_page(final_url, egress.refused):
+                raise CaptureError(f"refused to load {url}: it leads to a non-public address")
             resources = _hash_resources(responses, PlaywrightError)
             favicon_url, favicon = _fetch_favicon(page, final_url, dom["icons"], responses, PlaywrightError,
                                                   offline_sites)
@@ -245,7 +273,18 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Pat
         field_names=dom["fieldNames"],
         favicon=favicon,
         favicon_url=favicon_url,
+        refused_connections=list(egress.refused) if egress is not None else [],
     )
+
+
+def _refused_page(final_url: str, refused: list[str]) -> bool:
+    """True if the page itself (after redirects) was one the egress guard refused."""
+    parts = urlsplit(final_url)
+    if not parts.hostname:
+        return False
+    port = parts.port or (443 if parts.scheme in ("https", "wss") else 80)
+    host = parts.hostname.strip("[]")
+    return any(entry.startswith(f"{host}:{port} ") for entry in refused)
 
 
 def _hash_resources(responses, error_type) -> list[Resource]:

@@ -11,7 +11,8 @@ built into the code and covered by tests.
   secret salt, cut short, per day. Voters' language choices are stored against that same hash.
 - Verdicts are stored only as **daily counts** per verdict and language.
 - The page-scan cache is keyed by a **hash of the URL** and holds only the verdict summary.
-- Forwarded links are scanned only if the site is on a **public IP address**. The bot never reaches into
+- Forwarded links are scanned only on **public IP addresses**, and every connection the page makes
+  (redirects, images, scripts, WebSockets) is checked again by an egress guard. The bot never reaches into
   private networks.
 - The public dashboard shows **website data only:** domains, scores, evidence and takedown status. The
   sync step never reads the bot's data. It strips query strings and long numbers (which could be phone,

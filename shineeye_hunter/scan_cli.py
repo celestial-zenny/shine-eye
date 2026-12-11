@@ -31,6 +31,9 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     scan.add_argument("--json", action="store_true", help="print the result as JSON")
     scan.add_argument("--db", default="shineeye_hits.db", help="SQLite file for kit fingerprints (default: shineeye_hits.db)")
     scan.add_argument("--no-save", action="store_true", help="do not store the page's kit fingerprint")
+    scan.add_argument("--allow-private", action="store_true",
+                      help="let the page reach private and loopback addresses (only for local test pages; "
+                           "by default the browser can reach public addresses only)")
     scan.add_argument("--screenshots", default="screenshots", metavar="DIR",
                       help="keep the screenshot as DIR/<site id>.png for `shineeye sync` (default: screenshots/)")
 
@@ -97,6 +100,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
                         references=args.references,
                         embedder=args.embedder,
                         timeout=args.timeout,
+                        public_only=not args.allow_private,
                         screenshot_path=shot,
                         db=None if args.no_save else args.db,
                     )

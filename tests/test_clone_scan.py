@@ -80,7 +80,7 @@ def test_clone_on_lookalike_domain_combines_scores(fake_capture, references):
 def test_scan_cli_json(browser_ok, references, capsys, tmp_path):
     shot = tmp_path / "shot.png"
     code = main([
-        "scan", f"{browser_ok}/fake_inec.html", "--embedder", "thumbnail",
+        "scan", f"{browser_ok}/fake_inec.html", "--embedder", "thumbnail", "--allow-private",
         "--references", str(references), "--screenshot", str(shot), "--json",
         "--db", str(tmp_path / "hits.db"), "--screenshots", str(tmp_path / "shots"),
     ])

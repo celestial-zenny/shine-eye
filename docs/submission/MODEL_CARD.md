@@ -166,6 +166,6 @@ sites. The offline demo shows the detector working on five fabricated sites only
   Results that change are committed with the rule change, so a reviewer can see the trade-off.
 - **Next data needed:** approved real scam messages and reported phishing domains, plus a
   native-speaker review of every non-English phrase list and test message.
-- **Known next fixes:** SSRF hardening of the scanner, negation handling for warnings, and
+- **Known next fixes:** negation handling for warnings, scan isolation from the bot's secrets, and
   CLIP-threshold calibration on real clones.
 - Contact: open an issue on the repository.

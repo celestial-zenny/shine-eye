@@ -34,14 +34,19 @@ def scan_url(
     screenshot_path: str | Path | None = None,
     db: str | Path | None = None,
     offline_sites: str | Path | None = None,
+    public_only: bool = False,
+    egress=None,
 ) -> ScanResult:
     """Scan a URL. With ``db``, also store its kit fingerprint for campaigns.
 
     ``offline_sites`` serves every request from local files (``shineeye demo``).
+    ``public_only`` lets the browser reach public addresses only (links from strangers);
+    ``egress`` supplies the ``EgressGuard`` to use (implies public-only).
     """
     if isinstance(embedder, str):
         embedder = get_embedder(embedder)
-    page = capture(url, timeout=timeout, offline_sites=offline_sites)
+    page = capture(url, timeout=timeout, offline_sites=offline_sites, public_only=public_only,
+                   egress=egress)
     if screenshot_path:
         Path(screenshot_path).write_bytes(page.screenshot)
     result = analyse(page, load_references(references, embedder), embedder)

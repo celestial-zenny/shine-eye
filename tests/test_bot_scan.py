@@ -20,7 +20,8 @@ def public(host, port):
 def scanner(tmp_path, browser_ok):
     refs = tmp_path / "refs"
     refs.mkdir()
-    return PageScanner("thumbnail", references=refs, resolve=public)
+    # The browser's egress guard does its own lookups: allow only the fixture server.
+    return PageScanner("thumbnail", references=refs, resolve=public, egress_allow=lambda ip: ip == "127.0.0.1")
 
 
 def test_bot_scans_fake_inec_page(browser_ok, scanner, tmp_path):
