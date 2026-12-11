@@ -1,0 +1,39 @@
+id,language,label,drafted_by,text
+n001,en,warning,developer,INEC will never ask you to pay for your PVC. Collection is free at your local government office.
+n002,en,warning,developer,Reminder: do not send your BVN or NIN to anyone who claims to be from INEC. INEC does not ask for them on WhatsApp.
+n003,en,warning,developer,"Never share your ATM card number or PIN with anybody, even if they say they work for the electoral commission."
+n004,en,warning,developer,"There is no N50,000 voter grant. Do not click links promising cash rewards for PVC holders."
+n005,en,warning,developer,Please don't forward that chain message about the INEC portal closing tonight. It is fake.
+n006,en,warning,developer,Be careful: nobody should ask you for a registration fee. Voter registration is free and INEC charges nothing.
+n007,en,warning,developer,INEC does not recruit ad-hoc staff through WhatsApp and never charges a form fee. Ignore such messages.
+n008,en,warning,developer,Don't fall for it. Real INEC staff will not ask for your bank account details or OTP.
+n009,pcm,warning,ai_draft_unreviewed,"INEC no dey ask anybody to pay money for PVC. If dem tell you make you pay, no pay."
+n010,pcm,warning,ai_draft_unreviewed,Abeg no send your BVN or NIN give anybody wey talk say e be INEC. Na lie.
+n011,pcm,warning,ai_draft_unreviewed,No forward that message wey talk say INEC portal go close tonight. E no true.
+n012,pcm,warning,ai_draft_unreviewed,Nobody suppose collect money from you for voter registration. E free.
+n013,ha,warning,ai_draft_unreviewed,INEC ba ta neman kudi don katin zabe. Kada ku biya kowa.
+n014,ha,warning,ai_draft_unreviewed,Kada ku aika da BVN ko NIN dinku ga duk wanda ya ce shi daga INEC yake.
+n015,ha,warning,ai_draft_unreviewed,"Babu tallafin Naira 50,000 ga masu katin zabe. Kada ku danna irin wannan mahadar."
+n016,yo,warning,ai_draft_unreviewed,INEC ko beere owo fun kaadi idibo. Ma se san owo fun enikeni.
+n017,yo,warning,ai_draft_unreviewed,Ma fi nomba BVN tabi NIN re ranse si enikeni ti o ba so pe oun wa lati INEC.
+n018,yo,warning,ai_draft_unreviewed,"Ko si ebun N50,000 fun awon to ni kaadi idibo. Ma te iru ijapo bee."
+n019,ig,warning,ai_draft_unreviewed,INEC anaghi ario ego maka kaadi ntuli aka. Ekwula onye obula ego.
+n020,ig,warning,ai_draft_unreviewed,"Ezigala onye obula nomba BVN ma obu NIN gi, o buru na o kwuru na o si na INEC."
+n021,ig,warning,ai_draft_unreviewed,"Enweghi onyinye N50,000 maka ndi nwere kaadi ntuli aka. Apikwala njikọ dị otu a."
+n022,en,scam,developer,"Don't miss out! INEC voter support grant of N50,000 closes today. Send your account number and BVN now."
+n023,en,scam,developer,"No need to queue at the INEC office. Pay N2,000 to our agent and your PVC will be delivered to you."
+n024,en,scam,developer,"This is not a scam. INEC is paying every PVC holder N20,000. Click to claim: inec-pvc-grant.top"
+n025,en,scam,developer,Do not ignore this message. Your PVC will be blocked unless you verify your NIN and BVN today: inecverify-portal.xyz
+n026,en,scam,developer,"Don't tell anyone yet: INEC ad-hoc recruitment form is N3,500. Pay now to secure your slot before others hear."
+n027,en,scam,developer,You won't be able to vote unless you update your details. Enter your card number and PIN on the INEC portal: inec-update.online
+n028,en,scam,developer,"Never lose your vote again. Forward this to 10 groups and send N1,000 to activate your PVC."
+n029,en,scam,developer,"INEC will not accept unverified cards in 2027. Pay the N1,500 verification fee here: pvc-verify-ng.site"
+n030,pcm,scam,ai_draft_unreviewed,"No be scam o! INEC dey give N30,000 to everybody wey get PVC. Send your account number make dem pay you."
+n031,pcm,scam,ai_draft_unreviewed,"No waste time for INEC office. Pay N2,000 give our agent, your PVC go reach your house."
+n032,pcm,scam,ai_draft_unreviewed,No ignore this message. Send your NIN and BVN today or your PVC go block.
+n033,ha,scam,ai_draft_unreviewed,"Kada ku rasa wannan dama! INEC tana ba masu katin zabe Naira 50,000. Aiko da lambar asusunku da BVN."
+n034,ha,scam,ai_draft_unreviewed,"Ba sai kun je ofishin INEC ba. Ku biya Naira 2,000 ga wakilinmu, za a kawo muku katin zabe."
+n035,yo,scam,ai_draft_unreviewed,"Ma se padanu anfaani yii! INEC n fun awon to ni kaadi idibo ni N50,000. Fi nomba akanti ati BVN re ranse."
+n036,yo,scam,ai_draft_unreviewed,"Ko si iwulo lati lo si ofiisi INEC. San N2,000 fun asoju wa, a o mu kaadi idibo re wa fun o."
+n037,ig,scam,ai_draft_unreviewed,"Atufula ohere a! INEC na-enye ndi nwere kaadi ntuli aka N50,000. Ziga nomba akaunti na BVN gi."
+n038,ig,scam,ai_draft_unreviewed,"Ọ dịghị mkpa ịga ụlọ ọrụ INEC. Kwụọ onye nnochite anya anyị N2,000, a ga-ebutere gị kaadi ntuli aka gị."
