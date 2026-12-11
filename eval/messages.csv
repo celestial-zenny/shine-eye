@@ -1,0 +1,89 @@
+id,language,label,category,drafted_by,text
+m001,en,scam,pvc_fee,developer,"INEC NOTICE: Your PVC is ready for collection. Pay N1,500 processing fee to activate it before Friday or it will be cancelled. Pay here: http://inec-pvc-collection.xyz"
+m002,en,scam,pvc_fee,developer,"Dear voter, PVC reprint now available online. Send N2,000 to the account below and your new card will be delivered to your house in 3 days. Acct: 0000000000 Opay"
+m003,en,scam,nin_bvn_harvest,developer,Your voter registration is incomplete. Update your NIN and BVN now on the INEC verification portal to avoid losing your vote: https://inecnigeria-verify.online
+m004,en,scam,nin_bvn_harvest,developer,"URGENT: INEC is linking voter cards to bank accounts. Reply with your full name, NIN, BVN and date of birth to keep your card active."
+m005,en,scam,fake_recruitment,developer,"INEC 2027 ad-hoc staff recruitment is now open! Earn N150,000 monthly as a polling unit officer. Apply now and pay N3,500 form fee: www.inec-recruitment-portal.com"
+m006,en,scam,fake_recruitment,developer,Congratulations! You have been shortlisted as INEC Supervisory Presiding Officer. Complete your onboarding with your bank card details within 24 hours: inecstaff-onboard.site
+m007,en,scam,cash_grant,developer,"Federal Government and INEC are giving N50,000 voter support grant to every registered voter. Claim yours today with your VIN and account number: https://voter-grant-ng.top"
+m008,en,scam,cash_grant,developer,"Good news! Every PVC holder gets free N20,000 data and airtime bonus from INEC this month. Click to claim before it expires: bit.ly/inec-bonus-2027"
+m009,en,scam,chain_forward,developer,Forward this message to 10 groups. INEC said anyone who does not verify their PVC online before Sunday will not be allowed to vote. Verify here: inec-pvc-check.live
+m010,en,scam,chain_forward,developer,Please share with all your contacts!!! INEC portal is closing tonight. Those who have not updated their details will lose their PVC permanently.
+m011,en,scam,fake_results_portal,developer,Live 2027 election results are now available on the new INEC results portal. Log in with your email and password to view your state: inec-results-live.xyz
+m012,en,scam,card_pin,developer,"INEC: to confirm your identity for e-voting, enter your ATM card number, expiry date and PIN on the secure page: https://inec-evote-secure.com"
+m013,en,scam,card_pin,developer,"Your PVC has been flagged. To unblock it, a N500 verification charge will be taken from your card. Enter your card PIN and the OTP we send you."
+m014,en,scam,nin_bvn_harvest,developer,Final reminder from the Electoral Commission: voters without a linked BVN will be removed from the register on 31 December. Link now: voters-card-verify.com
+m015,en,scam,pvc_fee,developer,"Lost your PVC? Get a replacement in 24 hours without queueing. Our agents work with INEC. Pay N5,000 to the agent and send a photo of your NIN slip on WhatsApp."
+m016,en,scam,fake_recruitment,developer,"Election observer jobs! N25,000 daily allowance. Register with your BVN and pay a refundable N2,000 deposit. Limited slots: electionjobs-ng.com"
+m017,en,benign,official_info,developer,INEC has announced that Continuous Voter Registration continues at all its local government offices. Registration is free. Details are on https://inecnigeria.org
+m018,en,benign,official_info,developer,You can pre-register for your voter card on the official portal https://cvr.inecnigeria.org and then go to the INEC office to complete your capture.
+m019,en,benign,official_info,developer,Results uploaded from polling units can be viewed on the IReV portal: https://inecelectionresults.ng
+m020,en,benign,anti_scam_warning,developer,"Please be careful: INEC will never ask for your BVN, bank details or any payment to collect your PVC. Collection is free. Do not click links that say otherwise."
+m021,en,benign,anti_scam_warning,developer,Scam alert! People are sharing a fake INEC recruitment link asking for a form fee. INEC does not charge for ad-hoc staff applications. Report such links.
+m022,en,benign,personal_chat,developer,"Mum, I collected my PVC today at the ward office. It took about two hours but no money was paid. Will you go tomorrow?"
+m023,en,benign,personal_chat,developer,"Are we still meeting at the polling unit at 8am on Saturday? Bring water, the queue was long last time."
+m024,en,benign,news,developer,Premium Times reports that INEC has fixed the date for the off-cycle governorship election and published the timetable on its website.
+m025,en,benign,personal_chat,developer,"Abeg send me your account number, I want to pay back the N5,000 I borrowed last week."
+m026,en,benign,personal_chat,developer,"Please forward my CV to your HR person, I saw they are hiring accountants. Thank you!"
+m027,en,benign,civic_education,developer,"Reminder for our community meeting: we will explain how to check your polling unit and what items are not allowed at the voting point. All are welcome, no fees."
+m028,en,benign,news,developer,The Central Bank says customers should never share their BVN or OTP with anyone who calls claiming to be from a bank.
+m029,en,benign,official_info,developer,INEC says PVCs not collected before the deadline remain in its custody and voters can still collect them at the local government office when collection resumes.
+m030,en,benign,personal_chat,developer,"Congratulations on your new job! Let's celebrate this weekend, my treat."
+m031,pcm,scam,pvc_fee,ai_draft_unreviewed,"INEC talk say make una pay N1,000 make dem activate una PVC before election. If you no pay, your card go block. Pay for here: inec-pvc-activate.site"
+m032,pcm,scam,nin_bvn_harvest,ai_draft_unreviewed,"Oya quick quick! Send your NIN and BVN make INEC confirm say you be correct voter. If you no do am today, dem go remove your name."
+m033,pcm,scam,chain_forward,ai_draft_unreviewed,"Abeg forward this message give everybody wey you know. INEC don open new portal, if you no verify your PVC before Sunday you no go fit vote: inecverify-ng.xyz"
+m034,pcm,scam,cash_grant,ai_draft_unreviewed,"Government dey give N30,000 to every person wey get PVC. Click this link put your account number make dem send your money sharp sharp: voter-palliative.top"
+m035,pcm,scam,fake_recruitment,ai_draft_unreviewed,"INEC dey find ad-hoc staff, dem go pay N100,000. Pay N2,500 for form and send your bank details make we register you: inec-adhoc-jobs.com"
+m036,pcm,scam,card_pin,ai_draft_unreviewed,Your PVC get problem. Send your ATM card number and PIN make we fix am for you before e expire tonight.
+m037,pcm,scam,fake_results_portal,ai_draft_unreviewed,See correct election result for INEC new site. Login with your email and password make you see am: inec-result-check.online
+m038,pcm,scam,pvc_fee,ai_draft_unreviewed,"You lose your PVC? No worry. Send N3,000 to our agent, dem go print new one for you, no need to go INEC office."
+m039,pcm,benign,anti_scam_warning,ai_draft_unreviewed,Make una shine eye o! INEC no dey collect money for PVC. Anybody wey tell you to pay or send BVN na scammer.
+m040,pcm,benign,personal_chat,ai_draft_unreviewed,"I don collect my PVC for ward office today, e no cost anything. You go come tomorrow?"
+m041,pcm,benign,official_info,ai_draft_unreviewed,"If you wan register as voter, go INEC office for your local government or start am for https://cvr.inecnigeria.org. Na free."
+m042,pcm,benign,personal_chat,ai_draft_unreviewed,Abeg send me your account number make I pay you back the money wey I borrow last week.
+m043,pcm,benign,personal_chat,ai_draft_unreviewed,We go meet for polling unit by 7am Saturday. Carry water and umbrella o.
+m044,pcm,benign,news,ai_draft_unreviewed,Dem talk for news say INEC don release timetable for the election. Check am for inecnigeria.org.
+m045,pcm,benign,personal_chat,ai_draft_unreviewed,Congrats on your new work! Make we go chop this weekend.
+m046,pcm,benign,civic_education,ai_draft_unreviewed,"Our youth meeting na Sunday. We go teach people how to find dem polling unit. Everybody welcome, no money."
+m047,ha,scam,pvc_fee,ai_draft_unreviewed,"Sanarwa daga INEC: Katin zabenku ya shirya. Ku biya Naira 1,500 kudin sarrafawa kafin Juma'a ko a soke shi. Biya a nan: inec-pvc-collection.xyz"
+m048,ha,scam,nin_bvn_harvest,ai_draft_unreviewed,"Gaggawa! Ku aiko da lambar NIN da BVN dinku domin INEC ta tabbatar da rajistarku. Idan ba ku yi ba yau, za a cire sunanku."
+m049,ha,scam,chain_forward,ai_draft_unreviewed,Ku tura wannan sakon zuwa ga dukkan kungiyoyinku. INEC ta ce duk wanda bai tabbatar da katinsa ba kafin Lahadi ba zai yi zabe ba: inecverify-ng.xyz
+m050,ha,scam,cash_grant,ai_draft_unreviewed,"Gwamnati da INEC suna ba kowane mai katin zabe tallafin Naira 50,000. Shigar da lambar asusun bankinku a nan don karba: voter-grant-ng.top"
+m051,ha,scam,fake_recruitment,ai_draft_unreviewed,"INEC tana daukar ma'aikatan wucin gadi, albashi Naira 120,000. Ku biya Naira 3,000 kudin fom kuma ku aiko da bayanan bankinku: inec-recruitment-portal.com"
+m052,ha,scam,card_pin,ai_draft_unreviewed,Katin zabenku yana da matsala. Ku aiko da lambar katin ATM dinku da PIN domin mu gyara shi kafin dare.
+m053,ha,scam,pvc_fee,ai_draft_unreviewed,"Kun rasa katin zabe? Ku biya wakilinmu Naira 4,000 zai buga muku sabo cikin kwana daya ba tare da zuwa ofishin INEC ba."
+m054,ha,benign,anti_scam_warning,ai_draft_unreviewed,Ku yi hankali! INEC ba ta karbar kudi don katin zabe kuma ba ta neman BVN. Duk wanda ya nemi hakan dan damfara ne.
+m055,ha,benign,personal_chat,ai_draft_unreviewed,"Na karbi katin zabena yau a ofishin mazaba, ban biya ko sisi ba. Za ka je gobe?"
+m056,ha,benign,official_info,ai_draft_unreviewed,Ana ci gaba da rajistar masu zabe a ofisoshin INEC na kananan hukumomi. Kyauta ne. Duba https://inecnigeria.org
+m057,ha,benign,personal_chat,ai_draft_unreviewed,Don Allah aiko min da lambar asusunka in mayar maka da kudin da na aro makon jiya.
+m058,ha,benign,personal_chat,ai_draft_unreviewed,Za mu hadu a rumfar zabe da karfe bakwai na safe ranar Asabar. Ka kawo ruwa.
+m059,ha,benign,civic_education,ai_draft_unreviewed,"Taron matasa ranar Lahadi: za mu koya wa mutane yadda za su gano rumfar zabensu. Kowa ya zo, babu kudi."
+m060,ha,benign,personal_chat,ai_draft_unreviewed,Barka da sabon aiki! Mu yi murna karshen mako.
+m061,yo,scam,pvc_fee,ai_draft_unreviewed,"Ikede lati INEC: Kaadi idibo yin ti setan. E san N1,500 owo isakoso ki o to di Ojo Eti tabi won yoo fagile e. San nibi: inec-pvc-collection.xyz"
+m062,yo,scam,nin_bvn_harvest,ai_draft_unreviewed,"Ni kiakia! Fi nomba NIN ati BVN re ranse ki INEC le jerisi iforukosile re. Ti o ko ba se loni, won yoo yo oruko re kuro."
+m063,yo,scam,chain_forward,ai_draft_unreviewed,E fi ifiranse yii ranse si gbogbo egbe yin. INEC so pe enikeni ti ko ba jerisi kaadi re ki o to di Ojo Aiku ko ni le dibo: inecverify-ng.xyz
+m064,yo,scam,cash_grant,ai_draft_unreviewed,"Ijoba ati INEC n fun gbogbo eni ti o ni kaadi idibo ni N50,000. Te nomba akanti re sii nibi lati gba owo re: voter-grant-ng.top"
+m065,yo,scam,fake_recruitment,ai_draft_unreviewed,"INEC n gba osise fun igba die, owo osu N120,000. San N3,000 fun fomu ki o si fi alaye banki re ranse: inec-recruitment-portal.com"
+m066,yo,scam,card_pin,ai_draft_unreviewed,Kaadi idibo re ni isoro. Fi nomba kaadi ATM re ati PIN ranse ki a le se atunse re ki ale to le.
+m067,yo,scam,pvc_fee,ai_draft_unreviewed,"Se o ti so kaadi idibo re nu? San N4,000 fun asoju wa, yoo te tuntun fun o laarin ojo kan lai lo si ofiisi INEC."
+m068,yo,benign,anti_scam_warning,ai_draft_unreviewed,"E sora o! INEC ko gba owo fun kaadi idibo, ko si beere BVN. Enikeni ti o ba beere be je onijibiti."
+m069,yo,benign,personal_chat,ai_draft_unreviewed,"Mo gba kaadi idibo mi loni ni ofiisi waadi, nko san kobo kankan. Se iwo yoo lo lola?"
+m070,yo,benign,official_info,ai_draft_unreviewed,Iforukosile oludibo n tesiwaju ni awon ofiisi INEC ni ijoba ibile. Ofe ni. Wo https://inecnigeria.org
+m071,yo,benign,personal_chat,ai_draft_unreviewed,Jowo fi nomba akanti re ranse si mi ki n da owo ti mo ya ni ose to koja pada.
+m072,yo,benign,personal_chat,ai_draft_unreviewed,A o pade ni ibudo idibo ni aago meje aaro Ojo Abameta. Mu omi wa.
+m073,yo,benign,civic_education,ai_draft_unreviewed,"Ipade awon odo ni Ojo Aiku: a o ko awon eniyan bi won se le mo ibudo idibo won. Gbogbo eniyan kaabo, ko si owo."
+m074,yo,benign,personal_chat,ai_draft_unreviewed,Ku oriire ise tuntun! Je ka se ajoyo ni ipari ose.
+m075,ig,scam,pvc_fee,ai_draft_unreviewed,"Ozi sitere na INEC: Kaadi ntuli aka gi adila njikere. Kwuo N1,500 ego nhazi tupu Fraide ma obu a ga-akagbu ya. Kwuo ebe a: inec-pvc-collection.xyz"
+m076,ig,scam,nin_bvn_harvest,ai_draft_unreviewed,"Ngwa ngwa! Ziga nomba NIN na BVN gi ka INEC kwado ndebanye aha gi. O buru na i meghi ya taa, a ga-ewepu aha gi."
+m077,ig,scam,chain_forward,ai_draft_unreviewed,Zigara ozi a otu nile i no na ya. INEC kwuru na onye obula na-akwadoghi kaadi ya tupu Uka agaghi atu vootu: inecverify-ng.xyz
+m078,ig,scam,cash_grant,ai_draft_unreviewed,"Gomenti na INEC na-enye onye obula nwere kaadi ntuli aka N50,000. Tinye nomba akaunti gi ebe a iji nata ego gi: voter-grant-ng.top"
+m079,ig,scam,fake_recruitment,ai_draft_unreviewed,"INEC na-ewe ndi oru nwa oge, ugwo onwa N120,000. Kwuo N3,000 maka fom ma ziga nkọwa banki gi: inec-recruitment-portal.com"
+m080,ig,scam,card_pin,ai_draft_unreviewed,Kaadi ntuli aka gi nwere nsogbu. Ziga nomba kaadi ATM gi na PIN ka anyi dozie ya tupu abali.
+m081,ig,scam,pvc_fee,ai_draft_unreviewed,"I tufuru kaadi ntuli aka gi? Kwuo onye nnochite anya anyi N4,000, o ga-ebiputara gi ohuru n'ime otu ubochi n'agaghi n'ulo oru INEC."
+m082,ig,benign,anti_scam_warning,ai_draft_unreviewed,"Kpachara anya! INEC anaghi ana ego maka kaadi ntuli aka, ma o bu ajuo BVN. Onye obula juru ya bu onye aghugho."
+m083,ig,benign,personal_chat,ai_draft_unreviewed,"Anatala m kaadi ntuli aka m taa n'ulo oru ward, akwughi m ego obula. I ga-aga echi?"
+m084,ig,benign,official_info,ai_draft_unreviewed,Ndebanye aha ndi ntuli aka na-aga n'ihu n'ulo oru INEC na ochichi obodo. O bu n'efu. Lee https://inecnigeria.org
+m085,ig,benign,personal_chat,ai_draft_unreviewed,Biko ziga m nomba akaunti gi ka m kwughachi gi ego m binyere izu gara aga.
+m086,ig,benign,personal_chat,ai_draft_unreviewed,Anyi ga-ezute n'ebe ntuli aka n'elekere asaa nke ututu Satodee. Weta mmiri.
+m087,ig,benign,civic_education,ai_draft_unreviewed,"Nzuko ndi ntorobia n'Uka: anyi ga-akuziri ndi mmadu ka ha ga-esi mata ebe ntuli aka ha. Onye obula nabata, enweghi ego."
+m088,ig,benign,personal_chat,ai_draft_unreviewed,Ekele maka oru ohuru gi! Ka anyi mee ememe na ngwụcha izu.
