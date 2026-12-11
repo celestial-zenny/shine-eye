@@ -90,12 +90,16 @@ them changes no headline figure by more than 1 point.
 | Domains, free hosting and subdomain abuse | 23 fakes | – | 100% | – | |
 | Domains, **no "inec" in the name** | 12 fakes | – | **8.3%** | – | The domain score depends on the brand word |
 | Domains, genuine INEC | 5 | – | – | – | 0 flagged |
-| Messages, all (page scan off) | 88 | 89.1% (77–95) | 91.1% (79–96) | 90.1% | 5 false alarms of 43 benign (11.6%) |
-| Messages, English | 30 | 83.3% | 93.8% | 88.2% | Written by the developer |
-| Messages, Pidgin | 16 | 80.0% | 100% | 88.9% | AI-drafted, unreviewed |
+| Messages, all (page scan off) | 88 | 93.2% (82–98) | 91.1% (79–96) | 92.1% | 3 false alarms of 43 benign (7.0%); first run before negation handling: 89.1% precision, 5 of 43 |
+| Messages, English | 30 | 88.2% | 93.8% | 90.9% | Written by the developer |
+| Messages, Pidgin | 16 | 88.9% | 100% | 94.1% | AI-drafted, unreviewed |
 | Messages, Hausa | 14 | 100% | 100% | 100% | AI-drafted, unreviewed; n too small |
 | Messages, Yoruba | 14 | 100% | 71.4% | 83.3% | AI-drafted, unreviewed; n too small |
 | Messages, Igbo | 14 | 100% | 85.7% | 92.3% | AI-drafted, unreviewed; n too small |
+| Negation set: warnings | 21 | – | – | – | 0 flagged (1 on first run; old rules 4) |
+| Negation set: scams using negation words | 17 | – | 82.4% | – | 3 missed, Yoruba/Igbo phrase gaps |
+| Condemnation set: warnings | 22 | – | – | – | 0 flagged (old rules 11) |
+| Condemnation set: scams using the same words | 18 | – | 72.2% | – | 5 missed, all missed by the old rules too (phrase gaps) |
 
 **Baseline comparison.** A naive rule, "flag if it contains *inec*", gets precision 91.4%, recall 78.4%
 and a 24.3% false alarm rate on domains. On messages it gets precision 69.2%, recall 80.0% and a 37.2%
@@ -112,7 +116,7 @@ sites. The offline demo shows the detector working on five fabricated sites only
 | --- | --- | --- | --- |
 | Missed scam message (NO_SIGNS) | Yoruba/Igbo "send N4,000 to our agent for a new card", no link | The voter, who may pay or hand over BVN/NIN | **High.** The reply still says it cannot confirm the message is from INEC and points to inecnigeria.org. |
 | Missed lookalike domain | `voters-card-verify.com` (no "inec") | Voters who land on it before anyone notices | High; partly covered by the page scan, which is not measured |
-| False DANGEROUS on an anti-scam warning | "INEC no dey collect money for PVC. Anybody wey tell you to pay or send BVN na scammer" scored 60 | Whoever shares the warning; trust in the bot | Medium: it discourages sharing good warnings |
+| False DANGEROUS on an anti-scam warning | "People are sharing a fake INEC recruitment link asking for a form fee" (quotes the scam). "...Anybody wey tell you to pay or send BVN na scammer" scored 60 until the condemned-request fix | Whoever shares the warning; trust in the bot | Medium: it discourages sharing good warnings |
 | False SUSPICIOUS on everyday payment talk | "Send me your account number, I want to pay back the N5,000" | The user, briefly | Low: annoying, harmless |
 | False flag on a foreign agency | `inec.cr` (Costa Rica), `inec.gob.pa` (Panama) at score 40 | Nobody: a reviewer dismisses them | Low, but it costs reviewer time |
 | False SAFE | Not observed: SAFE is only given to registry links | The voter | Would be **very high**. This is why SAFE is restricted. |
@@ -127,8 +131,12 @@ sites. The offline demo shows the detector working on five fabricated sites only
   often mistaken for English). A wrong detection still produces a verdict, just in another language.
 - **Literacy and disability:** every reply is also a voice note, so people who cannot read well can
   use it. Recorded human voices exist for English and Hausa only.
-- **Negation blindness:** the rules cannot tell a warning about a scam from the scam. This hurts the
-  people doing the most good: those who share warnings.
+- **Negation and condemnation (fixed 2026-12-11, each measured on its own held-out set):** a negation up
+  to 6 words before a match in the same clause cancels it ("never send your BVN", "babu tallafi"), and so
+  does a sentence that reports the request only to condemn it ("anybody wey ask you to pay na scammer").
+  A warning that quotes the scam, or condemns without an opener ("paying for a PVC is a scam"), is still
+  flagged. This hurts the people
+  doing the most good: those who share warnings. Non-English negation words are unreviewed drafts.
 
 ## 7. Uncertainty and abstention
 
@@ -166,6 +174,6 @@ sites. The offline demo shows the detector working on five fabricated sites only
   Results that change are committed with the rule change, so a reviewer can see the trade-off.
 - **Next data needed:** approved real scam messages and reported phishing domains, plus a
   native-speaker review of every non-English phrase list and test message.
-- **Known next fixes:** negation handling for warnings, scan isolation from the bot's secrets, and
+- **Known next fixes:** warnings that quote the scam's wording, Yoruba/Igbo/Hausa payment phrases, scan isolation from the bot's secrets, and
   CLIP-threshold calibration on real clones.
 - Contact: open an issue on the repository.

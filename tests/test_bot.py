@@ -103,6 +103,74 @@ def test_negated_warnings_are_not_scams(text):
     assert not result.rules & {"payment", "personal_data"}, result.matches
 
 
+@pytest.mark.parametrize("text", [
+    "The electoral body no dey ask anybody to pay money for card",      # negation 5 words back
+    "Nobody should ask you for a processing fee",
+    "There is no N20,000 bonus for voters",                             # a number's comma is not a clause break
+    "Babu tallafi ga masu kati",                                        # Hausa "there is no"
+    "Please do not forward to all your groups",
+    "There is no deadline today",
+])
+def test_negation_reaches_within_the_clause(text):
+    result = CLASSIFIER.classify(text)
+    assert not result.rules & {"payment", "personal_data", "cash_reward", "chain_share", "urgency"}, result.matches
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("Don't worry just pay N2000 to our agent", "payment"),             # idiom, not a negation
+    ("No need to queue just send your BVN to us", "personal_data"),
+    ("Don't delay, pay N1500 now", "payment"),                          # the comma ends the "don't"
+    ("This is not a scam. Claim your N10,000 bonus", "cash_reward"),    # another sentence
+    ("Do not ignore this. Send your BVN today", "personal_data"),
+    ("Never mind the queue: pay N3000 for fast collection", "payment"),
+    ("one two three four five six seven never mind pay N2000", "payment"),
+])
+def test_scams_using_negation_words_still_match(text, rule):
+    assert rule in CLASSIFIER.classify(text).rules
+
+
+def test_a_warning_followed_by_a_real_request_still_matches():
+    result = CLASSIFIER.classify("Don't trust other agents. Pay N2000 to me for your card")
+    assert "payment" in result.rules
+
+
+def test_negation_window_is_limited():
+    far = "Not everyone knows that the quickest way to get your card is to pay N2000"
+    assert "payment" in CLASSIFIER.classify(far).rules
+
+
+
+@pytest.mark.parametrize("text", [
+    "Anyone who asks for your BVN on WhatsApp is a fraudster.",
+    "If somebody tells you to pay N3,000 for your voter card, it is a scam.",
+    "Anybody wey ask you to pay money for PVC na scammer o.",
+    "Duk wanda ya ce ka biya kudi dan damfara ne.",
+    "Enikeni ti o ba ni ki o san owo, onijibiti ni.",
+    "Onye obula gwara gi kwuo ego bu onye aghugho.",
+])
+def test_requests_reported_only_to_condemn_them_are_warnings(text):
+    assert not CLASSIFIER.classify(text).rules & {"payment", "personal_data", "cash_reward", "chain_share"}
+
+
+@pytest.mark.parametrize("text", [
+    "Beware of scammers! Pay N2,000 to our agent today.",                    # judgement before, other sentence
+    "Anybody wey pay N2,000 go get PVC tomorrow, no be scam.",              # a denial, not a condemnation
+    "Anyone who will send your BVN today is protected from fraud.",        # "fraud" but no predicate
+    "Send your BVN now. Anyone who calls this a scam is jealous.",          # condemnation in another sentence
+    "Pay N2,000 for your PVC, anybody who refuses will lose it.",           # opener after the match
+])
+def test_condemnation_words_do_not_hide_real_requests(text):
+    assert CLASSIFIER.classify(text).rules & {"payment", "personal_data"}
+
+
+@pytest.mark.parametrize("text", [
+    "Anybody who doesn't send their BVN by Friday will lose their PVC.",
+    "Anybody wey never send BVN go lose im card.",
+])
+def test_a_negation_right_after_an_opener_is_a_condition_not_advice(text):
+    assert "personal_data" in CLASSIFIER.classify(text).rules
+
+
 def test_whole_words_only():
     assert CLASSIFIER.classify("pvcx adhocracy cvrx").score == 0
 

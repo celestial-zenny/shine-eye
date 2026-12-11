@@ -21,6 +21,14 @@ DEFAULT_RULES = DATA_DIR / "scam_rules.yaml"
 LANGUAGES = ("en", "pcm", "ha", "yo", "ig", "ff", "efi")
 DEFAULT_LANGUAGE = "en"
 LETTER_POINTS_CAP = 4
+NEGATION_WINDOW = 6  # words before a match that a negation can reach, inside one clause
+# Punctuation ends a clause, and with it the reach of "not": in "Don't delay, pay N2000"
+# the "don't" belongs to "delay", not to "pay".
+# A comma or full stop between digits ("N50,000", "1.5") is part of a number, not a break.
+_CLAUSE_BREAK = re.compile(r"[!?;:()\n]|\s[-–—]\s|(?<!\d)[.,]|[.,](?!\d)")
+# A sentence ends at . ! ? ; : or a new line (a full stop between digits does not count).
+_SENTENCE_BREAK = re.compile(r"[!?;:\n]|(?<!\d)\.|\.(?!\d)")
+OPENER_REACH = 2  # words between "anybody who" and a negation for it to be a condition
 
 # Hausa hooked letters do not decompose under NFKD.
 _FOLD_MAP = str.maketrans({"ɗ": "d", "ƙ": "k", "ɓ": "b", "ƴ": "y", "’": "'", "‘": "'", "`": "'", "ʼ": "'"})
@@ -94,6 +102,12 @@ class Classifier:
         self.dangerous_at = int(thresholds.get("dangerous", 60))
         self.unofficial_link_points = int(data.get("unofficial_link_points", 25))
         self.negations = {fold(str(w)) for w in data.get("negations", [])}
+        self.negation_patterns = [phrase_pattern(w) for w in sorted(self.negations)]
+        self.non_negating = [phrase_pattern(w) for w in data.get("non_negating", [])]
+        self.negation_window = int(data.get("negation_window", NEGATION_WINDOW))
+        reported = data.get("reported_requests") or {}
+        self.openers = [phrase_pattern(w) for w in reported.get("openers") or []]
+        self.condemnations = [phrase_pattern(w) for w in reported.get("condemnations") or []]
 
         self.rules: list[Rule] = []
         for rule_id, spec in data["rules"].items():
@@ -115,8 +129,60 @@ class Classifier:
         }
 
     def _negated(self, text: str, start: int) -> bool:
-        before = text[max(0, start - 30):start].split()[-3:]
-        return any(word.strip(".,!?:;") in self.negations for word in before)
+        """True if a negation earlier in the same clause, at most a few words back, covers ``start``.
+
+        "INEC no dey ask anybody to pay money" is a warning: "no" reaches "pay".
+        Idioms that start with a negation word but negate nothing ("don't worry",
+        "no need", "don't miss") are skipped, so "Don't worry, just pay N2000"
+        and "no need to queue just pay N2000" still count as payment requests.
+        """
+        breaks = [m.end() for m in _CLAUSE_BREAK.finditer(text, 0, start)]
+        clause = " ".join(text[breaks[-1] if breaks else 0:start].split())
+        window = " ".join(clause.split()[-self.negation_window:])
+        offset = len(clause) - len(window)
+        for cue in self.negation_patterns:
+            for found in cue.finditer(window):
+                rest = window[found.start():]
+                if any(idiom.match(rest) for idiom in self.non_negating):
+                    continue
+                if self._is_condition(clause[: offset + found.start()]):
+                    continue
+                return True
+        return False
+
+    def _is_condition(self, before: str) -> bool:
+        """True if ``before`` ends with an opener like "anybody who", so a negation after it is a condition.
+
+        In "Anybody who doesn't send their BVN will lose their PVC" the "doesn't"
+        sets a condition for a threat; it does not advise against sending.
+        """
+        for opener in self.openers:
+            for found in opener.finditer(before):
+                if len(before[found.end():].split()) <= OPENER_REACH:
+                    return True
+        return False
+
+    def _condemned(self, text: str, start: int, end: int) -> bool:
+        """True if the sentence reports the request only to condemn it.
+
+        Needs both, in one sentence: an opener before the match ("anybody who",
+        "if someone", "duk wanda") and a condemning predicate after it ("is a
+        scammer", "na scammer", "dan damfara ne"). "Beware of scammers! Pay N2000"
+        (judgement before, other sentence), "pay N2000, no be scam" (a denial, not
+        a predicate in the list) and "Pay now. Anyone who calls this a scam is
+        jealous" (other sentence) still count as requests.
+        """
+        if not (self.openers and self.condemnations):
+            return False
+        breaks_before = [m.end() for m in _SENTENCE_BREAK.finditer(text, 0, start)]
+        sentence_start = breaks_before[-1] if breaks_before else 0
+        after_break = _SENTENCE_BREAK.search(text, end)
+        sentence_end = after_break.start() if after_break else len(text)
+        before, after = text[sentence_start:start], text[end:sentence_end]
+        return any(o.search(before) for o in self.openers) and any(c.search(after) for c in self.condemnations)
+
+    def _discounted(self, text: str, found: re.Match[str]) -> bool:
+        return self._negated(text, found.start()) or self._condemned(text, found.start(), found.end())
 
     def classify(self, text: str, extra: dict[str, int] | None = None) -> TextResult:
         """Score message text. ``extra`` adds rule points decided elsewhere."""
@@ -125,7 +191,7 @@ class Classifier:
         for rule in self.rules:
             for pattern, _label in rule.patterns:
                 found = next(
-                    (m for m in pattern.finditer(folded) if not (rule.negatable and self._negated(folded, m.start()))),
+                    (m for m in pattern.finditer(folded) if not (rule.negatable and self._discounted(folded, m))),
                     None,
                 )
                 if found:

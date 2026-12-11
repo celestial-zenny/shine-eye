@@ -9,6 +9,10 @@ Offline: no network, no page scans, no models. What it measures:
   (``Checker(scanner=None)``), so links count only through their domain score and
   the official registry. Positive = SUSPICIOUS or DANGEROUS. Also reports how often
   the reply language was detected correctly.
+* Negation (eval/negation.csv): anti-scam warnings that must not be flagged and
+  scams that use negation words themselves, with the same bot verdict.
+* Condemnation (eval/condemnation.csv): warnings that describe a request only to
+  condemn it ("anybody who asks you to pay is a scammer"), and scams using the same words.
 * A naive baseline for both: flag anything containing "inec".
 
 Precision/recall get Wilson 95% intervals. The sets are small and synthetic, so the
@@ -120,6 +124,31 @@ def eval_messages(path: Path) -> dict:
     }
 
 
+def eval_negation(path: Path) -> dict:
+    checker = Checker(scanner=None)
+    rows = []
+    for r in csv.DictReader(path.open(encoding="utf-8")):
+        v = checker.check(r["text"])
+        rows.append({**r, "verdict": v.verdict, "rules": sorted(v.text.rules), "text_score": v.text.score,
+                     "positive": r["label"] == "scam", "pred": v.verdict in ("SUSPICIOUS", "DANGEROUS")})
+    by_lang = defaultdict(list)
+    for r in rows:
+        by_lang[r["language"]].append(r)
+    return {
+        "overall": metrics(rows),
+        "warnings_flagged": sum(1 for r in rows if not r["positive"] and r["pred"]),
+        "warnings": sum(1 for r in rows if not r["positive"]),
+        "scams_missed": sum(1 for r in rows if r["positive"] and not r["pred"]),
+        "scams": sum(1 for r in rows if r["positive"]),
+        "by_language": {lang: {"n": len(rs), "warnings_flagged": sum(1 for r in rs if not r["positive"] and r["pred"]),
+                               "scams_missed": sum(1 for r in rs if r["positive"] and not r["pred"])}
+                        for lang, rs in sorted(by_lang.items())},
+        "errors": [{"id": r["id"], "language": r["language"], "label": r["label"], "verdict": r["verdict"],
+                    "text_score": r["text_score"], "rules": r["rules"], "text": r["text"]}
+                   for r in rows if r["positive"] != r["pred"]],
+    }
+
+
 def pct(x) -> str:
     return "n/a" if x is None else f"{100 * x:.1f}%"
 
@@ -178,16 +207,41 @@ def render(d: dict, m: dict) -> str:
     return "\n".join(out)
 
 
+def render_negation(n: dict, title: str = "## 3. Negation (held-out set, scanning off)",
+                    blurb: str = "Warnings must stay unflagged; scams that use negation words must still be flagged.") -> str:
+    out = [title, "", blurb, "", HEAD,
+           metric_row("ShineEye bot", n["overall"]), "",
+           f"Warnings flagged: {n['warnings_flagged']} of {n['warnings']}. "
+           f"Scams missed: {n['scams_missed']} of {n['scams']}.", "",
+           "| Language | n | Warnings flagged | Scams missed |", "|---|---|---|---|"]
+    for lang, v in n["by_language"].items():
+        out.append(f"| {lang} | {v['n']} | {v['warnings_flagged']} | {v['scams_missed']} |")
+    out += ["", "### Errors", ""]
+    out += [f"- {x['id']} [{x['language']}, {x['label']}] {x['verdict']}, text score {x['text_score']}, "
+            f"rules {x['rules'] or '-'}: \"{x['text']}\"" for x in n["errors"]] or ["None."]
+    out.append("")
+    return "\n".join(out)
+
+
 def main() -> None:
     d = eval_domains(HERE / "domains.csv")
     m = eval_messages(HERE / "messages.csv")
-    (HERE / "results.json").write_text(json.dumps({"domains": d, "messages": m}, indent=2, ensure_ascii=False) + "\n",
-                                       encoding="utf-8")
-    (HERE / "results.md").write_text(render(d, m), encoding="utf-8")
+    n = eval_negation(HERE / "negation.csv")
+    c = eval_negation(HERE / "condemnation.csv")
+    (HERE / "results.json").write_text(
+        json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    (HERE / "results.md").write_text(
+        render(d, m) + "\n" + render_negation(n) + "\n" + render_negation(
+            c, "## 4. Condemned requests (held-out set, scanning off)",
+            "Warnings that report a request only to condemn it must stay unflagged; scams using the same words "
+            "must still be flagged."), encoding="utf-8")
     for name, res in (("domains", d), ("messages", m)):
         o, b = res["overall"], res["baseline"]
         print(f"{name}: precision {pct(o['precision'])} recall {pct(o['recall'])} false alarms {o['fp']}/{o['fp'] + o['tn']}"
               f" | baseline precision {pct(b['precision'])} recall {pct(b['recall'])}")
+    print(f"negation: warnings flagged {n['warnings_flagged']}/{n['warnings']}, scams missed {n['scams_missed']}/{n['scams']}")
+    print(f"condemnation: warnings flagged {c['warnings_flagged']}/{c['warnings']}, scams missed {c['scams_missed']}/{c['scams']}")
 
 
 if __name__ == "__main__":

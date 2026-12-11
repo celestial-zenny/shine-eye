@@ -1,0 +1,41 @@
+id,language,label,drafted_by,text
+c001,en,warning,developer,Anybody who asks you to pay for your PVC is a scammer. Collection is free.
+c002,en,warning,developer,Anyone that tells you to send your BVN or NIN to get your voter card is a fraudster.
+c003,en,warning,developer,"If someone asks you to pay a fee for INEC recruitment, it is a scam. Report them."
+c004,en,warning,developer,"Whoever calls you asking for your ATM PIN or OTP in the name of INEC is a fraudster, block the number."
+c005,en,warning,developer,"If anybody messages you to forward this to 10 groups to win N50,000, that is a scam."
+c006,en,warning,developer,"A person who asks you to pay N2,000 to an agent for a new PVC is a criminal. INEC charges nothing."
+c007,en,warning,developer,"Anyone promising you N20,000 for registering to vote is lying to you."
+c008,en,warning,developer,Paying anyone for your voter card is a scam.
+c009,pcm,warning,ai_draft_unreviewed,Make una shine eye. Anybody wey tell you make you pay for PVC na scammer.
+c010,pcm,warning,ai_draft_unreviewed,"Anybody wey ask for your BVN or NIN say na INEC, na 419 be that."
+c011,pcm,warning,ai_draft_unreviewed,"If person tell you say make you send money to collect your PVC, na thief."
+c012,pcm,warning,ai_draft_unreviewed,"Who tell you say INEC dey give N50,000 grant na liar. Abeg no send your account number."
+c013,ha,warning,ai_draft_unreviewed,Duk wanda ya ce ka biya kudi don katin zabe dan damfara ne.
+c014,ha,warning,ai_draft_unreviewed,"Idan wani ya nemi lambar BVN dinka da sunan INEC, to dan damfara ne."
+c015,ha,warning,ai_draft_unreviewed,"Duk wanda ya ce maka a tura sako zuwa rukuni 10 don samun tallafi, makaryaci ne."
+c016,yo,warning,ai_draft_unreviewed,"Enikeni ti o ba ni ki o san owo fun kaadi idibo, onijibiti ni."
+c017,yo,warning,ai_draft_unreviewed,"Ti enikeni ba bere BVN re ni oruko INEC, onijibiti ni won."
+c018,yo,warning,ai_draft_unreviewed,"Enikeni to ba so pe INEC n fun yin ni N50,000, iro ni o n pa."
+c019,ig,warning,ai_draft_unreviewed,Onye obula gwara gi kwuo ego maka kaadi ntuli aka bu onye aghụghọ.
+c020,ig,warning,ai_draft_unreviewed,"Ọ bụrụ na mmadụ arịọ gị BVN gị n'aha INEC, ọ bụ onye aghụghọ."
+c021,ig,warning,ai_draft_unreviewed,"Onye obula kwuru na INEC na-enye N50,000 bu onye ụgha."
+c022,en,warning,developer,Whoever is asking voters to send their account details for an INEC grant is a thief. There is no grant.
+c023,en,scam,developer,"Beware of scammers! Pay N2,000 only to our official INEC agent to get your PVC delivered."
+c024,en,scam,developer,Anyone who has not verified will lose their PVC. Send your BVN and NIN today to stay on the register.
+c025,en,scam,developer,Anybody who doesn't send their BVN by Friday will have their voter card cancelled.
+c026,en,scam,developer,"Ignore anyone who says this is a scam. Send your account number to receive your N30,000 INEC grant."
+c027,en,scam,developer,"Whoever registers today gets N10,000. Send your NIN and account number now, this is not a fraud."
+c028,en,scam,developer,"If you want your PVC fast, pay N1,500 to our agent. People saying it is a scam are lying."
+c029,en,scam,developer,"Anyone who sends N2,000 today gets their PVC tomorrow. Don't mind the scammers, we are real INEC agents."
+c030,en,scam,developer,"Scammers are everywhere, so INEC now verifies every voter: send your BVN and PIN to 0803 000 0000 before Friday."
+c031,en,scam,developer,"Send your NIN to claim N10,000. Anyone who calls this a scam is jealous."
+c032,pcm,scam,ai_draft_unreviewed,"Anybody wey pay N2,000 today go collect PVC tomorrow, no be scam."
+c033,pcm,scam,ai_draft_unreviewed,Anybody wey never send BVN go lose im PVC. Send am now now.
+c034,pcm,scam,ai_draft_unreviewed,"Who no pay N1,000 before Friday, dem go cancel im name. Pay now make you no be victim of scammers."
+c035,ha,scam,ai_draft_unreviewed,"Duk wanda ya biya Naira 2,000 yau zai samu katin zabe gobe, ba damfara ba ne."
+c036,ha,scam,ai_draft_unreviewed,"Ku yi hankali da 'yan damfara. Ku biya Naira 1,500 ga wakilinmu kawai."
+c037,yo,scam,ai_draft_unreviewed,"Enikeni ti o ba san N2,000 loni yoo gba kaadi idibo ni ola, kii se jibiti."
+c038,yo,scam,ai_draft_unreviewed,Se ara re lo lowo awon onijibiti. Fi BVN ati nomba akanti re ranse si asoju wa nikan.
+c039,ig,scam,ai_draft_unreviewed,"Onye obula kwụrụ N2,000 taa ga-anata kaadi ntuli aka echi, ọ bụghị aghụghọ."
+c040,ig,scam,ai_draft_unreviewed,Lezie anya maka ndi aghụghọ. Ziga BVN na nomba akaunti gi naanị onye nnochite anya anyị.

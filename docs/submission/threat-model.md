@@ -97,7 +97,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | --- | --- | --- |
 | ShineEye itself used for persuasion or targeting | No feature profiles, targets or messages voters unprompted. The bot only answers messages sent to it. Nothing is partisan. | Low. |
 | A false SAFE gives a scam credibility | SAFE only for the official registry. An unknown link gets at most "No signs found" with a tip. | A lapsed and re-registered official domain (see Spoofing). |
-| A false DANGEROUS discourages people from sharing genuine INEC information or anti-scam warnings | Reasons are shown, so readers can judge for themselves. | **Measured, and real:** in the evaluation, 2 of 6 anti-scam warnings and 1 of 8 genuine INEC notices were flagged. |
+| A false DANGEROUS discourages people from sharing genuine INEC information or anti-scam warnings | Reasons are shown, so readers can judge for themselves. | **Measured, and real:** in the evaluation, 1 of 6 anti-scam warnings is flagged (2 before the condemned-request fix) and 0 of 8 genuine INEC notices (1 before the negation fix). Held-out negation and condemnation sets: 0 of 21 and 0 of 22 warnings flagged. |
 | Probing INEC's own systems | Official domains are never scanned (bot and pipeline). The demo and tests run offline on fabricated sites. | None found. |
 
 ## 4. Residual risks, ranked
