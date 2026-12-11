@@ -28,6 +28,7 @@ NEGATION_WINDOW = 6  # words before a match that a negation can reach, inside on
 _CLAUSE_BREAK = re.compile(r"[!?;:()\n]|\s[-–—]\s|(?<!\d)[.,]|[.,](?!\d)")
 # A sentence ends at . ! ? ; : or a new line (a full stop between digits does not count).
 _SENTENCE_BREAK = re.compile(r"[!?;:\n]|(?<!\d)\.|\.(?!\d)")
+DENIAL_REACH = 3  # words before "fake" in which a negation denies it ("not a fake message")
 OPENER_REACH = 2  # words between "anybody who" and a negation for it to be a condition
 
 # Hausa hooked letters do not decompose under NFKD.
@@ -108,6 +109,11 @@ class Classifier:
         reported = data.get("reported_requests") or {}
         self.openers = [phrase_pattern(w) for w in reported.get("openers") or []]
         self.condemnations = [phrase_pattern(w) for w in reported.get("condemnations") or []]
+        described = data.get("described_scams") or {}
+        self.scam_words = [phrase_pattern(w) for w in described.get("scam_words") or []]
+        self.reporting_verbs = [phrase_pattern(w) for w in described.get("reporting_verbs") or []]
+        self.contrasts = [phrase_pattern(w) for w in described.get("contrasts") or []]
+        self.self_offers = [phrase_pattern(w) for w in described.get("self_offers") or []]
 
         self.rules: list[Rule] = []
         for rule_id, spec in data["rules"].items():
@@ -181,8 +187,40 @@ class Classifier:
         before, after = text[sentence_start:start], text[end:sentence_end]
         return any(o.search(before) for o in self.openers) and any(c.search(after) for c in self.condemnations)
 
+    def _described(self, text: str, start: int) -> bool:
+        """True if the clause describes a scam's request instead of making one.
+
+        Needs, earlier in the same clause, a scam word ("fake", "fraudsters",
+        "bogi", "iro") and after it a reporting verb ("asking", "demand", "dey
+        collect", "neman") before the match: "a fake INEC link asking for a form
+        fee". The clause also ends at a contrast ("but", "so", "amma"), so in
+        "scammers ask N10,000 but we ask only N2,000, pay here" the request
+        still counts, and a denied scam word ("not a fake message asking you to
+        send your BVN") does not count. A message that points to the sender's own
+        agent or account anywhere ("send it to our agent", "wakilinmu") is not
+        describing someone else's scam, so nothing in it is discounted this way.
+        """
+        if not (self.scam_words and self.reporting_verbs):
+            return False
+        if any(offer.search(text) for offer in self.self_offers):
+            return False
+        breaks = [m.end() for m in _CLAUSE_BREAK.finditer(text, 0, start)]
+        clause = text[breaks[-1] if breaks else 0:start]
+        cut = max((m.end() for c in self.contrasts for m in c.finditer(clause)), default=0)
+        clause = clause[cut:]
+        for word in self.scam_words:
+            for found in word.finditer(clause):
+                lead = " ".join(clause[: found.start()].split()[-DENIAL_REACH:])
+                if any(neg.search(lead) for neg in self.negation_patterns):
+                    continue
+                rest = clause[found.end():]
+                if any(verb.search(rest) for verb in self.reporting_verbs):
+                    return True
+        return False
+
     def _discounted(self, text: str, found: re.Match[str]) -> bool:
-        return self._negated(text, found.start()) or self._condemned(text, found.start(), found.end())
+        return (self._negated(text, found.start()) or self._condemned(text, found.start(), found.end())
+                or self._described(text, found.start()))
 
     def classify(self, text: str, extra: dict[str, int] | None = None) -> TextResult:
         """Score message text. ``extra`` adds rule points decided elsewhere."""

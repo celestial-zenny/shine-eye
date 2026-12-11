@@ -324,7 +324,12 @@ Links in it are scanned for real unless you pass `--no-scan`.
    ni", "bu onye aghugho"). So "Anybody wey ask you to pay na scammer" is a
    warning, but "Beware of scammers! Pay N2,000" and "pay N2,000, no be scam"
    are still scams, and "anybody who doesn't send their BVN will lose their
-   PVC" is a threat, not advice. Matching ignores case, accents and tone marks.
+   PVC" is a threat, not advice. A request that a warning only describes is
+   skipped too: a scam word and then a reporting verb before it in the same
+   clause ("a fake INEC link asking for a form fee", "fraudsters dey ask for
+   BVN", "sakon bogi da ke neman kudi"). "But", "so" and "amma" start a new
+   clause, and a message that points to the sender's own agent ("send it to
+   our agent") is never treated as a description. Matching ignores case, accents and tone marks.
 5. The verdict is the worse of the link and text levels: **DANGEROUS**,
    **SUSPICIOUS**, or **SAFE** (all links official and no text warning). When
    nothing is found and no official link is present, the bot says it found
