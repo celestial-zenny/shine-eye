@@ -60,7 +60,9 @@ One Python package (`shineeye_hunter`) holds every backend part. One Docker imag
   - 30+ is SUSPICIOUS and 60+ is DANGEROUS.
 - **Replies:** in the detected language, as a voice note first, then text.
 - **Voices:**
-  - Recorded native-speaker clips come first: English and Hausa have all 25 sentences recorded.
+  - Recorded native-speaker clips come first: English and Hausa have all 25 sentences recorded, Efik/Ibibio 9.
+    The speakers read the drafted sentences as written, with natural delivery; that was not a formal
+    review of the wording.
   - Otherwise Meta's MMS text-to-speech runs locally (no outside API).
   - If speech fails, the reply is text only.
 

@@ -83,6 +83,10 @@ browser request is passed through to the network.
 | Efik/Ibibio | 9/25 | Tips and footer not recorded yet, so replies are text only |
 | Pidgin, Yoruba, Igbo | 0/25 | Machine voice (Meta MMS), not yet reviewed by native speakers |
 
+The English, Hausa and Efik/Ibibio voice notes were recorded by native speakers, who read the drafted
+sentences as written, with natural delivery. They didn't flag any errors, but this was not a formal
+review of the wording or the scam keywords.
+
 A native Hausa speaker reviewed two Hausa scam phrases ("ku tura", "ku biya"), and they were added to
 the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGEROUS) instead of 45.
 
@@ -95,6 +99,8 @@ the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGERO
   and the scam-rule points were tuned on test examples, not measured on approved real scam messages.
 - **Translations are first drafts.** The Pidgin, Hausa, Yoruba, Igbo, Fulfulde and Efik/Ibibio reply
   texts and keywords still need full native-speaker review; only two Hausa phrases are confirmed so far.
+  The Hausa and Efik/Ibibio reply sentences that were recorded were read aloud by native speakers as
+  written, without changes, but that was not a formal review.
 - **Some fakes need a hardcoded list.** A fake with no INEC wording at all (for example `gvly.xyz`) is
   only caught because it is on a known-bad list; page similarity should catch these on its own.
 - **The bot has not been tested on a live WhatsApp number yet.** It is tested against simulated Meta

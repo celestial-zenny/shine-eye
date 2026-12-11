@@ -146,8 +146,9 @@ How to work in this repo from a cloud session (learned the hard way):
   Speech runs locally with Meta MMS TTS (CC-BY-NC 4.0, no outside API) for en, pcm, ha, yo and
   ig (`facebook/mms-tts-ibo`), set by `about.voice` in translations.yaml; `VOICE_REQUIRED` in
   `bot/translations.py` makes `--check-translations` fail if any of these five loses its voice.
-  Fulfulde and Efik/Ibibio are text-only while `english_backup` is on. No voice has been
-  listened to by a native speaker yet.
+  Fulfulde and Efik/Ibibio are text-only while `english_backup` is on. No MMS voice has been
+  listened to by a native speaker yet. The recorded en/ha/efi clips were read by native speakers as
+  written, with natural intonation, no errors flagged; docs call that "not a formal review" (2026-12-11).
 - Recorded human voices come first (`ClipLibrary` in `bot/voice.py`): native speakers record each
   fixed reply sentence once into `voices/<lang>/<section>_<key>.<ext>` (any phone format).
   `shineeye bot --clips-script <lang>` writes the script (25 clips per language; templates with a
