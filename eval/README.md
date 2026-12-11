@@ -58,6 +58,9 @@ None of INEC's five official domains was flagged.
   wide, so they are a smoke test only.
 - The message author knew the rule *categories* (payment, personal data, chain sharing...) from
   the project notes, though not the phrase lists. That can bias the set towards what the rules look for.
+- **8 of the 319 domains overlap with the unit tests or the scorer's lists** (2 fakes:
+  `lnecnigeria.org`, `inecnigeria.com`; 6 benign, such as `google.com` and the free hosts
+  `vercel.app`, `netlify.app` and `blogspot.com`). No message overlaps.
 - **Page scanning was off**, so clone detection, the logo/form checks and the visual similarity
   thresholds are not measured here. They still need calibrating against real clones (see `CLAUDE.md`).
 

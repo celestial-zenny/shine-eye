@@ -1,0 +1,139 @@
+# Threat model (STRIDE)
+
+ShineEye is a security tool, so it is a target in its own right. It handles messages forwarded by
+voters, opens pages built by criminals, and publishes evidence about them. This document lists what
+can go wrong, what the code already does about it, and what risk is **left over**. Every mitigation
+below points at code or a test in this repository. "Planned" means not built yet.
+
+Written 11 December 2026 against `main` plus the evaluation and offline demo commits. Reviewed by the
+developer only; no outside security review has been done.
+
+## 1. System and trust boundaries
+
+```
+ Voter's phone ──► WhatsApp (Meta) ──►[B1]── Bot webhook (Azure Container Apps)
+                                                │  links ─►[B2]── Headless Chromium ──► suspect website (internet)
+                                                ▼
+                                   bot SQLite: hashed counts only
+ Certificate Transparency logs ──►[B3]── Hunter ──► hits + fingerprints (SQLite, Azure Files)
+                                                │
+               Reviewer (team member) ──►[B4]── takedown review ──► evidence pack (PDF) ──► registrar / host (sent by hand)
+                                                │
+                                   shineeye sync ──►[B5]── Supabase (public read) ──► Dashboard (Vercel, public)
+```
+
+| Boundary | What crosses it | Who is on the far side |
+| --- | --- | --- |
+| B1 | Forwarded messages, sender phone number (from Meta) | Anyone with WhatsApp, including scammers testing the bot |
+| B2 | Our browser loads a page the scammer controls | The scammer's server, scripts and redirects |
+| B3 | Domain names from public certificate logs | Anyone who can get a certificate, i.e. anyone |
+| B4 | A human decision that a site is fake | A team member |
+| B5 | Website evidence, published | The public, including the scammers |
+
+**Assets to protect:** voters' identity and the fact that they checked a link (privacy); the
+correctness of verdicts (a wrong SAFE can cost someone their BVN); the integrity of evidence packs;
+the bot's availability during an election; the team's credentials (WhatsApp token, Supabase service
+key, Azure); and INEC's own systems, which ShineEye must never touch.
+
+## 2. STRIDE analysis
+
+Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
+
+### Spoofing
+
+| Threat | L / I | Mitigation in place | Residual |
+| --- | --- | --- | --- |
+| Forged webhook calls pretending to be WhatsApp, to make the bot send messages or fill its counts | M / M | Every call is checked against Meta's `X-Hub-Signature-256` with the app secret. Unsigned or bad calls get 403 (`bot/whatsapp.py`, `tests/test_bot_webhook.py`). The verify token is needed for the handshake. | Low, if the app secret stays secret. |
+| A scam site pretends to be an official INEC link to get a SAFE verdict | M / H | SAFE only for exact hosts in `bot/data/official_links.yaml`, matched after normalisation. Lookalikes, subdomain tricks (`inecnigeria.org.verify-ng.xyz`) and punycode are scored instead (`tests/test_bot.py`, eval set). | The registry is our own list: INEC publishes none. If an official domain lapsed and a scammer registered it, ShineEye would call it SAFE. `inec.gov.ng` is unconfirmed and should be dropped. |
+| Scammers set up a fake "ShineEye" WhatsApp number or dashboard | M / M | Every reply ends with "ShineEye is an automatic check and can make mistakes". The dashboard's "Check a link on WhatsApp" button will carry the one real number. | Not mitigated technically. Depends on publicising one official number (the dashboard button stays hidden until the bot has one). |
+
+### Tampering
+
+| Threat | L / I | Mitigation in place | Residual |
+| --- | --- | --- | --- |
+| A phishing page injects content into its own takedown pack (HTML/JS in its title or field names) | M / H | Everything from the page is HTML-escaped. The PDF is printed from our own HTML with JavaScript off and every request aborted (`takedown/pack.py`, `tests/test_takedown.py`). | Low. |
+| Someone changes the evidence after it was captured | L / H | The pack records the screenshot's SHA-256 and the PDF's SHA-256. The review decision is stored with name and time (`takedown/cases.py`). The sync skips a pack whose hash changed. | The hashes live in the same database an attacker with server access could edit. No external timestamping. |
+| Changes to scoring rules, the registry or translations sneak in | L / H | All of them are YAML in the repo, changed by pull request, with CI and secret scanning. | One developer reviews their own changes. |
+| A forwarded message is crafted to push the classifier to a wrong verdict | H / M | Rules are simple and published. A message that names INEC but links elsewhere gets extra points. | **Open.** Scammers can avoid the listed phrases. The [evaluation](../../eval/README.md) shows scams with few keywords and no link getting NO_SIGNS. |
+
+### Repudiation
+
+| Threat | L / I | Mitigation in place | Residual |
+| --- | --- | --- | --- |
+| "Nobody confirmed this site; ShineEye accused us automatically" | M / M | A pack cannot be built until a named reviewer confirms the site (`takedown pack` refuses, `tests/test_takedown.py`). The pack shows who confirmed it and when. Nothing is sent automatically. | Reviewer names appear in public pack PDFs: see Information disclosure. |
+| A scammer claims the evidence was faked | L / M | Fresh screenshot with capture time and SHA-256, plus registry data with its source (RDAP or WHOIS). | No third-party attestation of capture time. |
+
+### Information disclosure
+
+| Threat | L / I | Mitigation in place | Residual |
+| --- | --- | --- | --- |
+| Voters' phone numbers or messages leak from our systems | M / H | Never stored or logged. Only an HMAC-SHA256 of the sender (secret salt, 64 bits kept) and daily verdict counts. A test checks the database and logs (`tests/test_bot.py`). | **Meta (WhatsApp) processes every message** under its own terms. That is outside our control and must be said plainly to users. |
+| Hashed sender IDs are linked across days | L / M | Keyed hash, so it cannot be reversed without the salt. Salt from Key Vault. | `bot_senders` rows and language choices are **kept indefinitely** and use the same salt every day, so one person's activity can be linked across days by someone holding the database. Planned: daily salts or 30-day pruning. |
+| **Scanning a forwarded link tells the scammer it was opened.** A link with a per-victim token (`?id=...`) gets a request from our server | M / M | The scanner sends no cookies, never submits forms, and answers every non-GET with an empty 204 inside the browser. Results are cached for 6 h by URL hash, so repeats are not re-fetched. | **Open.** The page GET itself still reaches the scammer, with the full URL. This confirms that *someone* checked that link, though not who. Planned: let users ask for a "domain-only" check that never opens the page. |
+| Personal data found on scam pages ends up on the public dashboard | M / M | Sync strips query strings, fragments and runs of 7+ digits from URLs. Registrant data is never collected. Rejected sites and reviewer notes are never published (`sync/collect.py`, `tests/test_sync.py`). | Screenshots of a page could show personal data a scammer typed into it. Low likelihood, but nothing blurs them. |
+| Reviewer names are published | M / L | Names appear only in pack PDFs, not in the dashboard rows. | **Open:** pack PDFs are in a public bucket and name the reviewer, who could then be targeted by the scammers. Planned: role names ("ShineEye reviewer 1") in public packs. |
+| Credentials leak | L / H | Environment variables or Key Vault only, through a managed identity. `BotConfig` hides secrets from `repr`. GitGuardian scans every PR. The dashboard holds only the read-only anon key, server-side. | Laptop compromise of the developer would expose the Supabase service key. |
+
+### Denial of service
+
+| Threat | L / I | Mitigation in place | Residual |
+| --- | --- | --- | --- |
+| Message floods during an election | M / H | 30 messages per sender per hour. At most 3 links per message and 2 page scans at a time. The webhook answers 200 at once and works in the background. Duplicate deliveries are ignored. | Limits are in memory, so only one replica can run. A flood from many numbers would queue scans; Meta's own limits are the real ceiling. |
+| A page built to hang or crash the scanner (endless loading, huge pages) | M / M | Hard timeout (15 s) on every capture. Scripts and stylesheets above 2 MB are not hashed; text is capped at 20,000 characters. Dialogs are dismissed. Downloads and service workers are off. | A memory-hungry page could still crash Chromium; the scan fails and the bot falls back to the domain score. |
+| Certificate-feed floods or outage | M / L | Domain-only scoring is cheap; duplicates are skipped. A self-hosted certstream server can replace the public feed. | If the feed is down, new fakes are not seen until it returns. |
+| The free Supabase project pauses after a week idle | H / L | A scheduled keep-alive workflow. | The dashboard goes stale if the workflow fails. The bot does not depend on it. |
+
+### Elevation of privilege
+
+| Threat | L / I | Mitigation in place | Residual |
+| --- | --- | --- | --- |
+| **Server-side request forgery:** a forwarded link to `http://169.254.169.254/` or `http://localhost` makes our scanner load internal pages | M / H | The bot scans a link only if *every* address its host resolves to is public (`bot/checker.py: is_public_host`, tested). Only `http(s)` links are scanned. | **Open, and the most important fix left.** The check runs once, before the browser starts. A public page can still **redirect** or load sub-resources from a private address, and DNS can change between the check and the load (DNS rebinding). Planned: re-check every request's resolved address inside the browser route guard, or send the scanner through an egress proxy that refuses private ranges. |
+| Exploit in Chromium from a malicious page | L / H | Headless Chromium kept current with Playwright. JavaScript runs, but no downloads, no service workers and no clicks. The container runs as a non-root user (uid 10001). Secrets come through the managed identity, not files. | A Chromium zero-day would run as that user inside the bot container, which holds the WhatsApp token. Planned: run scans in a separate container without the secrets. |
+| Pack HTML or the dashboard used to attack the people reading them | L / M | Suspect domains are defanged (`inec-pvc[.]xyz`) and never linked. The dashboard has a strict Content-Security-Policy and no third-party scripts. | Low. |
+
+## 3. Safety threats specific to elections
+
+| Threat | Mitigation | Residual |
+| --- | --- | --- |
+| ShineEye itself used for persuasion or targeting | No feature profiles, targets or messages voters unprompted. The bot only answers messages sent to it. Nothing is partisan. | Low. |
+| A false SAFE gives a scam credibility | SAFE only for the official registry. An unknown link gets at most "No signs found" with a tip. | A lapsed and re-registered official domain (see Spoofing). |
+| A false DANGEROUS discourages people from sharing genuine INEC information or anti-scam warnings | Reasons are shown, so readers can judge for themselves. | **Measured, and real:** in the evaluation, 2 of 6 anti-scam warnings and 1 of 8 genuine INEC notices were flagged. |
+| Probing INEC's own systems | Official domains are never scanned (bot and pipeline). The demo and tests run offline on fabricated sites. | None found. |
+
+## 4. Residual risks, ranked
+
+1. **SSRF through redirects or DNS rebinding in the bot's scanner.** Fix before running the bot
+   publicly at scale: re-check resolved addresses for every browser request.
+2. **Text-rule evasion.** Simple phrase rules miss reworded scams. Mitigated partly by the domain score
+   and page scan. Needs real, approved scam messages to measure and improve.
+3. **Link-open confirmation to scammers** when a forwarded link is scanned.
+4. **Lookalikes without the word "INEC"** are missed by the domain score (1 of 12 caught in the
+   evaluation). Only the page scan can catch them.
+5. **Reviewer names in public packs**, and indefinite retention of hashed sender IDs.
+6. **Meta processes all WhatsApp content.** This is inherent to using WhatsApp and must be in the bot's
+   welcome text.
+7. **A single developer, no outside review** of the code or of the translations.
+
+## 5. Privacy metrics
+
+Measured from the code and schema on 11 December 2026.
+
+| Metric | Value | Where it is checked |
+| --- | --- | --- |
+| Personal fields stored per bot message | **0** (no phone number, no text, no URL) | `bot/store.py` schema; `tests/test_bot.py` greps the database and logs |
+| Sender identifier kept | HMAC-SHA256 with a secret salt, cut to **64 bits** | `bot/store.py: hash_sender` |
+| Retention of message content | **None**: processed in memory, then dropped | `bot/service.py` |
+| Retention of page-scan cache | **6 hours**, keyed by SHA-256 of the URL, summary only | `bot/store.py: CACHE_TTL` |
+| Retention of hashed senders and language choices | **Indefinite** (to fix: see residual risk 5) | `bot/store.py` |
+| Bot data published | **0 tables**: sync never reads bot tables | `sync/collect.py`, `tests/test_sync.py` |
+| Registrant personal data collected for packs | **0 fields** (registrar, dates and abuse contacts only) | `takedown/lookup.py`, `tests/test_takedown.py` |
+| Requests leaving the machine in the offline demo | **0**: browser DNS disabled, Python sockets off, every request served from local files | `tests/test_demo.py` |
+| Data sent to outside AI services | **0**: CLIP and speech run locally | `clone/embedding.py`, `bot/voice.py` |
+
+## 6. How to reproduce the claims here
+
+```bash
+pytest -q                     # all tests, offline
+shineeye demo                 # the full pipeline on fabricated sites, network off
+python eval/run_eval.py       # the false-alarm and miss figures quoted above
+```
