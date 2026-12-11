@@ -220,6 +220,15 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `demo/` + `demo_cli.py` (offline demo), `eval/` (evaluation), `dashboard/` (Next.js),
 `Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
+- Screenshot checking (branch `claude/screenshot-ocr`, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
+  Azure AI Document Intelligence `prebuilt-read` (REST 2024-11-30; AI Vision Image Analysis 4.0 is
+  deprecated and not in South Africa North), polls, then DELETEs the analyze result so Azure drops the
+  picture at once. Key only sent to the configured host. `WhatsAppClient.download_media` (Graph media ID ->
+  URL -> bytes, size-capped). `Bot.read_image` runs after the rate limit; caption + OCR text are checked as
+  one message; failures fall back to the caption or the `unsupported` reply. Env
+  `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`/`_KEY`; `shineeye bot --simulate-image FILE`; Bicep `enableOcr`,
+  `ocrSku` (F0/S0). Tested only against fakes (`tests/test_ocr.py`); never run against the real service.
+
 ## Open issues
 
 - Security (from the threat model): SSRF fixed 2026-12-11 with `clone/egress.py`, a local proxy that

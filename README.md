@@ -287,6 +287,12 @@ shineeye bot --simulate "Pay N2,000 for your PVC" --no-scan --language ha --voic
 `--simulate` prints the exact reply plus a table of every signal behind it.
 Links in it are scanned for real unless you pass `--no-scan`.
 
+**Screenshots.** With `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT` and `AZURE_DOCUMENT_INTELLIGENCE_KEY`
+set, the bot reads the text in a forwarded picture (JPEG/PNG, up to 4 MB) with Azure AI Document
+Intelligence, asks Azure to delete the picture right away, and checks the caption and the picture's
+text together. `shineeye bot --simulate-image shot.png --no-scan` does the same for a local file.
+See `docs/azure.md` section 6.1.
+
 **How a message is checked**
 
 1. Up to three links are pulled out of the text, including bare domains

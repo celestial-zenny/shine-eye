@@ -47,6 +47,10 @@ built into the code and covered by tests.
 - **The image model only compares screenshots** of suspect pages with real INEC pages. It never sees
   anything about voters.
 - **Speech runs locally.** No message is sent to an outside AI service to make the voice note.
+- **Screenshots, if someone sends one (when this feature is turned on),** go to our own Azure AI
+  Document Intelligence account to read the text. The bot then asks Azure to delete the picture and
+  the result at once, instead of Azure's default of 24 hours, and keeps neither itself. The text is
+  checked like a typed message and then dropped; only the verdict count is kept.
 - **Real voices come from people who agreed.** Recorded clips are used only from native speakers who
   agreed in writing to their voice being used.
 - **Accuracy is not overstated.** The [testing evidence](testing.md) lists real numbers and known limits.

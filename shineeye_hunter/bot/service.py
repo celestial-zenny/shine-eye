@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from shineeye_hunter.bot.checker import Checker, PageScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
+from shineeye_hunter.bot.ocr import MAX_IMAGE_BYTES, DocumentReader, OcrUnavailable
 from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
 from shineeye_hunter.bot.translations import Translations
 from shineeye_hunter.bot.voice import ClipLibrary, VoiceNotes, speakable
@@ -28,7 +29,7 @@ class Reply:
 class Bot:
     def __init__(self, config: BotConfig, checker: Checker | None = None,
                  translations: Translations | None = None, sender=None,
-                 voices: VoiceNotes | None = None) -> None:
+                 voices: VoiceNotes | None = None, reader: DocumentReader | None = None) -> None:
         self.config = config
         self.store = BotStore(config.db)
         if checker is None:
@@ -42,6 +43,27 @@ class Bot:
             voices = VoiceNotes({code: self.translations.voice(code) for code in self.translations.languages},
                                 clips=ClipLibrary())
         self.voices = voices
+        if reader is None and config.ocr_endpoint and config.ocr_key:
+            reader = DocumentReader(config.ocr_endpoint, config.ocr_key)
+        self.reader = reader  # reads screenshots; None = only an image's caption is checked
+
+    def read_image(self, message: IncomingMessage) -> str:
+        """Text in a received picture, from OCR; "" when there is none or it can't be read.
+
+        The picture is downloaded into memory, read, and dropped. Nothing about it is logged except
+        that reading failed and why (never its content).
+        """
+        if (message.kind != "image" or not message.media_id or self.reader is None
+                or not hasattr(self.sender, "download_media")):
+            return ""
+        try:
+            data, mime_type = self.sender.download_media(message.media_id, MAX_IMAGE_BYTES)
+            return self.reader.read(data, mime_type or message.mime_type)
+        except OcrUnavailable as exc:
+            log.info("screenshot not read: %s", exc)
+        except Exception as exc:
+            log.info("screenshot not read: %s", type(exc).__name__)
+        return ""
 
     def check(self, text: str, language: str | None = None) -> tuple[Verdict, str]:
         """Check ``text``; ``language`` (a picked reply language) beats detection."""
@@ -77,6 +99,14 @@ class Bot:
         if not self.limiter.allow(who):
             log.info("rate limited sender=%s", who)
             return plain(self.translations.message(language, "rate_limited"), key="rate_limited")
+        if message.kind == "image":
+            # Check the caption and the text in the picture together.
+            screenshot = self.read_image(message)
+            if screenshot:
+                message = IncomingMessage(message.id, message.sender, message.kind,
+                                          f"{message.text}\n{screenshot}".strip())
+                if not chosen:
+                    language = self.checker.classifier.detect_language(message.text)
         if message.kind not in CHECKABLE or not message.text.strip():
             self.store.record(who, "UNSUPPORTED", language)
             log.info("unsupported message sender=%s kind=%s", who, message.kind)

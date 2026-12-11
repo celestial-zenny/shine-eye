@@ -41,10 +41,13 @@ class BotConfig:
     max_scans: int = 2          # SHINEEYE_BOT_MAX_SCANS: pages scanned at once
     max_per_hour: int = 30      # SHINEEYE_BOT_MAX_PER_HOUR per sender, 0 = no limit
     reply_mode: str = "voice+text"  # SHINEEYE_BOT_REPLY: voice+text, voice or text
+    ocr_endpoint: str = ""      # AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT: reads screenshots; empty = off
+    ocr_key: str = field(default="", repr=False)  # AZURE_DOCUMENT_INTELLIGENCE_KEY
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
-                f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r})")
+                f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r}, "
+                f"ocr={bool(self.ocr_endpoint and self.ocr_key)})")
 
     @classmethod
     def from_env(cls) -> "BotConfig":
@@ -67,4 +70,6 @@ class BotConfig:
             max_scans=int(env.get("SHINEEYE_BOT_MAX_SCANS", "2")),
             max_per_hour=int(env.get("SHINEEYE_BOT_MAX_PER_HOUR", "30")),
             reply_mode=_reply_mode(env.get("SHINEEYE_BOT_REPLY", "voice+text")),
+            ocr_endpoint=env.get("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT", "").strip(),
+            ocr_key=env.get("AZURE_DOCUMENT_INTELLIGENCE_KEY", "").strip(),
         )
