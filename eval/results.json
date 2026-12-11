@@ -272,24 +272,24 @@
     "overall": {
       "n": 88,
       "tp": 41,
-      "fp": 3,
+      "fp": 2,
       "fn": 4,
-      "tn": 40,
-      "precision": 0.9318181818181818,
+      "tn": 41,
+      "precision": 0.9534883720930233,
       "precision_ci": [
-        0.8177467866338279,
-        0.9765410298271597
+        0.8454422407613695,
+        0.9871510096826803
       ],
       "recall": 0.9111111111111111,
       "recall_ci": [
         0.792661488316343,
         0.9648894518657969
       ],
-      "f1": 0.9213483146067416,
-      "false_positive_rate": 0.06976744186046512,
+      "f1": 0.9318181818181819,
+      "false_positive_rate": 0.046511627906976744,
       "fpr_ci": [
-        0.024011153791962503,
-        0.18609268553034927
+        0.012848990317319689,
+        0.15455775923863058
       ]
     },
     "baseline": {
@@ -319,24 +319,24 @@
       "en": {
         "n": 30,
         "tp": 15,
-        "fp": 2,
+        "fp": 1,
         "fn": 1,
-        "tn": 12,
-        "precision": 0.8823529411764706,
+        "tn": 13,
+        "precision": 0.9375,
         "precision_ci": [
-          0.6566315750229009,
-          0.967120919987079
+          0.7167073163197013,
+          0.9888809426916687
         ],
         "recall": 0.9375,
         "recall_ci": [
           0.7167073163197013,
           0.9888809426916687
         ],
-        "f1": 0.9090909090909091,
-        "false_positive_rate": 0.14285714285714285,
+        "f1": 0.9375,
+        "false_positive_rate": 0.07142857142857142,
         "fpr_ci": [
-          0.040093073737921175,
-          0.39941907763863693
+          0.012721886112291636,
+          0.3146926955395781
         ],
         "baseline": {
           "n": 30,
@@ -555,7 +555,7 @@
     "by_category": {
       "benign/anti_scam_warning": {
         "n": 6,
-        "flagged": 1
+        "flagged": 0
       },
       "benign/civic_education": {
         "n": 5,
@@ -610,8 +610,7 @@
       },
       "benign": {
         "SAFE": 8,
-        "NO_SIGNS": 32,
-        "DANGEROUS": 1,
+        "NO_SIGNS": 33,
         "SUSPICIOUS": 2
       }
     },
@@ -665,19 +664,6 @@
       }
     ],
     "false_alarms": [
-      {
-        "id": "m021",
-        "language": "en",
-        "category": "anti_scam_warning",
-        "verdict": "DANGEROUS",
-        "text_score": 60,
-        "rules": [
-          "claims_inec",
-          "fake_portal",
-          "payment"
-        ],
-        "text": "Scam alert! People are sharing a fake INEC recruitment link asking for a form fee. INEC does not charge for ad-hoc staff applications. Report such links."
-      },
       {
         "id": "m025",
         "language": "en",
@@ -937,6 +923,183 @@
           "fake_portal"
         ],
         "text": "Onye obula kwụrụ N2,000 taa ga-anata kaadi ntuli aka echi, ọ bụghị aghụghọ."
+      }
+    ]
+  },
+  "quoted": {
+    "overall": {
+      "n": 38,
+      "tp": 11,
+      "fp": 5,
+      "fn": 5,
+      "tn": 17,
+      "precision": 0.6875,
+      "precision_ci": [
+        0.4440393186673406,
+        0.8583556494803894
+      ],
+      "recall": 0.6875,
+      "recall_ci": [
+        0.4440393186673406,
+        0.8583556494803894
+      ],
+      "f1": 0.6875,
+      "false_positive_rate": 0.22727272727272727,
+      "fpr_ci": [
+        0.10122890794820358,
+        0.4344035606295935
+      ]
+    },
+    "warnings_flagged": 5,
+    "warnings": 22,
+    "scams_missed": 5,
+    "scams": 16,
+    "by_language": {
+      "en": {
+        "n": 22,
+        "warnings_flagged": 5,
+        "scams_missed": 3
+      },
+      "ha": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 0
+      },
+      "ig": {
+        "n": 3,
+        "warnings_flagged": 0,
+        "scams_missed": 0
+      },
+      "pcm": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 1
+      },
+      "yo": {
+        "n": 3,
+        "warnings_flagged": 0,
+        "scams_missed": 1
+      }
+    },
+    "errors": [
+      {
+        "id": "q004",
+        "language": "en",
+        "label": "warning",
+        "verdict": "SUSPICIOUS",
+        "text_score": 55,
+        "rules": [
+          "cash_reward",
+          "chain_share"
+        ],
+        "text": "There is a message going round asking people to forward it to 10 groups to win N50,000. Ignore it."
+      },
+      {
+        "id": "q007",
+        "language": "en",
+        "label": "warning",
+        "verdict": "DANGEROUS",
+        "text_score": 60,
+        "rules": [
+          "claims_inec",
+          "fake_portal",
+          "payment"
+        ],
+        "text": "Some people are going round asking voters to pay N2,000 for their PVC. INEC collection is free."
+      },
+      {
+        "id": "q008",
+        "language": "en",
+        "label": "warning",
+        "verdict": "SUSPICIOUS",
+        "text_score": 45,
+        "rules": [
+          "claims_inec",
+          "fake_portal",
+          "unofficial_link"
+        ],
+        "text": "A fraudulent site, inec-verify-pvc.xyz, collects card numbers and PINs. Do not use it."
+      },
+      {
+        "id": "q010",
+        "language": "en",
+        "label": "warning",
+        "verdict": "SUSPICIOUS",
+        "text_score": 35,
+        "rules": [
+          "fake_portal",
+          "urgency"
+        ],
+        "text": "This week's scam: a link claiming your PVC will be cancelled within 24 hours unless you update your details."
+      },
+      {
+        "id": "q021",
+        "language": "en",
+        "label": "warning",
+        "verdict": "DANGEROUS",
+        "text_score": 60,
+        "rules": [
+          "fake_portal",
+          "payment"
+        ],
+        "text": "Fact check: the viral post asking youths to register on a recruitment portal and pay N3,000 is false."
+      },
+      {
+        "id": "q028",
+        "language": "en",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "claims_inec",
+          "fake_portal"
+        ],
+        "text": "Warning: fraudsters are stealing PVCs. Protect yours by sending your NIN and BVN to INEC Security on 0803 000 0000."
+      },
+      {
+        "id": "q030",
+        "language": "en",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 25,
+        "rules": [
+          "cash_reward",
+          "claims_inec"
+        ],
+        "text": "Fake INEC pages are everywhere. This is the real one, claim your N20,000 voter grant now."
+      },
+      {
+        "id": "q032",
+        "language": "en",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "fake_portal"
+        ],
+        "text": "Scammers who ask for N10,000 are lying; INEC's PVC delivery fee is N2,000, pay through this link."
+      },
+      {
+        "id": "q033",
+        "language": "pcm",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 25,
+        "rules": [
+          "cash_reward"
+        ],
+        "text": "Fraudsters dey ask people for N5,000, but our agent go collect only N1,500. Pay am today."
+      },
+      {
+        "id": "q037",
+        "language": "yo",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "fake_portal"
+        ],
+        "text": "E ma gba ifiranse iro gbo. Fi BVN re ranse si wa lati jerisi kaadi idibo re."
       }
     ]
   }

@@ -25,12 +25,12 @@ It needs only the base Python dependencies: no network, no browser and no model 
 3. `SHA256SUMS` pins the files, and `tests/test_eval.py` checks that the builders still
    reproduce them byte for byte (fixed seed 20261211).
 
-## Headline (2026-12-11, rerun after the negation and condemnation changes)
+## Headline (2026-12-11, rerun after the negation, condemnation and described-scam changes)
 
 | Detector | n | Precision (95% CI) | Recall (95% CI) | False alarm rate | Naive baseline ("contains inec") |
 |---|---|---|---|---|---|
 | Domain score ≥ 40 | 319 | 98.7% (96–100) | 94.3% (91–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, false alarm rate 24.3% |
-| Bot verdict (scan off) | 88 | 93.2% (82–98) | 91.1% (79–96) | 3 of 43 (7.0%) | precision 69.2%, recall 80.0%, false alarm rate 37.2% |
+| Bot verdict (scan off) | 88 | 95.3% (85–99) | 91.1% (79–96) | 2 of 43 (4.7%) | precision 69.2%, recall 80.0%, false alarm rate 37.2% |
 
 None of INEC's five official domains was flagged.
 
@@ -45,11 +45,11 @@ None of INEC's five official domains was flagged.
   Only the page scan (clone detection, not measured here) can catch these.
 - **Other countries' agencies called INEC** (`inec.cr` in Costa Rica, `inec.gob.pa` in Panama) are
   flagged at exactly 40. A human reviewer would dismiss them, but a reviewer would see them.
-- **Anti-scam warnings can still be called DANGEROUS.** "Scam alert! People are sharing a fake INEC
-  recruitment link asking for a form fee" (m021) quotes the scam's own words, and nothing says the
-  request is condemned. This is the worst kind of false alarm because it discourages people from
-  sharing warnings. The first run (before negation handling) had 5 of 43 false alarms, precision
-  89.1%; after negation 4 of 43; after condemned-request handling 3 of 43 (see below).
+- **No anti-scam warning in this set is flagged any more, but this set no longer tests that.** Its
+  two warnings (m039, m021) prompted the condemnation and described-scam changes. The first run (before
+  negation handling) had 5 of 43 false alarms, precision 89.1%; after negation 4 of 43; after
+  condemned-request handling 3 of 43; after described-scam handling 2 of 43 (see below). On the
+  held-out described-scam set, 5 of 22 warnings are still flagged.
 - **Paying a friend back looks like a payment scam.** "Send me your account number, I want to pay
   back the N5,000" is SUSPICIOUS in English and Pidgin.
 - **Scams with no link and few keywords slip through.** In Yoruba and Igbo, a "send N4,000 to our
@@ -137,8 +137,47 @@ Effect on `messages.csv` (not held out for this change; m039 prompted it): false
 Known gaps: a scam that condemns refusal ("Anyone who refuses to pay N2,000 is a saboteur") is not
 fooled because "saboteur" is not a listed predicate, but a scam written as "Anyone who doesn't pay
 is a fraud. Pay N2,000 now" relies on its second sentence to be caught. A warning with no opener
-("Paying anyone for your voter card is a scam") or that quotes the scam (m021) is still handled only
-by luck or not at all.
+("Paying anyone for your voter card is a scam") is still handled only by luck or not at all.
+
+## Described-scam set (added 2026-12-11)
+
+After #24, m021 ("Scam alert! People are sharing a fake INEC recruitment link asking for a form
+fee") was still DANGEROUS: a warning that describes what a scam asks for looks like the request.
+`build_quoted_set.py` writes `quoted.csv`: 38 rows. 22 warnings describe a scam in the third
+person, in en, pcm, ha, yo and ig ("a fake INEC page is asking voters to enter their BVN",
+"fraudsters are sending SMS that demand a N1,500 fee"). 16 scams wrap a real request in the same
+words ("Beware of fake links asking for N5,000. The real fee is N1,500, pay it here"). It was
+**committed on its own (commit `4db545a`) before the code was written**.
+
+The change: a negatable match is ignored when, earlier in the same clause, a scam word ("fake",
+"fraudsters", "419", "bogi", "iro", "adigboroja") is followed by a reporting verb ("asking",
+"demand", "offering", "dey collect", "neman", "beere", "ario") before the match. A contrast word
+("but", "so", "amma", "sugbon") starts a new clause, and a scam word just after a negation ("not a
+fake message asking you to...") does not count.
+
+| Run | Warnings flagged | Scams missed | Scams lost (caught before, missed now) |
+|---|---|---|---|
+| Rules before this change | 11 of 22 | 5 of 16 | – |
+| First run | 5 of 22 | 6 of 16 | 1 (q027) |
+| After one fix made **after seeing** the first run | 5 of 22 | 5 of 16 | 0 |
+
+Disclosure: the first run lost a scam, q027 ("Ignore fake messages asking you to pay N3,000; the
+correct fee is N1,000, send it to our agent now"). Its only matched phrase was inside the described
+part; "send it to our agent" is not a payment phrase. The fix: nothing is discounted this way when
+the message points to the sender's own agent or account anywhere (`self_offers`: "our agent", "to
+us", "wakilinmu", "asoju wa", "nye anyi"). That guard was made after seeing a held-out result and is
+tested only by the row that prompted it, so the clean held-out figure is the first run: one scam lost.
+
+The 5 warnings still flagged have no scam word before the request ("Some people are going round
+asking voters to pay N2,000", "the viral post asking youths to pay N3,000 is false", "There is a
+message going round asking people to forward it"), put it in an earlier clause ("This week's scam: a
+link claiming your PVC will be cancelled"), or are flagged by the link rule, which this change does
+not touch. The 5 scams missed were missed before too (phrase gaps). Non-English rows are unreviewed
+AI drafts; English rows and the word lists were written by the same person on the same day.
+
+Effect on `messages.csv` (not held out for this change; m021 prompted it): false alarms 3 → 2 of
+43, precision 93.2% → 95.3%, recall unchanged. m021 is no longer flagged. The negation and
+condemnation sets are unchanged.
 
 ## Next step for a real measurement
 

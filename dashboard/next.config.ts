@@ -24,6 +24,8 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // The Docker image (Azure Container Apps) runs Next's self-contained server; Vercel builds as usual.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

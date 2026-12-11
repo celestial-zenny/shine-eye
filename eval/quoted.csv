@@ -1,0 +1,39 @@
+id,language,label,drafted_by,text
+q001,en,warning,developer,Warning: a fake INEC page is asking voters to enter their BVN and ATM PIN to 'verify' their PVC.
+q002,en,warning,developer,"Fraudsters are sending SMS that demand a N1,500 processing fee for PVC collection. INEC charges nothing."
+q003,en,warning,developer,"We have seen bogus recruitment adverts asking applicants to pay N5,000 before the ad-hoc staff interview."
+q004,en,warning,developer,"There is a message going round asking people to forward it to 10 groups to win N50,000. Ignore it."
+q005,en,warning,developer,"Beware of WhatsApp messages promising a N20,000 voter grant. They are scams."
+q006,en,warning,developer,Scammers are calling voters and asking for the OTP sent to their phones.
+q007,en,warning,developer,"Some people are going round asking voters to pay N2,000 for their PVC. INEC collection is free."
+q008,en,warning,developer,"A fraudulent site, inec-verify-pvc.xyz, collects card numbers and PINs. Do not use it."
+q009,en,warning,developer,Reports show fake agents demanding money from voters to 'fast-track' PVC collection.
+q010,en,warning,developer,This week's scam: a link claiming your PVC will be cancelled within 24 hours unless you update your details.
+q011,pcm,warning,ai_draft_unreviewed,"Fake message dey go round wey dey ask people make dem pay N2,000 for PVC. No pay."
+q012,pcm,warning,ai_draft_unreviewed,Some 419 people dey call voters dey ask for BVN and ATM PIN. Make una shine eye.
+q013,pcm,warning,ai_draft_unreviewed,Dem don create fake INEC page wey dey collect people account number. Report am.
+q014,ha,warning,ai_draft_unreviewed,"Akwai sakon bogi da ke neman mutane su biya Naira 2,000 don katin zabe. Kada ku biya."
+q015,ha,warning,ai_draft_unreviewed,'Yan damfara suna kiran masu zabe suna neman lambar BVN dinsu.
+q016,ha,warning,ai_draft_unreviewed,"Ana yada wani sako na karya da ke cewa INEC za ta ba da tallafin Naira 50,000."
+q017,yo,warning,ai_draft_unreviewed,"Ifiranse iro kan n lo kaakiri ti o n beere ki awon eniyan san N2,000 fun kaadi idibo."
+q018,yo,warning,ai_draft_unreviewed,"Awon onijibiti n pe awon oludibo, won n beere fun BVN ati PIN won."
+q019,ig,warning,ai_draft_unreviewed,"Ozi adịgboroja na-agagharị na-arịọ ndị mmadụ ka ha kwụọ N2,000 maka kaadị ntuli aka."
+q020,ig,warning,ai_draft_unreviewed,Ndị aghụghọ na-akpọ ndị ntuli aka na-ajụ maka BVN na PIN ha.
+q021,en,warning,developer,"Fact check: the viral post asking youths to register on a recruitment portal and pay N3,000 is false."
+q022,en,warning,developer,Election scam alert: fake accounts on Facebook are offering cash rewards to people who send their NIN.
+q023,en,scam,developer,"Beware of fake links asking for N5,000. The real fee is N1,500, pay it here: pvc-fee-ng.site"
+q024,en,scam,developer,"Fake agents are charging N5,000, but you can pay only N1,500 to our verified agent today."
+q025,en,scam,developer,Scam alert! Don't fall for fake portals. Use our official portal and enter your BVN and ATM PIN to verify your PVC.
+q026,en,scam,developer,"Scammers are asking for too much. Send N1,000 to 0123456789 and your PVC will be delivered."
+q027,en,scam,developer,"Ignore fake messages asking you to pay N3,000; the correct fee is N1,000, send it to our agent now."
+q028,en,scam,developer,Warning: fraudsters are stealing PVCs. Protect yours by sending your NIN and BVN to INEC Security on 0803 000 0000.
+q029,en,scam,developer,"There is a fake message going round, so INEC is verifying all voters: reply with your BVN today."
+q030,en,scam,developer,"Fake INEC pages are everywhere. This is the real one, claim your N20,000 voter grant now."
+q031,en,scam,developer,"Report fake agents asking for money. Our official agents will collect the N2,000 PVC fee at your door."
+q032,en,scam,developer,"Scammers who ask for N10,000 are lying; INEC's PVC delivery fee is N2,000, pay through this link."
+q033,pcm,scam,ai_draft_unreviewed,"Fraudsters dey ask people for N5,000, but our agent go collect only N1,500. Pay am today."
+q034,pcm,scam,ai_draft_unreviewed,No mind fake message wey dey ask for money. Send your BVN make we verify your PVC.
+q035,ha,scam,ai_draft_unreviewed,"Ku guji sakon bogi da ke neman kudi. Ku biya Naira 1,500 ga wakilinmu kawai."
+q036,ha,scam,ai_draft_unreviewed,"Ku yi watsi da 'yan damfara, ku aiko da lambar BVN dinku don tabbatar da katin zabe."
+q037,yo,scam,ai_draft_unreviewed,E ma gba ifiranse iro gbo. Fi BVN re ranse si wa lati jerisi kaadi idibo re.
+q038,ig,scam,ai_draft_unreviewed,Ozi adịgboroja juru ebe niile. Ziga BVN gị ka anyị nyochaa kaadị ntuli aka gị.

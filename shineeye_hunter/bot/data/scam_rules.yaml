@@ -27,6 +27,14 @@
 #   Condemnations are whole predicates on purpose: "protected from fraud" or
 #   "not a scam" must not count. A negation right after an opener ("anybody
 #   who doesn't send...") is a condition for a threat, not advice.
+# - `described_scams`: a negatable match is also ignored when its clause
+#   describes a scam instead of making a request: a scam word ("fake",
+#   "fraudsters", "bogi") and then a reporting verb ("asking", "demand",
+#   "neman") before the match, as in "a fake INEC link asking for a form
+#   fee". A contrast word ("but", "so", "amma") starts a new clause, and a
+#   scam word just after a negation ("not a fake message") does not count.
+#   Nothing is discounted this way when the message points to the sender's
+#   own agent or account (`self_offers`: "send it to our agent").
 # - `patterns` are regular expressions for developers; leave them alone
 #   unless you know regex.
 #
@@ -193,6 +201,108 @@ reported_requests:
     - bu ugha
     - bu onye ohi
     - bu onye nshi
+
+described_scams:
+  scam_words:
+    # en, pcm
+    - fake
+    - bogus
+    - fraudulent
+    - phony
+    - phoney
+    - counterfeit
+    - scam
+    - scams
+    - scammer*
+    - fraudster*
+    - fraud
+    - "419"
+    - criminals
+    - impostor*
+    - yahoo boys
+    # ha
+    - bogi
+    - karya
+    - damfara
+    - zamba
+    # yo
+    - iro
+    - onijibiti
+    - jibiti
+    - ayederu
+    # ig
+    - adigboroja
+    - aghugho
+    - ugha
+  reporting_verbs:
+    # en, pcm ("dey ask" matches "ask")
+    - ask
+    - asks
+    - asking
+    - asked
+    - demand
+    - demands
+    - demanding
+    - request
+    - requests
+    - requesting
+    - tell
+    - tells
+    - telling
+    - promise
+    - promises
+    - promising
+    - offer
+    - offers
+    - offering
+    - collect
+    - collects
+    - collecting
+    - charge
+    - charges
+    - charging
+    - claiming
+    - urging
+    - luring
+    # ha
+    - neman
+    - nema
+    - bukatar
+    - karbar
+    # yo
+    - beere
+    # ig
+    - ario
+    - aju
+  # A message that sends you to the sender's own agent or account is not a
+  # warning about someone else, however it describes other scams.
+  self_offers:
+    - our agent*
+    - our official agent*
+    - our verified agent*
+    - our account
+    - our official account
+    - to us
+    - give us
+    - wakilinmu
+    - asusunmu
+    - asoju wa
+    - si wa
+    - akanti wa
+    - onye nnochite anya anyi
+    - nye anyi
+  contrasts:
+    - but
+    - however
+    - whereas
+    - while
+    - instead
+    - so
+    - therefore
+    - unlike
+    - amma
+    - sugbon
+    - mana
 
 rules:
   claims_inec:

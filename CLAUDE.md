@@ -13,10 +13,12 @@ winners (Grand Finale, 19 Dec). Docs to submit: `docs/submission/` (four places 
 
 Waiting on:
 - **Azure invite:** organisers said on 10 Dec that each team lead gets an invitation link to the
-  hackathon's Azure "with necessary cloud resources". It had not arrived yet. It may be a
-  pre-provisioned resource group with limited rights; if role assignments are not allowed,
-  `infra/main.bicep` needs adapting (ACR admin creds or KV access policies). Then deploy per
-  `docs/azure.md` and fill the TO FILLs.
+  hackathon's Azure "with necessary cloud resources"; on 11 Dec still "exercise a little patience".
+  It is access to their Azure, not credits, and teams already hosted elsewhere must rehost there, so
+  the submitted URL must be the Azure one (the dashboard Container App, `dashboardUrl`). If role
+  assignments are not allowed, deploy with `infra/limited.bicepparam` (docs/azure.md 2.9); if
+  `az acr build` is refused, use the GHCR images from `.github/workflows/images.yml` (2.10). Then fill
+  the TO FILLs.
 - **Supabase** (`shine-eye`, ref icpjoacrzfjwtedtzwjp): it had paused (free plan) and was restored on
   10 Dec. The keep-alive workflow (#20) is merged, and the repo secrets `SUPABASE_URL` and
   `SUPABASE_ANON_KEY` are set. Run it once by hand (Actions, keep-alive) to confirm. The last
@@ -167,7 +169,15 @@ How to work in this repo from a cloud session (learned the hard way):
   certstream-server-go sidecar on localhost; both exactly 1 replica), Azure Files share for /data,
   private Blob container `evidence` (not used yet; evidence still goes to Supabase Storage), Key Vault
   (RBAC, apps read secrets via a user-assigned identity), ACR Basic (no admin user), Log Analytics
-  (30 days). Two passes: platform first, secrets into Key Vault, then `deployApps=true`. All names
+  (30 days). Two passes: platform first, secrets into Key Vault, then `deployApps=true`.
+  `deployDashboard=true` adds the dashboard as a third Container App (`dashboard/Dockerfile`, Next.js
+  standalone only when `NEXT_OUTPUT=standalone` so Vercel is unaffected; `SUPABASE_URL` is a build arg
+  for the CSP, the anon key is runtime only). `accessMode`: `keyVaultRbac` (default), `keyVaultPolicies`
+  (Contributor only: KV access policies + ACR admin login, no role assignments; `infra/limited.bicepparam`)
+  or `appSecrets` (no Key Vault; secure params into Container App secrets). `createRegistry=false` plus
+  `backendImage`/`dashboardImage`/`externalRegistry*` pulls from GHCR (`images.yml` pushes on main; the
+  repo is private, so a read:packages token is needed). The Docker images were never built in a cloud
+  session (no Docker daemon); CI job `dashboard-docker` builds and smoke-tests the dashboard image. All names
   and the region are parameters; no secrets in the repo. The hunter is an app, not a job, because
   Container Apps jobs are for tasks that finish. Plans and costs for AI Vision OCR (screenshots of
   scam messages) and AI Speech (`en-NG` voices only; Azure has no TTS for ha/yo/ig/pcm) are in
@@ -188,11 +198,13 @@ How to work in this repo from a cloud session (learned the hard way):
   `SHA256SUMS`, builders reproduce them byte for byte): 319 domains, 88 messages (non-English rows are
   unreviewed AI drafts). `python eval/run_eval.py` writes `results.md`/`results.json`. Results: domain
   score precision 98.7% recall 94.3% (misses 11/12 lookalikes without "inec", flags inec.cr/inec.gob.pa);
-  bot verdict (scan off) precision 93.2% recall 91.1%, 3/43 false alarms (m021 quotes the scam, 2 "pay
-  you back"); first run before negation handling was 89.1%, 5/43; after negation 4/43. `negation.csv` (38 rows, frozen in `62e3c18` before the negation code): warnings
+  bot verdict (scan off) precision 95.3% recall 91.1%, 2/43 false alarms (both "pay you back"); first
+  run before negation handling was 89.1%, 5/43; then 4/43, 3/43, 2/43 after each text-rule fix. `negation.csv` (38 rows, frozen in `62e3c18` before the negation code): warnings
   flagged 4/21 old rules, 1/21 first run, 0/21 after a digit-comma fix made after seeing it; 3/17
   scams missed (yo/ig phrase gaps). `condemnation.csv` (40 rows, frozen in `289bda1` before the code):
-  warnings flagged 11/22 -> 0/22, scams missed 7/18 -> 5/18 on the only run, no scam lost. Do not tune rules against this set; if rules change, rerun and commit the new results.
+  warnings flagged 11/22 -> 0/22, scams missed 7/18 -> 5/18 on the only run, no scam lost.
+  `quoted.csv` (38 rows, frozen in `4db545a`): warnings flagged 11/22 -> 5/22; first run lost 1 scam
+  (q027), fixed by the `self_offers` guard after seeing it (disclosed); scams missed 5/16 as before. Do not tune rules against this set; if rules change, rerun and commit the new results.
 - Submission docs added 2026-12-11: `docs/submission/threat-model.md` (STRIDE, residual risks, privacy
   metrics), `MODEL_CARD.md`, `SAFETY_AND_LIMITATIONS.md` (signature line for Zenny to fill),
   `DATASHEET.md`, following the official templates (paraphrased; check against the template repo).
@@ -218,9 +230,12 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Text rules: negation is clause-scoped and looks back up to 6 words (`_negated` in `bot/classifier.py`,
   `negations`/`non_negating` in scam_rules.yaml); a sentence with an opener before a match and a
   condemning predicate after it is a warning (`_condemned`, `reported_requests` in the YAML); a negation
-  right after an opener is a condition ("anybody who doesn't send BVN..." is a threat). Still flagged:
-  warnings that quote the scam (m021) or condemn without an opener. Build a new held-out set before
-  any further fix; do not tune against messages.csv, negation.csv or condemnation.csv.
+  right after an opener is a condition ("anybody who doesn't send BVN..." is a threat); a clause with a
+  scam word then a reporting verb before a match describes a scam (`_described`, `described_scams`,
+  "a fake link asking for a form fee"), unless the message points to "our agent" (`self_offers`).
+  Still flagged: descriptions with no scam word before the request ("some people are going round
+  asking voters to pay"), condemnation without an opener. Build a new held-out set before any further
+  fix; do not tune against messages.csv, negation.csv, condemnation.csv or quoted.csv.
 
 - Voices: Efik/Ibibio needs tips_SAFE/SUSPICIOUS/DANGEROUS/NO_SIGNS, messages_footer and
   verdict_NO_SIGNS recorded before any Efik reply can be a voice note (plus lookalike_domain,

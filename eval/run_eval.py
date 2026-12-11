@@ -13,6 +13,8 @@ Offline: no network, no page scans, no models. What it measures:
   scams that use negation words themselves, with the same bot verdict.
 * Condemnation (eval/condemnation.csv): warnings that describe a request only to
   condemn it ("anybody who asks you to pay is a scammer"), and scams using the same words.
+* Quoted (eval/quoted.csv): warnings that describe a scam's request ("a fake link
+  asking for a form fee"), and scams using the same words.
 * A naive baseline for both: flag anything containing "inec".
 
 Precision/recall get Wilson 95% intervals. The sets are small and synthetic, so the
@@ -228,13 +230,17 @@ def main() -> None:
     m = eval_messages(HERE / "messages.csv")
     n = eval_negation(HERE / "negation.csv")
     c = eval_negation(HERE / "condemnation.csv")
+    q = eval_negation(HERE / "quoted.csv")
     (HERE / "results.json").write_text(
-        json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c}, indent=2, ensure_ascii=False) + "\n",
+        json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c, "quoted": q}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
     (HERE / "results.md").write_text(
         render(d, m) + "\n" + render_negation(n) + "\n" + render_negation(
             c, "## 4. Condemned requests (held-out set, scanning off)",
             "Warnings that report a request only to condemn it must stay unflagged; scams using the same words "
+            "must still be flagged.") + "\n" + render_negation(
+            q, "## 5. Described scams (held-out set, scanning off)",
+            "Warnings that describe what a scam asks for must stay unflagged; scams wrapped in the same words "
             "must still be flagged."), encoding="utf-8")
     for name, res in (("domains", d), ("messages", m)):
         o, b = res["overall"], res["baseline"]
@@ -242,6 +248,7 @@ def main() -> None:
               f" | baseline precision {pct(b['precision'])} recall {pct(b['recall'])}")
     print(f"negation: warnings flagged {n['warnings_flagged']}/{n['warnings']}, scams missed {n['scams_missed']}/{n['scams']}")
     print(f"condemnation: warnings flagged {c['warnings_flagged']}/{c['warnings']}, scams missed {c['scams_missed']}/{c['scams']}")
+    print(f"quoted: warnings flagged {q['warnings_flagged']}/{q['warnings']}, scams missed {q['scams_missed']}/{q['scams']}")
 
 
 if __name__ == "__main__":

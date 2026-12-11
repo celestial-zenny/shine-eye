@@ -1,6 +1,8 @@
 # ShineEye on Microsoft Azure
 
-The hackathon requires Azure, and the organisers are providing credits. This guide covers:
+The hackathon requires Azure. The organisers said on 11 Dec 2026 that teams get access to the
+hackathon's own Azure (not credits on their own subscription), that the submitted deployment URL must
+come from it, and that solutions already hosted elsewhere must be redeployed there. This guide covers:
 
 1. What runs where, now and after the switch
 2. Deploying step by step once the credits arrive
@@ -9,8 +11,9 @@ The hackathon requires Azure, and the organisers are providing credits. This gui
 5. Monthly cost
 6. Planned Azure features: screenshot checks (AI Vision OCR) and a better English voice (AI Speech)
 
-Vercel (dashboard) and Supabase (dashboard data) keep running unchanged. The Azure
-deployment takes over the backend: the WhatsApp bot and the hunter.
+Supabase (dashboard data) keeps running unchanged. The Azure deployment runs the WhatsApp bot,
+the hunter and, with `deployDashboard=true`, the public dashboard; its URL is the one to submit.
+The Vercel copy of the dashboard can stay up as a backup.
 
 ## 1. What runs where
 
@@ -23,9 +26,9 @@ deployment takes over the backend: the WhatsApp bot and the hunter.
 | Working files (SQLite, screenshots, packs) | Laptop disk | Azure Files share mounted at `/data` |
 | Secrets | Shell variables | Key Vault, read by the apps through a managed identity |
 | Logs | Terminal | Log Analytics (30 days) |
-| Container image | none | Azure Container Registry (Basic) |
+| Container images | none | Azure Container Registry (Basic), or GitHub Container Registry when Azure can't build images (2.10) |
 | Evidence files (screenshots, PDFs) | Supabase Storage | Supabase Storage for now; a private Blob container `evidence` is created ready for a later move |
-| Dashboard | Vercel + Supabase | unchanged |
+| Dashboard | Vercel + Supabase | Container App `shineeye-dashboard`, public HTTPS, reading the same Supabase with the anon key; Vercel stays as a backup |
 
 **Why the hunter is an app, not a job.** Microsoft's Container Apps docs say: "Apps are
 services that run continuously", while jobs "start manually, on a schedule, or in response to
@@ -39,10 +42,20 @@ SQLite across several machines on a network share risks lock errors.
 
 ## 2. Deploying, step by step
 
-You need the Azure CLI (`az`), a subscription with the credits, and the role **Owner** (or
-**Contributor** plus **User Access Administrator**) on it, because the template grants the
-apps access to Key Vault and the registry. No local Docker is needed: the image is built in
-Azure.
+You need the Azure CLI (`az`) and access to the Azure account. The steps below assume the role
+**Owner** (or **Contributor** plus **User Access Administrator**), because by default the template
+grants the apps access to Key Vault and the registry with Azure role assignments. **With only
+Contributor** (likely on a shared hackathon account), follow 2.9 instead: it changes one parameter
+and steps 2.3 and 2.4. No local Docker is needed: images are built in Azure, or by GitHub (2.10).
+
+First check what you may do:
+
+```bash
+az role assignment list --assignee "$(az ad signed-in-user show --query id -o tsv)" --all -o table
+```
+
+Owner or User Access Administrator: follow 2.1 to 2.6. Only Contributor: 2.9. If you were given an
+existing resource group, use its name and region for `RG` and `LOCATION` and skip `az group create`.
 
 ### 2.1 Sign in and pick the region
 
@@ -119,6 +132,7 @@ az keyvault secret set --vault-name "$KV" --name whatsapp-access-token --value "
 | `shineeye-hash-salt` | A long random string, e.g. from `openssl rand -hex 32`. Keep it stable: it keeps hashed sender IDs consistent |
 | `supabase-url` | `https://icpjoacrzfjwtedtzwjp.supabase.co` |
 | `supabase-service-role-key` | Supabase > Project Settings > API Keys > secret key |
+| `supabase-anon-key` | Supabase > Project Settings > API Keys > publishable (anon) key. Read by the dashboard only |
 
 Key Vault keeps deleted secrets recoverable for 7 days.
 
@@ -131,7 +145,18 @@ export TAG=$(git rev-parse --short HEAD)
 az acr build --registry "$ACR" --image shineeye:"$TAG" .
 ```
 
-This builds the `Dockerfile` in the registry: Python 3.12, Chromium for Playwright, ffmpeg and
+Then the dashboard image. `SUPABASE_URL` is needed at build time for its Content-Security-Policy
+(it's a public address, not a secret; the anon key is only read at run time):
+
+```bash
+az acr build --registry "$ACR" --image shineeye-dashboard:"$TAG" \
+  --build-arg SUPABASE_URL=https://icpjoacrzfjwtedtzwjp.supabase.co dashboard
+```
+
+If `az acr build` is refused (ACR Tasks are not available on every kind of subscription), use the
+images GitHub builds instead (2.10).
+
+The first build uses the `Dockerfile` in the registry: Python 3.12, Chromium for Playwright, ffmpeg and
 CPU-only CLIP. Local MMS speech is left out to keep the image small. Recorded voice clips still
 work, and replies without recorded clips go out as text. Add `--build-arg INSTALL_VOICE=true`
 to include MMS, or `--build-arg INSTALL_CLIP=false` for a much smaller image that scans with the
@@ -145,11 +170,19 @@ az deployment group create --resource-group "$RG" --name shineeye \
   --parameters location="$LOCATION" deployApps=true imageTag="$TAG"
 ```
 
-The output `webhookUrl` is the address for Meta:
+`infra/main.bicepparam` sets `deployDashboard = true`, so this also starts the dashboard. The
+output `webhookUrl` is the address for Meta, and `dashboardUrl` is the deployment URL to submit:
 
 ```bash
 az deployment group show -g "$RG" -n shineeye --query properties.outputs.webhookUrl.value -o tsv
 ```
+```bash
+az deployment group show -g "$RG" -n shineeye --query properties.outputs.dashboardUrl.value -o tsv
+```
+
+Open the dashboard once after it starts: pages are rendered when first asked for and refreshed every
+60 seconds, so the very first view can still show "not connected" (the liveness probe usually does
+that first request for you).
 
 ### 2.6 Point WhatsApp at Azure
 
@@ -178,6 +211,84 @@ az group delete --name "$RG"
 
 Key Vault stays recoverable for 7 days after deletion. Purge it if you need the name again
 sooner (`az keyvault purge --name "$KV"`).
+
+### 2.9 Limited rights: Contributor only, no role assignments
+
+`infra/limited.bicepparam` sets `accessMode = 'keyVaultPolicies'`. The template then:
+- creates Key Vault with **access policies** instead of Azure RBAC: the apps' managed identity may
+  only read secrets, and the person named in `keyVaultAdminObjectId` may also set them;
+- turns on the registry's **admin login** and gives its password to the apps as a Container App
+  secret, instead of the AcrPull role;
+- creates **no role assignments** at all, so plain Contributor on the resource group is enough.
+
+Put your own object id into the parameter file (or pass it on the command line):
+
+```bash
+az ad signed-in-user show --query id -o tsv
+```
+
+Then run 2.2 and 2.5 with `--parameters infra/limited.bicepparam` instead of
+`infra/main.bicepparam`, and in 2.3 **skip the `az role assignment create` step**: the access policy
+already lets you set secrets. Everything else is the same.
+
+The trade-off: a registry password exists (kept as a Container App secret, never in the repo), where
+the default setup needs none. Access policies are Key Vault's older permission model and still
+supported.
+
+**If Key Vault can't be created at all**, use `accessMode=appSecrets`. Secret values are then passed
+at deploy time as secure parameters and kept only as Container App secrets. Don't type them on the
+command line where shell history keeps them; put them in a parameter file outside the repo, e.g.
+`~/shineeye-secrets.bicepparam`:
+
+```bicep
+using '<path to the repo>/infra/main.bicep'
+param accessMode = 'appSecrets'
+param whatsappAccessToken = '...'
+param whatsappPhoneNumberId = '...'
+param whatsappAppSecret = '...'
+param whatsappVerifyToken = '...'
+param hashSalt = '...'
+param supabaseUrl = 'https://icpjoacrzfjwtedtzwjp.supabase.co'
+param supabaseServiceRoleKey = '...'
+param supabaseAnonKey = '...'
+```
+
+and pass it as the last `--parameters` file. Delete it when you are done.
+
+**If you were given resources instead of a resource group** (for example an existing Container Apps
+environment or App Service), the template can't be used as is. The images still can: run the
+backend image with the role `bot` on port 8000 and the dashboard image on port 3000, with the
+environment variables listed in 2.3, and tell the team what you were given.
+
+### 2.10 Images from GitHub, when Azure can't build them
+
+The `images` workflow (`.github/workflows/images.yml`) builds both images on every push to `main`,
+or by hand from **Actions > images > Run workflow**, and pushes them to GitHub Container Registry:
+
+- `ghcr.io/celestial-zenny/shine-eye/backend:<commit>` (and `:latest`)
+- `ghcr.io/celestial-zenny/shine-eye/dashboard:<commit>` (and `:latest`)
+
+The repository is private, so the packages are private too. Azure needs a token to pull them:
+create a GitHub **classic** personal access token with only the `read:packages` scope (GitHub >
+Settings > Developer settings > Personal access tokens > Tokens (classic)), then deploy with:
+
+```bash
+read -rs GHCR_TOKEN
+```
+```bash
+az deployment group create --resource-group "$RG" --name shineeye \
+  --template-file infra/main.bicep --parameters infra/limited.bicepparam \
+  --parameters location="$LOCATION" deployApps=true createRegistry=false \
+    backendImage=ghcr.io/celestial-zenny/shine-eye/backend:<commit> \
+    dashboardImage=ghcr.io/celestial-zenny/shine-eye/dashboard:<commit> \
+    externalRegistryServer=ghcr.io externalRegistryUsername=celestial-zenny \
+    externalRegistryPassword="$GHCR_TOKEN"
+```
+
+The token is stored only as a Container App secret. If the packages are made public (GitHub >
+the package > Package settings > Change visibility), leave out the three `externalRegistry...`
+parameters. Only do that once the repository itself is public, because the images contain the code.
+With `createRegistry=false` no Azure registry is created at all, which also saves its ~$5 a month.
 
 ## 3. Running and checking it
 
@@ -234,8 +345,13 @@ Every hard rule in `CLAUDE.md` holds on Azure:
   access logging stays off, so not even caller IP addresses reach Log Analytics. The hunter
   stores domains, scores and fingerprints of suspect websites.
 - **Secrets** live only in Key Vault. The apps read them with a managed identity, and none
-  are in the repo, the Bicep parameters, or the image. The registry has its admin password
-  turned off; images are pulled with the identity too.
+  are in the repo, the Bicep parameters, or the image. By default the registry has its admin
+  password turned off and images are pulled with the identity too. In the limited-rights setup
+  (2.9) the registry password, or the GitHub read-only token (2.10), is kept as a Container App
+  secret; with `appSecrets` all secret values are Container App secrets instead of Key Vault ones.
+- **The dashboard** only reads Supabase through the anon key, server-side, under row-level
+  security that allows reads only. It has no access to the bot's or the hunter's data, shows
+  nothing about bot users, and sends a strict Content-Security-Policy.
 - **Storage is private:** public blob access is off, HTTPS only, TLS 1.2 minimum.
 - **Logs** are kept 30 days.
 - **No INEC systems are touched.** The hunter reads public Certificate Transparency logs
@@ -269,11 +385,12 @@ most of the time; the hunter never is, because it streams the certificate feed a
 | --- | --- | --- | --- |
 | Bot | 0.5 vCPU, 1 GiB, about 95% idle | ~$13 | ~$18 |
 | Hunter + certstream feed | 0.5 vCPU, 1 GiB in total, always active | ~$39 | ~$55 |
+| Dashboard | 0.25 vCPU, 0.5 GiB, about 95% idle | ~$7 | ~$9 |
 | Container Registry, Basic | $0.1666 per day | ~$5 | ~$5 |
 | Storage (Files share + Blob), a few GB | estimate | ~$1-3 | ~$1-3 |
 | Log Analytics | $2.30 per GB ingested; expect under 1 GB | ~$1-2 | ~$1-2 |
 | Key Vault | $0.03 per 10,000 operations | <$0.10 | <$0.10 |
-| **Total** | | **~$60** | **~$80** |
+| **Total** | | **~$67** | **~$89** |
 
 Microsoft's pricing page also lists a monthly free grant for Container Apps (180,000
 vCPU-seconds and 360,000 GiB-seconds per subscription). I haven't re-checked that today; if

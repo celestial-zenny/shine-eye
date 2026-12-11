@@ -171,6 +171,27 @@ def test_a_negation_right_after_an_opener_is_a_condition_not_advice(text):
     assert "personal_data" in CLASSIFIER.classify(text).rules
 
 
+
+@pytest.mark.parametrize("text", [
+    "Heads up: a fake INEC portal is asking people to enter their BVN.",
+    "Fraudsters are sending texts that demand a N2,500 registration fee.",
+    "Fake page dey go round wey dey ask people make dem pay N1,000.",
+    "Sakon bogi yana neman mutane su aiko da lambar BVN.",
+])
+def test_a_described_scam_request_is_a_warning(text):
+    assert not CLASSIFIER.classify(text).rules & {"payment", "personal_data"}
+
+
+@pytest.mark.parametrize("text", [
+    "Scammers ask for N10,000 but we ask only N2,000, pay N2,000 here.",          # contrast starts a new clause
+    "This is not a fake message asking you to send your BVN, send it now.",      # denied scam word
+    "Ignore fake messages asking you to pay N3,000; send N1,000 to our agent.",   # points to the sender's agent
+    "Fake agents are everywhere. Pay N1,500 to verify your PVC.",                 # no reporting verb, other sentence
+])
+def test_scam_words_do_not_hide_real_requests(text):
+    assert CLASSIFIER.classify(text).rules & {"payment", "personal_data"}
+
+
 def test_whole_words_only():
     assert CLASSIFIER.classify("pvcx adhocracy cvrx").score == 0
 

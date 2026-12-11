@@ -39,14 +39,14 @@ changed afterwards. Method, data and every error: [`eval/README.md`](../../eval/
 | Detector | Test set | Precision (95% CI) | Recall (95% CI) | False alarms | Naive baseline ("contains inec") |
 | --- | --- | --- | --- | --- | --- |
 | Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 98.7% (96–100) | 94.3% (91–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
-| WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 93.2% (82–98) | 91.1% (79–96) | 3 of 43 (7.0%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
+| WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 95.3% (85–99) | 91.1% (79–96) | 2 of 43 (4.7%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
 
 What these numbers hide:
 - **Lookalikes without "inec" are mostly missed: 1 of 12.** The domain score needs the brand name.
-- **One anti-scam warning is still called DANGEROUS:** it quotes the scam ("a fake link asking for a form
-  fee"). The first run had 5 of 43 false alarms; negation handling and then condemned-request handling
-  (both added after it, each measured on its own held-out set) brought that to 3. Two "pay you back"
-  messages are SUSPICIOUS.
+- **The two remaining false alarms are "pay you back" messages** (SUSPICIOUS). The first run had 5 of
+  43; negation, condemned-request and described-scam handling (each added after it and measured on its
+  own held-out set) brought that to 2. Both anti-scam warnings in this set prompted those changes, so
+  it no longer tests them.
 - **Negation set:** 38 held-out rows frozen before the negation code. The old rules flagged 4 of 21
   warnings; the new rules flagged 1 of 21 on first run and 0 of 21 after one fix made after seeing
   that run (a comma inside "N50,000" was read as a clause break). 3 of 17 scams that use negation
@@ -55,6 +55,11 @@ What these numbers hide:
   scammer" in five languages, plus scams using the same words). Warnings flagged went from 11 of 22 to
   0 of 22 on the first and only run; scams missed from 7 of 18 to 5 of 18, and no scam caught before
   was lost. The 5 misses are phrase gaps, mostly Hausa/Yoruba/Igbo.
+- **Described-scam set:** 38 held-out rows frozen before the code (warnings like "a fake INEC page is
+  asking voters to enter their BVN", plus scams wrapped in the same words). Warnings flagged went from
+  11 of 22 to 5 of 22. The first run lost one scam ("ignore fake messages asking you to pay N3,000;
+  ... send it to our agent now"); a guard added after seeing that result (a message pointing to "our
+  agent" is never a description) brought losses to 0. Scams missed stay at 5 of 16 (phrase gaps).
 - **Four scams got NO_SIGNS:** short Yoruba and Igbo "pay our agent" messages with no link, and an
   English one with a brand-free link.
 - **The sets are synthetic and written by the same team.** Non-English messages are unreviewed AI

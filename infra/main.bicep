@@ -1,11 +1,20 @@
-// ShineEye on Azure: Container Apps (bot always on, hunter always on), Blob and Files storage,
-// Key Vault for secrets, Log Analytics for logs, and a private registry for the image.
+// ShineEye on Azure: Container Apps (bot and hunter always on, dashboard optional), Blob and
+// Files storage, secrets, Log Analytics for logs, and a registry for the images.
 //
 // Deploy in two passes (see docs/azure.md):
 //   1. deployApps=false  creates the platform; then put the secrets into Key Vault.
-//   2. deployApps=true   adds the bot and hunter apps, which read those secrets.
-// Every name and the region are parameters. No secret is ever passed in or stored here:
-// apps read secrets from Key Vault with a managed identity.
+//   2. deployApps=true   adds the bot and hunter apps (and the dashboard with
+//                        deployDashboard=true), which read those secrets.
+//
+// How much the deploying account may do decides `accessMode` (docs/azure.md, "Limited rights"):
+//   keyVaultRbac      (default) Key Vault with Azure RBAC; the apps' managed identity gets the
+//                     Key Vault Secrets User and AcrPull roles. Needs Owner, or Contributor plus
+//                     User Access Administrator, because it creates role assignments.
+//   keyVaultPolicies  Key Vault with access policies instead of roles, and the registry's admin
+//                     login instead of AcrPull. Works with plain Contributor on the resource group.
+//   appSecrets        No Key Vault: secret values are passed as secure parameters at deploy time
+//                     and kept as Container App secrets. For when Key Vault can't be created.
+// No secret is ever written in this file or in a committed parameter file.
 
 targetScope = 'resourceGroup'
 
@@ -30,20 +39,53 @@ param registryName string = toLower(take('${prefix}acr${suffix}', 50))
 param environmentName string = '${prefix}-env'
 param botAppName string = '${prefix}-bot'
 param hunterAppName string = '${prefix}-hunter'
+param dashboardAppName string = '${prefix}-dashboard'
+
+@description('Where the apps get their secrets; see the header comment.')
+@allowed(['keyVaultRbac', 'keyVaultPolicies', 'appSecrets'])
+param accessMode string = 'keyVaultRbac'
+
+@description('keyVaultPolicies only: object id of the person who sets the secrets (az ad signed-in-user show --query id -o tsv).')
+param keyVaultAdminObjectId string = ''
 
 @description('Days to keep logs. Logs hold no phone numbers or message text, only operational events.')
 @minValue(30)
 @maxValue(730)
 param logRetentionDays int = 30
 
-@description('Second pass: create the bot and hunter apps. Needs the image in the registry and the secrets in Key Vault.')
+@description('Second pass: create the bot and hunter apps. Needs the image and the secrets in place.')
 param deployApps bool = false
 
-@description('Image tag in the registry, e.g. a git commit hash. Required when deployApps is true.')
+@description('With deployApps: also run the public dashboard as a Container App.')
+param deployDashboard bool = false
+
+@description('Create an Azure Container Registry. Set false when every image comes from another registry.')
+param createRegistry bool = true
+
+@description('Backend image tag in the Azure registry, e.g. a git commit hash. Used when backendImage is empty.')
 param imageTag string = ''
 
-@description('Image name inside the registry.')
+@description('Backend image name inside the Azure registry.')
 param imageRepository string = 'shineeye'
+
+@description('Dashboard image name inside the Azure registry.')
+param dashboardRepository string = 'shineeye-dashboard'
+
+@description('Full backend image reference from another registry, e.g. ghcr.io/OWNER/REPO/backend:SHA. Overrides the Azure registry image.')
+param backendImage string = ''
+
+@description('Full dashboard image reference from another registry. Overrides the Azure registry image.')
+param dashboardImage string = ''
+
+@description('Login server of that other registry when it is private, e.g. ghcr.io. Empty for a public image.')
+param externalRegistryServer string = ''
+
+@description('User name for the other registry, e.g. the GitHub account that owns the package.')
+param externalRegistryUsername string = ''
+
+@description('Password or token for the other registry (for GHCR: a token with read:packages). Never commit it.')
+@secure()
+param externalRegistryPassword string = ''
 
 @description('Self-hosted Certificate Transparency feed run next to the hunter (public data only).')
 param certstreamImage string = 'docker.io/0rickyy0/certstream-server-go:latest'
@@ -62,6 +104,9 @@ param whatsappApiVersion string = 'v21.0'
 @allowed(['voice+text', 'voice', 'text'])
 param botReplyMode string = 'voice+text'
 
+@description('Dashboard: the bot\'s WhatsApp number in international format, digits only. Empty hides the "Check a link on WhatsApp" button.')
+param whatsappNumber string = ''
+
 @description('CPU cores and memory for the bot. Allowed Consumption pairs: 0.5/1Gi, 0.75/1.5Gi, 1.0/2Gi ...')
 param botCpu string = '0.5'
 param botMemory string = '1Gi'
@@ -72,9 +117,41 @@ param hunterMemory string = '0.5Gi'
 param certstreamCpu string = '0.25'
 param certstreamMemory string = '0.5Gi'
 
+@description('CPU and memory for the dashboard.')
+param dashboardCpu string = '0.25'
+param dashboardMemory string = '0.5Gi'
+
+// appSecrets only. Pass them at deploy time (docs/azure.md); they become Container App secrets.
+@secure()
+param whatsappAccessToken string = ''
+@secure()
+param whatsappPhoneNumberId string = ''
+@secure()
+param whatsappAppSecret string = ''
+@secure()
+param whatsappVerifyToken string = ''
+@secure()
+param hashSalt string = ''
+@secure()
+param supabaseUrl string = ''
+@secure()
+param supabaseServiceRoleKey string = ''
+@secure()
+param supabaseAnonKey string = ''
+
 var tags = {
   project: 'shineeye'
 }
+
+var useKeyVault = accessMode != 'appSecrets'
+var useRoles = accessMode == 'keyVaultRbac'
+var useAcrBackend = empty(backendImage)
+var useAcrDashboard = empty(dashboardImage)
+var needsAcr = deployApps && (useAcrBackend || (deployDashboard && useAcrDashboard))
+// The registry's admin login is only used when roles can't be assigned.
+var acrAdmin = createRegistry && !useRoles
+// Built from names, not from the vault resource, so it also compiles when no vault is created.
+var vaultUri = 'https://${keyVaultName}${az.environment().suffixes.keyvaultDns}/'
 
 // Built-in role definition ids.
 var roles = {
@@ -94,6 +171,10 @@ var syncSecretNames = [
   'supabase-url'
   'supabase-service-role-key'
 ]
+var dashboardSecretNames = [
+  'supabase-url'
+  'supabase-anon-key'
+]
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: logAnalyticsName
@@ -107,7 +188,8 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+// Lets the apps read Key Vault (and pull from the registry with roles) without any stored password.
+resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = if (useKeyVault) {
   name: identityName
   location: location
   tags: tags
@@ -167,7 +249,7 @@ resource evidence 'Microsoft.Storage/storageAccounts/blobServices/containers@202
   }
 }
 
-resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
+resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = if (useKeyVault) {
   name: keyVaultName
   location: location
   tags: tags
@@ -177,14 +259,33 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
       family: 'A'
       name: 'standard'
     }
-    enableRbacAuthorization: true
+    enableRbacAuthorization: useRoles
+    // Access policies (keyVaultPolicies): the apps may only read secrets; the named person may
+    // also set and delete them. Ignored when RBAC is on.
+    accessPolicies: useRoles ? [] : concat([
+      {
+        tenantId: subscription().tenantId
+        objectId: identity!.properties.principalId
+        permissions: {
+          secrets: ['get', 'list']
+        }
+      }
+    ], empty(keyVaultAdminObjectId) ? [] : [
+      {
+        tenantId: subscription().tenantId
+        objectId: keyVaultAdminObjectId
+        permissions: {
+          secrets: ['get', 'list', 'set', 'delete']
+        }
+      }
+    ])
     enableSoftDelete: true
     softDeleteRetentionInDays: 7
     publicNetworkAccess: 'Enabled'
   }
 }
 
-resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = if (createRegistry) {
   name: registryName
   location: location
   tags: tags
@@ -192,25 +293,25 @@ resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
     name: 'Basic'
   }
   properties: {
-    adminUserEnabled: false
+    adminUserEnabled: acrAdmin
   }
 }
 
-resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(registry.id, identity.id, roles.acrPull)
+resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (useRoles && createRegistry) {
+  name: guid(registryName, identityName, roles.acrPull)
   scope: registry
   properties: {
-    principalId: identity.properties.principalId
+    principalId: identity!.properties.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
   }
 }
 
-resource secretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(vault.id, identity.id, roles.keyVaultSecretsUser)
+resource secretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (useRoles) {
+  name: guid(keyVaultName, identityName, roles.keyVaultSecretsUser)
   scope: vault
   properties: {
-    principalId: identity.properties.principalId
+    principalId: identity!.properties.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
   }
@@ -244,7 +345,88 @@ resource environmentShare 'Microsoft.App/managedEnvironments/storages@2024-03-01
   }
 }
 
-var image = '${registry.properties.loginServer}/${imageRepository}:${imageTag}'
+var acrServer = createRegistry ? registry!.properties.loginServer : ''
+var botImage = useAcrBackend ? '${acrServer}/${imageRepository}:${imageTag}' : backendImage
+var webImage = useAcrDashboard ? '${acrServer}/${dashboardRepository}:${imageTag}' : dashboardImage
+
+// How each app logs in to its registry. With roles: the managed identity (AcrPull). Without:
+// the registry's admin password, kept as a Container App secret. Another private registry
+// (e.g. GHCR): the user name and token given as parameters. A public image needs nothing.
+var acrLogin = useRoles ? {
+  server: acrServer
+  identity: identity.id
+} : {
+  server: acrServer
+  username: acrAdmin ? registry!.listCredentials().username : ''
+  passwordSecretRef: 'acr-password'
+}
+var externalLogin = {
+  server: externalRegistryServer
+  username: externalRegistryUsername
+  passwordSecretRef: 'registry-password'
+}
+var acrSecret = (needsAcr && !useRoles && acrAdmin) ? [
+  {
+    name: 'acr-password'
+    value: registry!.listCredentials().passwords[0].value
+  }
+] : []
+var externalSecret = empty(externalRegistryServer) ? [] : [
+  {
+    name: 'registry-password'
+    value: externalRegistryPassword
+  }
+]
+var backendRegistries = useAcrBackend ? [acrLogin] : (empty(externalRegistryServer) ? [] : [externalLogin])
+var backendRegistrySecrets = useAcrBackend ? acrSecret : externalSecret
+var dashboardRegistries = useAcrDashboard ? [acrLogin] : (empty(externalRegistryServer) ? [] : [externalLogin])
+var dashboardRegistrySecrets = useAcrDashboard ? acrSecret : externalSecret
+
+// Secret references (Key Vault) or values (appSecrets) for each app.
+var botSecretsFromVault = [for name in botSecretNames: {
+  name: name
+  keyVaultUrl: '${vaultUri}secrets/${name}'
+  identity: useKeyVault ? identity.id : ''
+}]
+var botSecretsInline = [
+  { name: 'whatsapp-access-token', value: whatsappAccessToken }
+  { name: 'whatsapp-phone-number-id', value: whatsappPhoneNumberId }
+  { name: 'whatsapp-app-secret', value: whatsappAppSecret }
+  { name: 'whatsapp-verify-token', value: whatsappVerifyToken }
+  { name: 'shineeye-hash-salt', value: hashSalt }
+]
+var syncSecretsFromVault = [for name in syncSecretNames: {
+  name: name
+  keyVaultUrl: '${vaultUri}secrets/${name}'
+  identity: useKeyVault ? identity.id : ''
+}]
+var syncSecretsInline = [
+  { name: 'supabase-url', value: supabaseUrl }
+  { name: 'supabase-service-role-key', value: supabaseServiceRoleKey }
+]
+var dashboardSecretsFromVault = [for name in dashboardSecretNames: {
+  name: name
+  keyVaultUrl: '${vaultUri}secrets/${name}'
+  identity: useKeyVault ? identity.id : ''
+}]
+var dashboardSecretsInline = [
+  { name: 'supabase-url', value: supabaseUrl }
+  { name: 'supabase-anon-key', value: supabaseAnonKey }
+]
+var botSecrets = useKeyVault ? botSecretsFromVault : botSecretsInline
+var syncSecrets = enableSupabaseSync ? (useKeyVault ? syncSecretsFromVault : syncSecretsInline) : []
+var dashboardSecrets = useKeyVault ? dashboardSecretsFromVault : dashboardSecretsInline
+
+// With a vault, the apps carry the managed identity; without one they need none.
+var appIdentity = useKeyVault ? {
+  type: 'UserAssigned'
+  userAssignedIdentities: {
+    '${identity.id}': {}
+  }
+} : {
+  type: 'None'
+}
+
 var dataVolume = {
   name: 'data'
   storageType: 'AzureFile'
@@ -258,23 +440,12 @@ var dataMount = [
     mountPath: '/data'
   }
 ]
-var registries = [
-  {
-    server: registry.properties.loginServer
-    identity: identity.id
-  }
-]
 
 resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   name: botAppName
   location: location
   tags: tags
-  identity: {
-    type: 'UserAssigned'
-    userAssignedIdentities: {
-      '${identity.id}': {}
-    }
-  }
+  identity: appIdentity
   properties: {
     managedEnvironmentId: environment.id
     configuration: {
@@ -285,18 +456,14 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         transport: 'auto'
         allowInsecure: false
       }
-      registries: registries
-      secrets: [for name in botSecretNames: {
-        name: name
-        keyVaultUrl: '${vault.properties.vaultUri}secrets/${name}'
-        identity: identity.id
-      }]
+      registries: backendRegistries
+      secrets: concat(botSecrets, backendRegistrySecrets)
     }
     template: {
       containers: [
         {
           name: 'bot'
-          image: image
+          image: botImage
           args: ['bot']
           resources: {
             cpu: json(botCpu)
@@ -342,7 +509,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       volumes: [dataVolume]
     }
   }
-  dependsOn: [acrPull, secretsUser]
+  dependsOn: [acrPull, secretsUser, vault]
 }
 
 var hunterSyncEnv = enableSupabaseSync ? [
@@ -356,28 +523,19 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   name: hunterAppName
   location: location
   tags: tags
-  identity: {
-    type: 'UserAssigned'
-    userAssignedIdentities: {
-      '${identity.id}': {}
-    }
-  }
+  identity: appIdentity
   properties: {
     managedEnvironmentId: environment.id
     configuration: {
       activeRevisionsMode: 'Single'
-      registries: registries
-      secrets: [for name in (enableSupabaseSync ? syncSecretNames : []): {
-        name: name
-        keyVaultUrl: '${vault.properties.vaultUri}secrets/${name}'
-        identity: identity.id
-      }]
+      registries: backendRegistries
+      secrets: concat(syncSecrets, backendRegistrySecrets)
     }
     template: {
       containers: [
         {
           name: 'hunter'
-          image: image
+          image: botImage
           args: ['hunter']
           resources: {
             cpu: json(hunterCpu)
@@ -406,14 +564,74 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       volumes: [dataVolume]
     }
   }
-  dependsOn: [acrPull, secretsUser]
+  dependsOn: [acrPull, secretsUser, vault]
 }
 
-output registryLoginServer string = registry.properties.loginServer
-output registryName string = registry.name
-output keyVaultName string = vault.name
+// Public, read-only dashboard (Next.js standalone server). It only reads Supabase with the anon
+// key, server-side; it has no access to the bot, the hunter's files or any other secret.
+resource dashboard 'Microsoft.App/containerApps@2024-03-01' = if (deployApps && deployDashboard) {
+  name: dashboardAppName
+  location: location
+  tags: tags
+  identity: appIdentity
+  properties: {
+    managedEnvironmentId: environment.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        targetPort: 3000
+        transport: 'auto'
+        allowInsecure: false
+      }
+      registries: dashboardRegistries
+      secrets: concat(dashboardSecrets, dashboardRegistrySecrets)
+    }
+    template: {
+      containers: [
+        {
+          name: 'dashboard'
+          image: webImage
+          resources: {
+            cpu: json(dashboardCpu)
+            memory: dashboardMemory
+          }
+          env: [
+            { name: 'SUPABASE_URL', secretRef: 'supabase-url' }
+            { name: 'SUPABASE_ANON_KEY', secretRef: 'supabase-anon-key' }
+            { name: 'SHINEEYE_WHATSAPP_NUMBER', value: whatsappNumber }
+            { name: 'PORT', value: '3000' }
+            { name: 'HOSTNAME', value: '0.0.0.0' }
+          ]
+          probes: [
+            {
+              type: 'Liveness'
+              httpGet: {
+                path: '/'
+                port: 3000
+              }
+              initialDelaySeconds: 15
+              periodSeconds: 60
+            }
+          ]
+        }
+      ]
+      // Always one copy, so a judge never waits for a cold start; it is stateless, so this can grow.
+      scale: {
+        minReplicas: 1
+        maxReplicas: 2
+      }
+    }
+  }
+  dependsOn: [acrPull, secretsUser, vault]
+}
+
+output registryLoginServer string = acrServer
+output registryName string = createRegistry ? registry!.name : ''
+output keyVaultName string = useKeyVault ? vault!.name : ''
 output storageAccountName string = storage.name
 output evidenceContainer string = evidence.name
 output environmentName string = environment.name
-output botUrl string = deployApps ? 'https://${bot.properties.configuration.ingress.fqdn}' : ''
-output webhookUrl string = deployApps ? 'https://${bot.properties.configuration.ingress.fqdn}/webhook' : ''
+output botUrl string = deployApps ? 'https://${bot!.properties.configuration.ingress.fqdn}' : ''
+output webhookUrl string = deployApps ? 'https://${bot!.properties.configuration.ingress.fqdn}/webhook' : ''
+output dashboardUrl string = (deployApps && deployDashboard) ? 'https://${dashboard!.properties.configuration.ingress.fqdn}' : ''

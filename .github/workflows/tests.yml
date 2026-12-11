@@ -54,6 +54,24 @@ jobs:
       - run: az bicep install
       - run: az bicep build --file infra/main.bicep --stdout > /dev/null
       - run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+      # The fallback for accounts that can't assign roles (docs/azure.md, "Limited rights").
+      - run: az bicep build-params --file infra/limited.bicepparam --stdout > /dev/null
+
+  dashboard-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t shineeye-dashboard:ci --build-arg SUPABASE_URL=https://example.supabase.co dashboard
+      - name: Smoke test the image
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint id shineeye-dashboard:ci -u | grep -qvx 0
+          docker run -d --name web -p 3000:3000 -e SUPABASE_URL=https://example.supabase.co -e SUPABASE_ANON_KEY=dummy shineeye-dashboard:ci
+          for i in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 2; done
+          curl -fsS -D - -o /dev/null http://127.0.0.1:3000/ | tee headers.txt
+          grep -qi "^content-security-policy:.*img-src 'self' data: https://example.supabase.co" headers.txt
+          curl -fsS -o /dev/null http://127.0.0.1:3000/campaigns
+          docker logs web
 
   docker:
     runs-on: ubuntu-latest
