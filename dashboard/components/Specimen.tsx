@@ -1,10 +1,10 @@
 import type { Domain as DomainRow } from "@/lib/data";
-import { type Comparison, compareToOfficial, formatDateTime, type Segment, type Swap } from "@/lib/format";
+import { type Comparison, compareToOfficial, formatDateTime, type Pair, type Segment, type Swap } from "@/lib/format";
 import { ScoreMeter, StatusBadge } from "./StatusBadge";
 
 /**
- * The overview's centrepiece: one suspect address, set large and defanged, with the characters that
- * differ from the genuine INEC address marked, and the genuine address set underneath to compare.
+ * The overview's centrepiece: the newest suspect address, one letter per box under the genuine INEC
+ * address, with the letters that differ marked.
  */
 export function Specimen({ domain, official }: { domain: DomainRow; official: string[] }) {
   const comparison = compareToOfficial(domain.domain, official);
@@ -13,19 +13,24 @@ export function Specimen({ domain, official }: { domain: DomainRow; official: st
       <p className="specimen-when">
         Newest flagged address, first seen {formatDateTime(domain.first_seen)}
       </p>
-      {/* --chars: the address as displayed, with each dot shown as [.] */}
-      <div className="specimen-addresses"
-        style={{ "--chars": domain.domain.length + 2 * (domain.domain.split(".").length - 1) } as React.CSSProperties}>
-      <p className="specimen-fake" translate="no">
-        <Segments segments={comparison.segments} />
+      {/* Screen readers get the addresses as text; the letter boxes below are a picture of the same thing. */}
+      <p className="visually-hidden">
+        Flagged address: <Defanged text={domain.domain} />.
+        {comparison.kind !== "none" && <> Real INEC address: {comparison.genuine}.</>}
       </p>
-      {comparison.kind !== "none" && (
-        <p className="specimen-real" translate="no">
-          <span className="specimen-real-domain">{comparison.genuine}</span>
-          <span className="specimen-real-label">The real INEC address, for comparison</span>
-        </p>
+      {comparison.kind === "lookalike" ? (
+        <PairedComb pairs={comparison.pairs} />
+      ) : (
+        <>
+          <SingleComb segments={comparison.segments} />
+          {comparison.kind === "borrowed" && (
+            <p className="specimen-genuine" aria-hidden="true">
+              <span className="specimen-genuine-label">Real INEC address</span>{" "}
+              <span className="specimen-genuine-domain" translate="no">{comparison.genuine}</span>
+            </p>
+          )}
+        </>
       )}
-      </div>
       <figcaption id="specimen-caption" className="specimen-caption">
         <Explanation comparison={comparison} />
       </figcaption>
@@ -43,6 +48,46 @@ export function Specimen({ domain, official }: { domain: DomainRow; official: st
   );
 }
 
+/**
+ * The real address over the flagged one, one letter per box, like the boxes on an INEC registration form.
+ * Each column keeps its two letters together when the row wraps. It can't be selected or clicked, so the
+ * flagged address can't be copied or opened from here (the defang rule).
+ */
+function PairedComb({ pairs }: { pairs: Pair[] }) {
+  return (
+    <div className="comb comb-paired" aria-hidden="true" translate="no" style={{ "--cells": pairs.length } as React.CSSProperties}>
+      <p className="comb-key">
+        <span className="comb-key-real">Real INEC address, top row</span>
+        <span className="comb-key-fake">Flagged address, bottom row</span>
+      </p>
+      <ol className="comb-cells">
+        {pairs.map((p, i) => (
+          <li key={i} className={`comb-col comb-${p.mark}`}>
+            <span className="cell cell-real">{p.real}</span>
+            <span className="cell cell-fake">{p.fake}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The flagged address alone, one letter per box, with a borrowed INEC name marked. */
+function SingleComb({ segments }: { segments: Segment[] }) {
+  const cells = segments.flatMap((s) => [...s.text].map((ch) => ({ ch, mark: s.mark })));
+  return (
+    <div className="comb" aria-hidden="true" translate="no" style={{ "--cells": cells.length } as React.CSSProperties}>
+      <ol className="comb-cells">
+        {cells.map((c, i) => (
+          <li key={i} className={`comb-col comb-${c.mark}`}>
+            <span className="cell cell-fake">{c.ch}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /** Defanged text: every dot is shown as [.] (brackets hidden from screen readers). */
 function Defanged({ text }: { text: string }) {
   const parts = text.split(".");
@@ -54,20 +99,6 @@ function Defanged({ text }: { text: string }) {
           {part}
         </span>
       ))}
-    </>
-  );
-}
-
-function Segments({ segments }: { segments: Segment[] }) {
-  return (
-    <>
-      {segments.map((s, i) =>
-        s.mark === "same" ? (
-          <Defanged key={i} text={s.text} />
-        ) : (
-          <mark key={i} className={`examined examined-${s.mark}`}><Defanged text={s.text} /></mark>
-        ),
-      )}
     </>
   );
 }

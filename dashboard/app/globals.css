@@ -30,6 +30,7 @@
   --genuine: #0b6e4f;        /* a real INEC address */
   --examiner: #5b2c83;       /* what the examiner found */
   --examiner-bg: #efe4f8;
+  --comb-line: #9fb8aa;      /* the boxes of the letter comparison */
   --cta-bg: #25d366;         /* WhatsApp's own green, so people recognise it */
   --cta-ink: #062a14;
   --focus: #1a4fd6;
@@ -62,6 +63,7 @@
     --genuine: #5fd09a;
     --examiner: #d3b2f5;
     --examiner-bg: #3a2352;
+    --comb-line: #4d6357;
     --focus: #8fb3ff;
     --flagged-bg: #3a2d08; --flagged-ink: #ffe08a; --flagged-edge: #e0a91c;
     --confirmed-bg: #451613; --confirmed-ink: #ffb8b0; --confirmed-edge: #ef5b4f;
@@ -167,7 +169,7 @@ code, .hash { font-family: var(--mono); font-size: 0.875em; }
 .cta-button:hover { text-decoration: underline; }
 .cta-note { display: block; margin-top: 0.4rem; color: var(--header-muted); font-size: 0.85rem; line-height: 1.4; }
 
-/* Overview top band: intro on the left, the specimen on the right. */
+/* Overview top band: the headline, then the specimen across the full width. */
 .hero {
   margin-inline: calc(50% - 50vw);
   padding: 2.25rem calc(50vw - 50%) 2.5rem; /* lines up with .wrap */
@@ -175,45 +177,87 @@ code, .hash { font-family: var(--mono); font-size: 0.875em; }
   display: grid;
   gap: 1.75rem;
 }
-@media (min-width: 60rem) {
-  .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; align-items: start; padding-top: 3rem; padding-bottom: 3rem; }
-}
-.hero-empty { color: var(--ink-muted); align-self: center; }
+@media (min-width: 60rem) { .hero { padding-top: 3rem; padding-bottom: 3.25rem; gap: 2.25rem; } }
+.hero-intro { max-width: 46rem; }
+.hero-empty { color: var(--ink-muted); }
 
 /* The specimen: one suspect address under examination. */
 .specimen {
   margin: 0;
-  container-type: inline-size;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 1.25rem 1.25rem 1.1rem;
 }
-@media (min-width: 40rem) { .specimen { padding: 1.6rem 1.75rem 1.4rem; } }
-.specimen-when { margin: 0 0 0.75rem; color: var(--ink-muted); font-size: 0.9rem; }
-.specimen-fake, .specimen-real-domain {
-  margin: 0;
-  font-family: var(--mono);
-  font-weight: 700;
-  /* Sized so the whole address fits one line where it can (Atkinson Mono: 0.632em per character
-     plus letter-spacing); long ones wrap. */
-  font-size: clamp(1.05rem, calc(100cqi / (var(--chars, 18) * 0.66)), 3.4rem);
-  line-height: 1.15;
-  overflow-wrap: break-word; /* break inside an address only if it can't fit at all */
-  letter-spacing: 0.01em;
-}
-.defang { color: var(--ink-muted); font-weight: 400; }
-.specimen-real { margin: 0.35rem 0 0; }
-.specimen-real-domain { display: block; font-weight: 400; color: var(--genuine); }
-.specimen-real-label { display: block; margin-top: 0.15rem; color: var(--ink-muted); font-size: 0.85rem; }
-.specimen-caption { margin: 1rem 0 0; font-size: 1rem; max-width: var(--measure); }
+@media (min-width: 40rem) { .specimen { padding: 1.6rem 2rem 1.5rem; } }
+.specimen-when { margin: 0 0 1rem; color: var(--ink-muted); font-size: 0.9rem; }
+.specimen-genuine { margin: 0.75rem 0 0; }
+.specimen-genuine-label { color: var(--ink-muted); font-size: 0.9rem; }
+.specimen-genuine-domain, .genuine-domain { font-family: var(--mono); font-weight: 700; color: var(--genuine); }
+.specimen-genuine-domain { font-size: 1.15rem; }
+.specimen-caption { margin: 1.1rem 0 0; font-size: 1.05rem; max-width: var(--measure); }
 .specimen-reasons { margin: 0.5rem 0 0; padding-left: 1.2rem; color: var(--ink-muted); font-size: 0.9rem; }
 .specimen-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 1.1rem; }
 
-/* What the examiner found: marked in violet, never by colour alone (a solid underline, plus the caption). */
-mark.examined { color: var(--examiner); background: transparent; text-decoration: underline 0.12em; text-underline-offset: 0.16em; }
-mark.examined-changed, mark.examined-added { background: var(--examiner-bg); border-radius: 0.12em; box-shadow: 0 0 0 0.06em var(--examiner-bg); }
-mark.examined .defang { color: inherit; }
+/* The comb: one letter per box, like the boxed fields on an INEC registration form. On a lookalike the
+   real address sits over the fake, column by column, so a swapped letter stands out of the row. Boxes
+   shrink to fit the address on one line and wrap (whole columns at a time) only when they would get
+   too small to read. Not selectable: the flagged address must never be copied from here. */
+.comb { container-type: inline-size; user-select: none; -webkit-user-select: none; }
+.comb-cells {
+  --cell: clamp(1.25rem, calc(100cqi / var(--cells, 16)), 3.6rem);
+  list-style: none; margin: 0; padding: 0 0 0 1px;
+  display: flex; flex-wrap: wrap; row-gap: 0.75rem;
+}
+.comb-col { display: flex; flex-direction: column; gap: 3px; width: var(--cell); margin-left: -1px; }
+.cell {
+  position: relative;
+  display: grid; place-items: center;
+  height: calc(var(--cell) * 1.3);
+  border: 1px solid var(--comb-line);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: calc(var(--cell) * 0.6);
+  font-weight: 700;
+  line-height: 1;
+}
+.cell-real { color: var(--genuine); font-weight: 400; background: var(--surface); }
+/* What differs: the fake's box in examiner violet with a heavy underline (not colour alone), and an
+   empty dashed box where a letter was left out or slipped in. */
+.comb-changed .cell, .comb-added .cell, .comb-missing .cell, .comb-borrowed .cell { border-color: var(--examiner); z-index: 1; }
+.comb-changed .cell-fake, .comb-added .cell-fake, .comb-borrowed .cell-fake {
+  color: var(--examiner); background: var(--examiner-bg);
+  box-shadow: inset 0 -0.22em 0 var(--examiner);
+}
+.comb-missing .cell-fake, .comb-added .cell-real { border-style: dashed; background: transparent; }
+.comb-key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--ink-muted); }
+.comb-key-real::before, .comb-key-fake::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.05em;
+  border: 1px solid var(--comb-line);
+}
+.comb-key-real::before { background: var(--surface); }
+.comb-key-fake::before { background: var(--bg); }
+
+/* How to tell a real INEC website: four independent checks, side by side on wide screens. */
+.checks-list { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: 1.5rem 2rem; }
+@media (min-width: 48rem) { .checks-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 72rem) { .checks-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.checks-list > li { border-top: 3px solid var(--brand); padding-top: 0.75rem; }
+.checks-list h3 { font-size: 1.1rem; }
+.checks-list p { margin-top: 0.35rem; }
+
+/* How ShineEye finds a fake: a real sequence, so it is numbered. */
+.process-steps { list-style: none; counter-reset: step; margin: 1.25rem 0 0; padding: 0; display: grid; gap: 1.5rem 2rem; }
+@media (min-width: 60rem) { .process-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.process-steps > li { counter-increment: step; display: grid; align-content: start; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.75rem; }
+.process-steps > li::before {
+  content: counter(step);
+  grid-row: span 2;
+  font-size: 2.6rem; font-weight: 800; font-stretch: var(--condensed); line-height: 0.9;
+  color: var(--brand); font-variant-numeric: tabular-nums;
+}
+.process-steps h3 { font-size: 1.05rem; }
+.process-steps p { margin: 0.3rem 0 0; color: var(--ink-muted); font-size: 0.95rem; }
 
 /* Status badges */
 .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 3px; font-size: 0.85rem; font-weight: 700; line-height: 1.4; }
@@ -368,6 +412,6 @@ details[open] > summary { margin-bottom: 0.25rem; }
 
 @media (forced-colors: active) {
   .chart-bar, .funnel-bar > span, .score-fill { background: CanvasText; fill: CanvasText; forced-color-adjust: none; }
-  .badge, .specimen { border: 1px solid CanvasText; }
-  mark.examined { color: MarkText; background: Mark; }
+  .badge, .specimen, .cell { border: 1px solid CanvasText; }
+  .comb-changed .cell-fake, .comb-added .cell-fake, .comb-borrowed .cell-fake { border-width: 3px; }
 }

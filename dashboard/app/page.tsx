@@ -28,11 +28,11 @@ export default async function OverviewPage() {
     <>
       <section className="hero" aria-labelledby="page-title">
         <div className="hero-intro">
-          <h1 id="page-title">Fake INEC websites, found and tracked</h1>
+          <h1 id="page-title">Fake INEC websites, caught letter by letter</h1>
           <p className="lede">
-            ShineEye watches new website certificates for addresses that imitate INEC, compares suspect pages with the
-            real INEC sites, and groups fakes run by the same people. A person reviews every site before anyone asks
-            for it to be taken down.
+            Scammers copy INEC&apos;s web address and change one letter, then ask for your PVC details, BVN or a
+            &quot;processing fee&quot;. ShineEye spots these addresses as soon as they appear, shows exactly what was
+            changed, and tracks each fake until it is taken down.
           </p>
           {counts.ok && counts.data?.synced_at && (
             <p className="updated">Last updated {formatDateTime(counts.data?.synced_at)}.</p>
@@ -43,6 +43,39 @@ export default async function OverviewPage() {
         ) : (
           latest.ok && <p className="hero-empty">No suspect address has been flagged yet.</p>
         )}
+      </section>
+
+      <section className="checks" aria-labelledby="checks-title">
+        <h2 id="checks-title">How to tell a real INEC website</h2>
+        <ul className="checks-list">
+          <li>
+            <h3>Is the address on INEC&apos;s list?</h3>
+            <p>
+              INEC&apos;s websites are{" "}
+              {official.slice(0, 3).map((d, i, all) => (
+                <span key={d}>
+                  <span className="genuine-domain" translate="no">{d}</span>
+                  {i < all.length - 2 ? ", " : i === all.length - 2 ? " and " : ""}
+                </span>
+              ))}
+              . The full list is on <Link href="/official-links" prefetch={false}>Official INEC websites</Link>.
+            </p>
+          </li>
+          <li>
+            <h3>Read it one letter at a time</h3>
+            <p>
+              Fakes swap 1 for i or 0 for o, add a hyphen or a word, or end in .online or .xyz instead of .org.
+            </p>
+          </li>
+          <li>
+            <h3>INEC never asks you to pay</h3>
+            <p>Registration, PVC collection and INEC recruitment are free. A page asking for a fee is a scam.</p>
+          </li>
+          <li>
+            <h3>Keep your BVN, PIN and OTP to yourself</h3>
+            <p>No election page needs your bank details, PIN, OTP or password.</p>
+          </li>
+        </ul>
       </section>
 
       {!counts.ok ? (
@@ -88,6 +121,28 @@ export default async function OverviewPage() {
           See which sites belong together on <Link href="/campaigns" prefetch={false}>Campaigns</Link>, and what
           happened to confirmed fakes on <Link href="/takedowns" prefetch={false}>Takedowns</Link>.
         </p>
+      </section>
+
+      <section className="process" aria-labelledby="process-title">
+        <h2 id="process-title">How ShineEye finds a fake</h2>
+        <ol className="process-steps">
+          <li>
+            <h3>Watch new addresses</h3>
+            <p>Every new HTTPS certificate is published in public logs. ShineEye reads them and scores each address for how closely it imitates INEC.</p>
+          </li>
+          <li>
+            <h3>Compare the page</h3>
+            <p>Flagged pages are opened in a locked-down browser that never types or submits anything, and compared with INEC&apos;s real pages.</p>
+          </li>
+          <li>
+            <h3>Link the copies</h3>
+            <p>Sites built from the same phishing kit are grouped into one campaign, so a whole operation can be reported at once.</p>
+          </li>
+          <li>
+            <h3>A person decides</h3>
+            <p>A team member reviews each site. Only confirmed fakes get an evidence pack, which is sent by hand to the registrar or host.</p>
+          </li>
+        </ol>
       </section>
     </>
   );

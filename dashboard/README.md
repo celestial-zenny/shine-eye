@@ -50,13 +50,19 @@ main README). The dashboard only reads.
 
 The dashboard is laid out like an examiner's bench for forged web addresses.
 
-- **The specimen** (overview, top right): the newest flagged address set large, with the characters
-  that differ from the real INEC address marked, and the real address set underneath at the same size
-  so they line up letter by letter. `compareToOfficial` in `lib/format.ts` decides what to mark: a
-  lookalike (at most 3 edits from a genuine domain) gets its changed or added characters marked; an
-  address that contains the name of a genuine site (`cvr-inecnigeria.online`) gets that name
-  underlined; anything else is unmarked. The caption says the same in words. This is an explanation
-  drawn by the dashboard, not part of ShineEye's score.
+- **The specimen** (overview, under the headline): the newest flagged address written one letter per
+  box, like the boxed fields on an INEC registration form, under the real INEC address. Each column
+  holds a real letter over a fake one, so a swapped letter stands out and a missing or extra letter
+  shows as an empty dashed box. The boxes shrink to keep the address on one line (down to about 20 px
+  on a phone) and wrap whole columns only for very long addresses. They are hidden from screen readers,
+  which get the addresses and the caption as text, and can't be selected, so the flagged address can't
+  be copied from them. `compareToOfficial` in `lib/format.ts` decides what to mark: a lookalike (at most
+  3 edits from a genuine domain) gets letter pairs (`pairs`); an address that contains the name of a
+  genuine site (`cvr-inecnigeria.online`) is shown alone with that name marked; anything else is
+  unmarked. This is an explanation drawn by the dashboard, not part of ShineEye's score.
+- **Overview sections:** "How to tell a real INEC website" (four checks, matching the bot's tips:
+  official list, letter by letter, INEC never charges, never share BVN/PIN/OTP) and "How ShineEye finds
+  a fake" (the four steps, numbered because they are a sequence).
 - **Type:** Noto Sans for all text (it has ƙ ɗ ẹ ọ ṣ ị ụ), with headings at 75% width and heavy weight.
   Suspect and genuine domains and hashes use Atkinson Hyperlegible Mono, designed so l/I/1 and 0/O
   never look alike. It has no Nigerian letters, so it is never used for prose.
@@ -69,6 +75,19 @@ The dashboard is laid out like an examiner's bench for forged web addresses.
   against all flagged domains; lists are ruled rows; takedowns are grouped in the order a fake moves
   through; only screenshots get a frame. Score bars carry a tick at 40, where "flagged" starts, and
   the score is always written out in text as well.
+
+## Search engines and link previews
+
+- Every page has its own title, description and, when `SHINEEYE_SITE_URL` is set, a canonical link.
+  Set it to the one address you share: the same dashboard on Vercel and Azure would otherwise be two
+  copies of one site. Without it there is no canonical link and the sitemap is empty.
+- `app/robots.ts` allows everything and points to `app/sitemap.ts` (main pages plus every campaign).
+- `app/opengraph-image.tsx` draws the link preview (real address over a one-letter fake) at build time,
+  with no outside font or image.
+- The layout adds JSON-LD (`WebSite`, published by ShineEye, about INEC) that says ShineEye is not INEC.
+- No analytics or search-console scripts are added. If one is ever needed, verify by DNS record, not by
+  a script on the page.
+- Search volumes, rankings and backlinks were not measured: they need a data source we don't have.
 
 ## Set up
 
