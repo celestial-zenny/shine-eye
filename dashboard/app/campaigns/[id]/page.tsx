@@ -7,14 +7,19 @@ import { SiteCard } from "@/components/SiteCard";
 import { ScoreMeter } from "@/components/StatusBadge";
 import { getCampaign } from "@/lib/data";
 import { formatDate, plural } from "@/lib/format";
+import { canonical } from "@/lib/site";
 
 export const revalidate = 60;
 
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  return { title: `Campaign ${id.toUpperCase()}` };
+  const id = (await params).id.toUpperCase();
+  return {
+    title: `Campaign ${id}: fake INEC websites sharing one kit`,
+    description: `The fake INEC websites in campaign ${id}, the signals that link them and their screenshots.`,
+    alternates: canonical(`/campaigns/${id}`),
+  };
 }
 
 export default async function CampaignPage({ params }: Props) {

@@ -15,21 +15,62 @@ import "./globals.css";
 
 import { NavLinks } from "@/components/NavLinks";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { canonical, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "ShineEye: fake INEC website detection", template: "%s · ShineEye" },
-  description:
-    "ShineEye finds websites that impersonate Nigeria's electoral commission (INEC), groups them into campaigns and tracks takedowns.",
+  metadataBase: siteUrl(),
+  title: { default: "Is that INEC website real? Fake INEC site checker | ShineEye", template: "%s | ShineEye" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: canonical("/"),
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_NG",
+    title: "Is that INEC website real? | ShineEye",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false, email: false, address: false },
   referrer: "no-referrer",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#06402d" },
+    { media: "(prefers-color-scheme: dark)", color: "#08251a" },
+  ],
+};
+
+// Structured data for search engines: who publishes the site and what it is. Not executed (JSON only),
+// and it says plainly that ShineEye is not INEC.
+function structuredData() {
+  const site = siteUrl();
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    inLanguage: "en-NG",
+    ...(site && { url: site.href }),
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      description: "An independent project that detects websites impersonating Nigeria's Independent National Electoral Commission (INEC). Not affiliated with INEC.",
+    },
+    about: { "@type": "GovernmentOrganization", name: "Independent National Electoral Commission", alternateName: "INEC", url: "https://inecnigeria.org" },
+  };
+  // "<" is escaped so the JSON can never close the script element.
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en-NG">
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
         <a className="skip-link" href="#main">Skip to content</a>
         <header className="site-header">
           <div className="wrap header-inner">
@@ -61,7 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap">
             <p>
               ShineEye is an independent project, not an INEC service. Always check election information on INEC&apos;s
-              official websites, listed under <Link href="/official-links" prefetch={false}>Official INEC links</Link>.
+              official websites, listed under <Link href="/official-links" prefetch={false}>Official INEC websites</Link>.
             </p>
             <p>
               This dashboard shows website domains, scores and evidence only. It holds nothing about the people who

@@ -107,6 +107,9 @@ param botReplyMode string = 'voice+text'
 @description('Dashboard: the bot\'s WhatsApp number in international format, digits only. Empty hides the "Check a link on WhatsApp" button.')
 param whatsappNumber string = ''
 
+@description('Public https address of the dashboard that search engines should index (canonical links, sitemap). Set it to the one address you share, e.g. the dashboard Container App URL after the first deploy. Empty: no canonical links.')
+param dashboardSiteUrl string = ''
+
 @description('CPU cores and memory for the bot. Allowed Consumption pairs: 0.5/1Gi, 0.75/1.5Gi, 1.0/2Gi ...')
 param botCpu string = '0.5'
 param botMemory string = '1Gi'
@@ -600,6 +603,7 @@ resource dashboard 'Microsoft.App/containerApps@2024-03-01' = if (deployApps && 
             { name: 'SUPABASE_URL', secretRef: 'supabase-url' }
             { name: 'SUPABASE_ANON_KEY', secretRef: 'supabase-anon-key' }
             { name: 'SHINEEYE_WHATSAPP_NUMBER', value: whatsappNumber }
+            { name: 'SHINEEYE_SITE_URL', value: dashboardSiteUrl }
             { name: 'PORT', value: '3000' }
             { name: 'HOSTNAME', value: '0.0.0.0' }
           ]

@@ -79,9 +79,11 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 export type Mark = "same" | "changed" | "added" | "borrowed";
 export type Segment = { text: string; mark: Mark };
 export type Swap = { fake: string; real: string }; // "" on one side means added or missing
+/** One column of a letter-by-letter comparison: a character of the real address over one of the fake. */
+export type Pair = { fake: string; real: string; mark: "same" | "changed" | "added" | "missing" };
 
 export type Comparison =
-  | { kind: "lookalike"; genuine: string; segments: Segment[]; swaps: Swap[] }
+  | { kind: "lookalike"; genuine: string; segments: Segment[]; swaps: Swap[]; pairs: Pair[] }
   | { kind: "borrowed"; genuine: string; name: string; segments: Segment[] }
   | { kind: "none"; segments: Segment[] };
 
@@ -92,7 +94,7 @@ function pushSegment(out: Segment[], text: string, mark: Mark) {
 }
 
 /** Edit script from `real` to `fake`, as marked segments of `fake` plus the list of swaps. */
-export function editScript(fake: string, real: string): { distance: number; segments: Segment[]; swaps: Swap[] } {
+export function editScript(fake: string, real: string): { distance: number; segments: Segment[]; swaps: Swap[]; pairs: Pair[] } {
   const rows = fake.length + 1;
   const cols = real.length + 1;
   const d: number[][] = Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
@@ -119,11 +121,13 @@ export function editScript(fake: string, real: string): { distance: number; segm
   ops.reverse();
   const segments: Segment[] = [];
   const swaps: Swap[] = [];
+  const pairs: Pair[] = [];
   for (const op of ops) {
     if (op.fake) pushSegment(segments, op.fake, op.mark);
     if (op.mark !== "same") swaps.push({ fake: op.fake, real: op.real });
+    pairs.push({ fake: op.fake, real: op.real, mark: op.fake ? op.mark as Pair["mark"] : "missing" });
   }
-  return { distance: d[fake.length][real.length], segments, swaps };
+  return { distance: d[fake.length][real.length], segments, swaps, pairs };
 }
 
 /** Names of INEC's own sites that a scammer might copy into an address, longest first. */
@@ -143,14 +147,14 @@ function brandNames(official: string[]): { name: string; domain: string }[] {
  */
 export function compareToOfficial(host: string, official: string[]): Comparison {
   const fake = host.toLowerCase();
-  let best: { genuine: string; distance: number; segments: Segment[]; swaps: Swap[] } | null = null;
+  let best: ({ genuine: string } & ReturnType<typeof editScript>) | null = null;
   for (const genuine of official) {
     if (genuine === fake) continue;
     const script = editScript(fake, genuine);
     if (!best || script.distance < best.distance) best = { genuine, ...script };
   }
   if (best && best.distance <= 3 && best.distance * 4 <= best.genuine.length) {
-    return { kind: "lookalike", genuine: best.genuine, segments: best.segments, swaps: best.swaps };
+    return { kind: "lookalike", genuine: best.genuine, segments: best.segments, swaps: best.swaps, pairs: best.pairs };
   }
   for (const { name, domain } of brandNames(official)) {
     const at = fake.indexOf(name);

@@ -6,9 +6,16 @@ import { Domain } from "@/components/Domain";
 import { ScoreMeter } from "@/components/StatusBadge";
 import { getCampaigns } from "@/lib/data";
 import { formatDate, plural } from "@/lib/format";
+import { canonical } from "@/lib/site";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Campaigns" };
+export const metadata: Metadata = {
+  title: "Fake INEC website campaigns",
+  description:
+    "Fake INEC websites grouped by the phishing kit they share: the same favicon, script or page structure, " +
+    "with the evidence that links them.",
+  alternates: canonical("/campaigns"),
+};
 
 export default async function CampaignsPage() {
   const campaigns = await getCampaigns();
