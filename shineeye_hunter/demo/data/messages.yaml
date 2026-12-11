@@ -1,0 +1,13 @@
+# ShineEye demo: invented WhatsApp messages for the bot. Links point at the fabricated
+# demo sites (served offline) or at INEC's real public addresses (never scanned).
+# Non-English wording is an AI-assisted draft, not reviewed by a native speaker.
+- language: en
+  text: "INEC NOTICE: Your PVC is ready. Confirm your NIN and BVN before Friday or it will be cancelled: https://inec-pvc-verify.xyz/"
+- language: pcm
+  text: "Government dey give N50,000 to everybody wey get PVC. Claim am sharp sharp before e close: https://inec-voter-grant.top/"
+- language: yo
+  text: "E fi ifiranse yii ranse si gbogbo egbe yin. E se atunse iforukosile yin nibi: https://cvr-inecnigeria.site/"
+- language: ha
+  text: "Ka duba rajistarka ta katin zabe a shafin INEC: https://cvr.inecnigeria.org"
+- language: en
+  text: "Are we still meeting at the polling unit at 8am on Saturday? Bring water, the queue was long last time."

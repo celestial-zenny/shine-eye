@@ -8,3 +8,4 @@ dist/
 *.db
 packs/
 screenshots/
+demo_out/

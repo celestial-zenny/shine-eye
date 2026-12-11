@@ -33,11 +33,15 @@ def scan_url(
     timeout: float = DEFAULT_TIMEOUT,
     screenshot_path: str | Path | None = None,
     db: str | Path | None = None,
+    offline_sites: str | Path | None = None,
 ) -> ScanResult:
-    """Scan a URL. With ``db``, also store its kit fingerprint for campaigns."""
+    """Scan a URL. With ``db``, also store its kit fingerprint for campaigns.
+
+    ``offline_sites`` serves every request from local files (``shineeye demo``).
+    """
     if isinstance(embedder, str):
         embedder = get_embedder(embedder)
-    page = capture(url, timeout=timeout)
+    page = capture(url, timeout=timeout, offline_sites=offline_sites)
     if screenshot_path:
         Path(screenshot_path).write_bytes(page.screenshot)
     result = analyse(page, load_references(references, embedder), embedder)
@@ -64,6 +68,7 @@ def add_reference(
     timeout: float = DEFAULT_TIMEOUT,
     allow_unofficial: bool = False,
     db: str | Path | None = None,
+    offline_sites: str | Path | None = None,
 ) -> Path:
     """Screenshot a genuine INEC page into the references directory.
 
@@ -75,7 +80,7 @@ def add_reference(
     official pages tell campaign grouping which favicons, scripts and markup
     belong to INEC itself, so clones that merely copy them are not merged.
     """
-    page = capture(url, timeout=timeout)
+    page = capture(url, timeout=timeout, offline_sites=offline_sites)
     if not allow_unofficial and not is_whitelisted(host_of(page.final_url)):
         raise ValueError(
             f"{page.final_url} is not on an official INEC domain; "

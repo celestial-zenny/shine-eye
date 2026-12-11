@@ -56,6 +56,42 @@ shineeye-hunter --input domains.txt     # score a file of domains (one per line,
 The live feed reconnects automatically with exponential backoff (1s up to 60s).
 Duplicate domains from certificate renewals are skipped in memory.
 
+## Try it offline in one command: `shineeye demo`
+
+```bash
+pip install -r requirements.txt -r requirements-clone.txt -r requirements-bot.txt && playwright install chromium
+shineeye demo            # or: python -m shineeye_hunter demo
+```
+
+This runs the whole pipeline in about 20 seconds on **fabricated** INEC lookalike sites. It needs
+no API key, no model download and no internet:
+
+1. **Hunter:** scores a synthetic certificate feed (`shineeye_hunter/demo/data/cert_feed.txt`,
+   22 domains) and flags 9.
+2. **Scanner:** opens the 5 flagged domains that have a demo page and runs clone detection. Visual
+   similarity is measured against a fabricated reference page, alongside INEC wording, an
+   INEC-labelled logo and fields that ask for NIN, BVN, card details or a PIN. One page fires a
+   POST as soon as it loads; the scanner answers it locally with an empty 204.
+3. **Campaigns:** groups the three sites built from one kit (same HTML structure, favicon, script
+   and form fields).
+4. **WhatsApp bot:** replies to five forwarded messages in English, Pidgin, Yoruba and Hausa:
+   three DANGEROUS (with the page's findings), one SAFE (an official INEC link, never scanned) and
+   one NO_SIGNS (an ordinary chat message).
+5. **Takedown:** a "Demo reviewer" confirms two sites, and each gets an evidence pack (PDF, JSON
+   and screenshot with SHA-256). The pack uses fabricated RDAP answers on documentation IP ranges.
+   The three unreviewed sites are refused a pack.
+
+Output goes to `demo_out/`: the SQLite database, screenshots, the reference and the packs.
+`--no-pdf` writes HTML packs, and `--json` prints every result.
+
+**Why nothing can leave the machine.** The demo sites live in `shineeye_hunter/demo/sites/<host>/`.
+In offline mode (`capture(..., offline_sites=...)`) every browser request for any host is answered
+from those files, or with a 404. Chromium is started with every host name unresolvable
+(`--host-resolver-rules=MAP * ~NOTFOUND`), and Python's internet sockets and DNS are switched off
+for the whole run. `tests/test_demo.py` fails if a request is ever passed through to the network.
+The flagged `inec.cr`, Costa Rica's own INEC, is a real false alarm of the domain score; the
+demo leaves it in to show why a person reviews every site.
+
 ## Scoring
 
 Each domain gets a 0–100 score: the sum of the signals below, capped at 100.
@@ -688,6 +724,11 @@ shineeye_hunter/
     pack.py     evidence gathering, HTML, PDF via Chromium, pack files
     data/       contacts.yaml (team-editable), pack.css (designer-editable)
   sync_cli.py `shineeye sync`
+  demo_cli.py `shineeye demo`
+  demo/
+    run.py      the offline end-to-end run, network guard, fabricated RDAP answers
+    sites/      fabricated lookalike sites, one folder per host, plus the demo reference page
+    data/       cert_feed.txt (synthetic certificate feed), messages.yaml (bot messages)
   sync/
     collect.py  SQLite -> public rows and files (privacy filtering, thumbnails, pack hash check)
     supabase.py PostgREST/Storage client and the upload, upsert, prune order
@@ -717,6 +758,7 @@ infra/        Azure Bicep: Container Apps, Files/Blob storage, Key Vault, Log An
 docs/         azure.md: deploying to Azure, privacy, costs, planned Azure features
 dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
 references/   genuine INEC screenshots (add your own)
+eval/         frozen synthetic test sets, run_eval.py and results (see eval/README.md)
 tests/
   fixtures/   offline HTML pages for the scan tests (kits/: campaign fixtures)
 ```
