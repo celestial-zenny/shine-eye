@@ -37,8 +37,6 @@ links:
     include_subdomains: true
     last_checked: 2026-11-27  # linked from inecnigeria.org as "Visit IReV Portal"
 
-  - name: INEC (gov.ng domain)
-    domain: inec.gov.ng
-    url: https://inec.gov.ng
-    include_subdomains: true
-    last_checked: null  # NOT confirmed: inecnigeria.org did not link to or mention it on 2026-11-27
+# inec.gov.ng was dropped on 2026-12-11: inecnigeria.org did not link to or mention it on 2026-11-27,
+# so it could not be confirmed. It stays in the scorer WHITELIST (a .gov.ng name, so the hunter does
+# not flag it), and the bot never scans it, but the bot no longer calls it SAFE.

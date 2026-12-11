@@ -29,7 +29,7 @@ from shineeye_hunter.bot.classifier import Classifier, TextResult
 from shineeye_hunter.bot.registry import OfficialLink, Registry
 from shineeye_hunter.bot.store import BotStore
 from shineeye_hunter.bot.urls import defang, extract_urls, host_of
-from shineeye_hunter.scorer import score_domain
+from shineeye_hunter.scorer import is_whitelisted, score_domain
 
 log = logging.getLogger(__name__)
 
@@ -217,6 +217,11 @@ class Checker:
             return link
         domain = score_domain(host)
         link.domain_score, link.domain_reasons = domain.score, domain.reasons
+        if is_whitelisted(host):
+            # An INEC domain we could not confirm (e.g. inec.gov.ng): not SAFE, but never opened either,
+            # because we do not probe live INEC systems.
+            link.note = "INEC domain not on the official registry; not scanned"
+            return link
         if self.scanner is None:
             link.note = "page scan disabled"
             return link

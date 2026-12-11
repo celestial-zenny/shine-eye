@@ -60,7 +60,7 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 - **The bot has never run on a live WhatsApp number.** It is tested on simulated Meta webhooks.
 - **Takedown contacts are unverified,** and live RDAP/WHOIS lookups have not been tested.
 - **Single instance:** rate limits and duplicate detection are in memory.
-- **The official links registry is our own** (INEC publishes none). `inec.gov.ng` is unconfirmed.
+- **The official links registry is our own** (INEC publishes none). `inec.gov.ng` could not be confirmed and was dropped from it on 11 Dec 2026.
 - **Not deployed on Azure yet** at the time of writing (credits pending).
 - **No outside security or legal review.**
 
