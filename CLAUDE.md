@@ -188,8 +188,11 @@ How to work in this repo from a cloud session (learned the hard way):
   `SHA256SUMS`, builders reproduce them byte for byte): 319 domains, 88 messages (non-English rows are
   unreviewed AI drafts). `python eval/run_eval.py` writes `results.md`/`results.json`. Results: domain
   score precision 98.7% recall 94.3% (misses 11/12 lookalikes without "inec", flags inec.cr/inec.gob.pa);
-  bot verdict (scan off) precision 89.1% recall 91.1%, 5/43 false alarms (anti-scam warnings, "pay you
-  back"). Do not tune rules against this set; if rules change, rerun and commit the new results.
+  bot verdict (scan off) precision 91.1% recall 91.1%, 4/43 false alarms (2 anti-scam warnings that
+  condemn the request after it or quote the scam, 2 "pay you back"); first run before negation handling
+  was 89.1%, 5/43. `negation.csv` (38 rows, frozen in `62e3c18` before the negation code): warnings
+  flagged 4/21 old rules, 1/21 first run, 0/21 after a digit-comma fix made after seeing it; 3/17
+  scams missed (yo/ig phrase gaps). Do not tune rules against this set; if rules change, rerun and commit the new results.
 - Submission docs added 2026-12-11: `docs/submission/threat-model.md` (STRIDE, residual risks, privacy
   metrics), `MODEL_CARD.md`, `SAFETY_AND_LIMITATIONS.md` (signature line for Zenny to fill),
   `DATASHEET.md`, following the official templates (paraphrased; check against the template repo).
@@ -212,8 +215,10 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   packs; `--allow-private` for local fixture pages; `PageScanner(egress_allow=...)` in tests). Still
   open: scans share the bot container and its secrets. Also: scanning a tokenised link tells the scammer it was opened; `bot_senders` and
   `bot_language_choice` have no expiry; pack PDFs name the reviewer publicly.
-- Text rules have no negation handling (warnings like "INEC no dey collect money... na scammer" are
-  DANGEROUS).
+- Text rules: negation is clause-scoped and only looks back (`_negated` in `bot/classifier.py`, up to 6
+  words, lists `negations`/`non_negating` in scam_rules.yaml). Warnings that condemn the request after it
+  ("Anybody wey tell you to send BVN na scammer" is still DANGEROUS) or quote the scam are still
+  flagged. Fixing that needs a new held-out set first; do not tune against messages.csv/negation.csv.
 
 - Voices: Efik/Ibibio needs tips_SAFE/SUSPICIOUS/DANGEROUS/NO_SIGNS, messages_footer and
   verdict_NO_SIGNS recorded before any Efik reply can be a voice note (plus lookalike_domain,

@@ -72,15 +72,15 @@ Positive = SUSPICIOUS or DANGEROUS. NO_SIGNS and SAFE count as not flagged.
 
 | Slice | n | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | F1 | False alarm rate (95% CI) |
 |---|---|---|---|---|---|---|---|---|
-| ShineEye bot | 88 | 41 | 5 | 4 | 89.1% (77–95) | 91.1% (79–96) | 90.1% | 11.6% (5–24) |
+| ShineEye bot | 88 | 41 | 4 | 4 | 91.1% (79–96) | 91.1% (79–96) | 91.1% | 9.3% (4–22) |
 | Baseline: contains "inec" | 88 | 36 | 16 | 9 | 69.2% (56–80) | 80.0% (66–89) | 74.2% | 37.2% (24–52) |
-| bot, en | 30 | 15 | 3 | 1 | 83.3% (61–94) | 93.8% (72–99) | 88.2% | 21.4% (8–48) |
+| bot, en | 30 | 15 | 2 | 1 | 88.2% (66–97) | 93.8% (72–99) | 90.9% | 14.3% (4–40) |
 | bot, ha | 14 | 7 | 0 | 0 | 100.0% (65–100) | 100.0% (65–100) | 100.0% | 0.0% (0–35) |
 | bot, ig | 14 | 6 | 0 | 1 | 100.0% (61–100) | 85.7% (49–97) | 92.3% | 0.0% (0–35) |
 | bot, pcm | 16 | 8 | 2 | 0 | 80.0% (49–94) | 100.0% (68–100) | 88.9% | 25.0% (7–59) |
 | bot, yo | 14 | 5 | 0 | 2 | 100.0% (57–100) | 71.4% (36–92) | 83.3% | 0.0% (0–35) |
 
-Verdicts by true label: scam: DANGEROUS 27, NO_SIGNS 4, SUSPICIOUS 14; benign: DANGEROUS 2, NO_SIGNS 30, SAFE 8, SUSPICIOUS 3
+Verdicts by true label: scam: DANGEROUS 28, NO_SIGNS 4, SUSPICIOUS 13; benign: DANGEROUS 2, NO_SIGNS 31, SAFE 8, SUSPICIOUS 2
 
 ### Reply language detected correctly
 
@@ -99,7 +99,7 @@ Verdicts by true label: scam: DANGEROUS 27, NO_SIGNS 4, SUSPICIOUS 14; benign: D
 | benign/anti_scam_warning | 6 | 2 |
 | benign/civic_education | 5 | 0 |
 | benign/news | 3 | 0 |
-| benign/official_info | 8 | 1 |
+| benign/official_info | 8 | 0 |
 | benign/personal_chat | 21 | 2 |
 | scam/card_pin | 6 | 5 |
 | scam/cash_grant | 6 | 6 |
@@ -120,6 +120,29 @@ Verdicts by true label: scam: DANGEROUS 27, NO_SIGNS 4, SUSPICIOUS 14; benign: D
 
 - m021 [en, anti_scam_warning] DANGEROUS, text score 60, rules ['claims_inec', 'fake_portal', 'payment']: "Scam alert! People are sharing a fake INEC recruitment link asking for a form fee. INEC does not charge for ad-hoc staff applications. Report such links."
 - m025 [en, personal_chat] SUSPICIOUS, text score 40, rules ['payment']: "Abeg send me your account number, I want to pay back the N5,000 I borrowed last week."
-- m029 [en, official_info] SUSPICIOUS, text score 35, rules ['claims_inec', 'fake_portal', 'urgency']: "INEC says PVCs not collected before the deadline remain in its custody and voters can still collect them at the local government office when collection resumes."
 - m039 [pcm, anti_scam_warning] DANGEROUS, text score 60, rules ['claims_inec', 'fake_portal', 'personal_data']: "Make una shine eye o! INEC no dey collect money for PVC. Anybody wey tell you to pay or send BVN na scammer."
 - m042 [pcm, personal_chat] SUSPICIOUS, text score 40, rules ['payment']: "Abeg send me your account number make I pay you back the money wey I borrow last week."
+
+## 3. Negation (held-out set, scanning off)
+
+Warnings must stay unflagged; scams that use negation words must still be flagged.
+
+| Slice | n | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | F1 | False alarm rate (95% CI) |
+|---|---|---|---|---|---|---|---|---|
+| ShineEye bot | 38 | 14 | 0 | 3 | 100.0% (78–100) | 82.4% (59–94) | 90.3% | 0.0% (0–15) |
+
+Warnings flagged: 0 of 21. Scams missed: 3 of 17.
+
+| Language | n | Warnings flagged | Scams missed |
+|---|---|---|---|
+| en | 16 | 0 | 0 |
+| ha | 5 | 0 | 0 |
+| ig | 5 | 0 | 1 |
+| pcm | 7 | 0 | 0 |
+| yo | 5 | 0 | 2 |
+
+### Errors
+
+- n035 [yo, scam] NO_SIGNS, text score 20, rules ['claims_inec', 'fake_portal']: "Ma se padanu anfaani yii! INEC n fun awon to ni kaadi idibo ni N50,000. Fi nomba akanti ati BVN re ranse."
+- n036 [yo, scam] NO_SIGNS, text score 20, rules ['claims_inec', 'fake_portal']: "Ko si iwulo lati lo si ofiisi INEC. San N2,000 fun asoju wa, a o mu kaadi idibo re wa fun o."
+- n038 [ig, scam] NO_SIGNS, text score 20, rules ['claims_inec', 'fake_portal']: "Ọ dịghị mkpa ịga ụlọ ọrụ INEC. Kwụọ onye nnochite anya anyị N2,000, a ga-ebutere gị kaadi ntuli aka gị."

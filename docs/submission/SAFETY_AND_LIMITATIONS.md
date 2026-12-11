@@ -24,7 +24,7 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 
 | Risk | Who is harmed | Likelihood | Impact | Mitigation | Residual |
 | --- | --- | --- | --- | --- | --- |
-| **False positive:** a genuine INEC notice, an anti-scam warning or an everyday message is called SUSPICIOUS or DANGEROUS | People sharing good information; trust in the bot | Medium (5 of 43 benign test messages, 11.6%) | Medium | Reasons are shown with every verdict. Official links are SAFE. Sites need a human before any takedown. | **Medium.** The rules cannot see negation, so warnings about scams can be flagged. |
+| **False positive:** a genuine INEC notice, an anti-scam warning or an everyday message is called SUSPICIOUS or DANGEROUS | People sharing good information; trust in the bot | Medium (4 of 43 benign test messages, 9.3%) | Medium | Reasons are shown with every verdict. Official links are SAFE. Sites need a human before any takedown. | **Medium.** Negation before a match is handled (0 of 21 held-out warnings flagged), but warnings that condemn a request after it, or quote the scam, are still flagged. |
 | **False negative:** a scam message or site gets NO_SIGNS or is not flagged | Voters, who may pay or give away BVN/NIN | Medium (4 of 45 test scams; 11 of 12 lookalikes without "inec") | High | NO_SIGNS never says "safe" and points to inecnigeria.org. The page scan catches clones the domain score misses. | **Medium–High** for reworded scams and brand-free domains. |
 | **Language bias:** weaker detection or worse replies outside English | Speakers of pcm, ha, yo, ig, ff, efi and unsupported languages | High | Medium | Replies in 7 languages; voice notes for people who read less; English backup for draft languages. | **High** until native speakers review the rules and test messages. Yoruba recall was 71% on a tiny sample. |
 | **Privacy breach or re-identification** of people who check links | Bot users | Low | High | No phone numbers, text or URLs stored. Keyed 64-bit sender hash. Bot data never published. | **Low–Medium.** Hashed senders are kept indefinitely with one salt (linkable across days). Meta processes WhatsApp content. Scanning a tokenised link tells the scammer someone opened it. |
@@ -53,7 +53,7 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 - **Accuracy is measured only on synthetic data** written by the team. There are no figures on real
   scam messages or real phishing sites.
 - **The clone detector's thresholds are not calibrated.** Visual similarity cut-offs are guesses.
-- **The text rules miss negation and rewording.** They flag some warnings and miss some scams.
+- **The text rules only see negation that comes before a match, and miss rewording.** They still flag some warnings ("...na scammer" after the request) and miss some scams.
 - **Brand-free lookalike domains are mostly missed** by the domain score.
 - **Non-English rules, replies and test messages are AI-assisted drafts.** Only two Hausa phrases are
   confirmed by a native speaker. Fulfulde and Efik/Ibibio are rough. Tiv and Kanuri are missing.

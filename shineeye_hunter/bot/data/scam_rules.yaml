@@ -11,8 +11,13 @@
 # - A rule counts once, however many of its phrases match. Its points are
 #   added up; 30+ is SUSPICIOUS and 60+ is DANGEROUS.
 # - Rules with `negatable: true` are ignored when one of the `negations`
-#   words comes right before the match ("never send your BVN" is advice,
-#   not a scam).
+#   words comes before the match in the same clause, at most
+#   `negation_window` words back ("INEC never asks you to pay" is advice,
+#   not a scam). Punctuation (. , ! ? ; : and brackets) ends a clause, so in
+#   "Don't delay, pay N2000" the "don't" does not reach "pay".
+# - `non_negating` lists phrases that start with a negation word but are not
+#   negations ("don't worry", "no need"). Scammers use them as lures, so
+#   they never switch a rule off.
 # - `patterns` are regular expressions for developers; leave them alone
 #   unless you know regex.
 #
@@ -27,7 +32,62 @@ thresholds:
 # in official_links.yaml (reason key: unofficial_link).
 unofficial_link_points: 25
 
-negations: [never, not, "don't", dont, "no", kada, kar, ma, enyela, ezigala, akwula, etinyela]
+negation_window: 6
+negations:
+  - never
+  - not
+  - "don't"
+  - dont
+  - "doesn't"
+  - doesnt
+  - "won't"
+  - "can't"
+  - cannot
+  - "isn't"
+  - "shouldn't"
+  - "no"
+  - nobody
+  - no one
+  - nothing
+  - without
+  # Hausa (draft): kada/kar = don't, babu = there is no, ba ta / ba ya = does not
+  - kada
+  - kar
+  - babu
+  - ba ta
+  - ba ya
+  # Yoruba (draft): ma / ma se = don't
+  - ma
+  - ma se
+  # Igbo (draft): negative verb forms
+  - enyela
+  - ezigala
+  - akwula
+  - ekwula
+  - etinyela
+  - anaghi
+  - enweghi
+  - apikwala
+non_negating:
+  - "don't worry"
+  - never mind
+  - dont worry
+  - no worry
+  - "don't miss"
+  - dont miss
+  - "don't delay"
+  - "don't wait"
+  - "don't hesitate"
+  - no need
+  - no wahala
+  - no shaking
+  - no be scam
+  - not a scam
+  - no time
+  - not too late
+  - kada ku rasa
+  - ma se padanu
+  - atufula
 
 rules:
   claims_inec:
@@ -53,6 +113,7 @@ rules:
 
   chain_share:
     points: 30
+    negatable: true
     phrases:
       en: [forward as received, "don't break the chain", share to all your groups,
            share with all your contacts, send to all your contacts, forward to all your contacts,
@@ -94,6 +155,7 @@ rules:
 
   cash_reward:
     points: 25
+    negatable: true
     phrases:
       en: [grant, palliative, empowerment, cash gift, cash reward, free money, free data, free airtime,
            bonus, stipend, claim your, you have won, "you've won", you have been selected,
@@ -107,6 +169,7 @@ rules:
 
   urgency:
     points: 15
+    negatable: true
     phrases:
       en: [deadline, last chance, last day, urgent*, hurry, act now, expires today, closes today,
            ends today, before midnight, today only, will be cancelled, will be canceled, will be blocked,

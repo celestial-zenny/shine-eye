@@ -103,6 +103,42 @@ def test_negated_warnings_are_not_scams(text):
     assert not result.rules & {"payment", "personal_data"}, result.matches
 
 
+@pytest.mark.parametrize("text", [
+    "The electoral body no dey ask anybody to pay money for card",      # negation 5 words back
+    "Nobody should ask you for a processing fee",
+    "There is no N20,000 bonus for voters",                             # a number's comma is not a clause break
+    "Babu tallafi ga masu kati",                                        # Hausa "there is no"
+    "Please do not forward to all your groups",
+    "There is no deadline today",
+])
+def test_negation_reaches_within_the_clause(text):
+    result = CLASSIFIER.classify(text)
+    assert not result.rules & {"payment", "personal_data", "cash_reward", "chain_share", "urgency"}, result.matches
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("Don't worry just pay N2000 to our agent", "payment"),             # idiom, not a negation
+    ("No need to queue just send your BVN to us", "personal_data"),
+    ("Don't delay, pay N1500 now", "payment"),                          # the comma ends the "don't"
+    ("This is not a scam. Claim your N10,000 bonus", "cash_reward"),    # another sentence
+    ("Do not ignore this. Send your BVN today", "personal_data"),
+    ("Never mind the queue: pay N3000 for fast collection", "payment"),
+    ("one two three four five six seven never mind pay N2000", "payment"),
+])
+def test_scams_using_negation_words_still_match(text, rule):
+    assert rule in CLASSIFIER.classify(text).rules
+
+
+def test_a_warning_followed_by_a_real_request_still_matches():
+    result = CLASSIFIER.classify("Don't trust other agents. Pay N2000 to me for your card")
+    assert "payment" in result.rules
+
+
+def test_negation_window_is_limited():
+    far = "Not everyone knows that the quickest way to get your card is to pay N2000"
+    assert "payment" in CLASSIFIER.classify(far).rules
+
+
 def test_whole_words_only():
     assert CLASSIFIER.classify("pvcx adhocracy cvrx").score == 0
 

@@ -21,6 +21,11 @@ DEFAULT_RULES = DATA_DIR / "scam_rules.yaml"
 LANGUAGES = ("en", "pcm", "ha", "yo", "ig", "ff", "efi")
 DEFAULT_LANGUAGE = "en"
 LETTER_POINTS_CAP = 4
+NEGATION_WINDOW = 6  # words before a match that a negation can reach, inside one clause
+# Punctuation ends a clause, and with it the reach of "not": in "Don't delay, pay N2000"
+# the "don't" belongs to "delay", not to "pay".
+# A comma or full stop between digits ("N50,000", "1.5") is part of a number, not a break.
+_CLAUSE_BREAK = re.compile(r"[!?;:()\n]|\s[-–—]\s|(?<!\d)[.,]|[.,](?!\d)")
 
 # Hausa hooked letters do not decompose under NFKD.
 _FOLD_MAP = str.maketrans({"ɗ": "d", "ƙ": "k", "ɓ": "b", "ƴ": "y", "’": "'", "‘": "'", "`": "'", "ʼ": "'"})
@@ -94,6 +99,9 @@ class Classifier:
         self.dangerous_at = int(thresholds.get("dangerous", 60))
         self.unofficial_link_points = int(data.get("unofficial_link_points", 25))
         self.negations = {fold(str(w)) for w in data.get("negations", [])}
+        self.negation_patterns = [phrase_pattern(w) for w in sorted(self.negations)]
+        self.non_negating = [phrase_pattern(w) for w in data.get("non_negating", [])]
+        self.negation_window = int(data.get("negation_window", NEGATION_WINDOW))
 
         self.rules: list[Rule] = []
         for rule_id, spec in data["rules"].items():
@@ -115,8 +123,22 @@ class Classifier:
         }
 
     def _negated(self, text: str, start: int) -> bool:
-        before = text[max(0, start - 30):start].split()[-3:]
-        return any(word.strip(".,!?:;") in self.negations for word in before)
+        """True if a negation earlier in the same clause, at most a few words back, covers ``start``.
+
+        "INEC no dey ask anybody to pay money" is a warning: "no" reaches "pay".
+        Idioms that start with a negation word but negate nothing ("don't worry",
+        "no need", "don't miss") are skipped, so "Don't worry, just pay N2000"
+        and "no need to queue just pay N2000" still count as payment requests.
+        """
+        breaks = [m.end() for m in _CLAUSE_BREAK.finditer(text, 0, start)]
+        clause = text[breaks[-1] if breaks else 0:start]
+        window = " ".join(clause.split()[-self.negation_window:])
+        for cue in self.negation_patterns:
+            for found in cue.finditer(window):
+                rest = window[found.start():]
+                if not any(idiom.match(rest) for idiom in self.non_negating):
+                    return True
+        return False
 
     def classify(self, text: str, extra: dict[str, int] | None = None) -> TextResult:
         """Score message text. ``extra`` adds rule points decided elsewhere."""

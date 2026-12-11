@@ -39,12 +39,17 @@ changed afterwards. Method, data and every error: [`eval/README.md`](../../eval/
 | Detector | Test set | Precision (95% CI) | Recall (95% CI) | False alarms | Naive baseline ("contains inec") |
 | --- | --- | --- | --- | --- | --- |
 | Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 98.7% (96–100) | 94.3% (91–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
-| WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 89.1% (77–95) | 91.1% (79–96) | 5 of 43 (11.6%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
+| WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 91.1% (79–96) | 91.1% (79–96) | 4 of 43 (9.3%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
 
 What these numbers hide:
 - **Lookalikes without "inec" are mostly missed: 1 of 12.** The domain score needs the brand name.
-- **Two anti-scam warnings were called DANGEROUS,** because the rules cannot see negation. Two "pay
-  you back" messages were SUSPICIOUS.
+- **Two anti-scam warnings were still called DANGEROUS.** Negation handling (added after the first
+  run, which had 5 of 43 false alarms) only looks at words *before* a match, and these warnings condemn
+  the request afterwards ("...na scammer") or quote the scam. Two "pay you back" messages were SUSPICIOUS.
+- **Negation set:** 38 held-out rows frozen before the negation code. The old rules flagged 4 of 21
+  warnings; the new rules flagged 1 of 21 on first run and 0 of 21 after one fix made after seeing
+  that run (a comma inside "N50,000" was read as a clause break). 3 of 17 scams that use negation
+  words were missed (Yoruba/Igbo phrase gaps, not negation errors).
 - **Four scams got NO_SIGNS:** short Yoruba and Igbo "pay our agent" messages with no link, and an
   English one with a brand-free link.
 - **The sets are synthetic and written by the same team.** Non-English messages are unreviewed AI

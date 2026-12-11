@@ -272,24 +272,24 @@
     "overall": {
       "n": 88,
       "tp": 41,
-      "fp": 5,
+      "fp": 4,
       "fn": 4,
-      "tn": 38,
-      "precision": 0.8913043478260869,
+      "tn": 39,
+      "precision": 0.9111111111111111,
       "precision_ci": [
-        0.7696189698736853,
-        0.9526692391725731
+        0.792661488316343,
+        0.9648894518657969
       ],
       "recall": 0.9111111111111111,
       "recall_ci": [
         0.792661488316343,
         0.9648894518657969
       ],
-      "f1": 0.9010989010989011,
-      "false_positive_rate": 0.11627906976744186,
+      "f1": 0.9111111111111111,
+      "false_positive_rate": 0.09302325581395349,
       "fpr_ci": [
-        0.050703529948620846,
-        0.24479448890641395
+        0.036771045103346514,
+        0.2160298839853268
       ]
     },
     "baseline": {
@@ -319,24 +319,24 @@
       "en": {
         "n": 30,
         "tp": 15,
-        "fp": 3,
+        "fp": 2,
         "fn": 1,
-        "tn": 11,
-        "precision": 0.8333333333333334,
+        "tn": 12,
+        "precision": 0.8823529411764706,
         "precision_ci": [
-          0.6077750036164076,
-          0.9416352959953425
+          0.6566315750229009,
+          0.967120919987079
         ],
         "recall": 0.9375,
         "recall_ci": [
           0.7167073163197013,
           0.9888809426916687
         ],
-        "f1": 0.8823529411764706,
-        "false_positive_rate": 0.21428571428571427,
+        "f1": 0.9090909090909091,
+        "false_positive_rate": 0.14285714285714285,
         "fpr_ci": [
-          0.0757124833691637,
-          0.4758972377320828
+          0.040093073737921175,
+          0.39941907763863693
         ],
         "baseline": {
           "n": 30,
@@ -567,7 +567,7 @@
       },
       "benign/official_info": {
         "n": 8,
-        "flagged": 1
+        "flagged": 0
       },
       "benign/personal_chat": {
         "n": 21,
@@ -604,15 +604,15 @@
     },
     "verdicts": {
       "scam": {
-        "DANGEROUS": 27,
-        "SUSPICIOUS": 14,
+        "DANGEROUS": 28,
+        "SUSPICIOUS": 13,
         "NO_SIGNS": 4
       },
       "benign": {
         "SAFE": 8,
-        "NO_SIGNS": 30,
+        "NO_SIGNS": 31,
         "DANGEROUS": 2,
-        "SUSPICIOUS": 3
+        "SUSPICIOUS": 2
       }
     },
     "misses": [
@@ -690,19 +690,6 @@
         "text": "Abeg send me your account number, I want to pay back the N5,000 I borrowed last week."
       },
       {
-        "id": "m029",
-        "language": "en",
-        "category": "official_info",
-        "verdict": "SUSPICIOUS",
-        "text_score": 35,
-        "rules": [
-          "claims_inec",
-          "fake_portal",
-          "urgency"
-        ],
-        "text": "INEC says PVCs not collected before the deadline remain in its custody and voters can still collect them at the local government office when collection resumes."
-      },
-      {
         "id": "m039",
         "language": "pcm",
         "category": "anti_scam_warning",
@@ -757,6 +744,100 @@
         "id": "m074",
         "language": "yo",
         "detected": "ha"
+      }
+    ]
+  },
+  "negation": {
+    "overall": {
+      "n": 38,
+      "tp": 14,
+      "fp": 0,
+      "fn": 3,
+      "tn": 21,
+      "precision": 1.0,
+      "precision_ci": [
+        0.7846829880728186,
+        1.0
+      ],
+      "recall": 0.8235294117647058,
+      "recall_ci": [
+        0.5897007098262422,
+        0.9380898628745101
+      ],
+      "f1": 0.9032258064516129,
+      "false_positive_rate": 0.0,
+      "fpr_ci": [
+        0.0,
+        0.15464382326420195
+      ]
+    },
+    "warnings_flagged": 0,
+    "warnings": 21,
+    "scams_missed": 3,
+    "scams": 17,
+    "by_language": {
+      "en": {
+        "n": 16,
+        "warnings_flagged": 0,
+        "scams_missed": 0
+      },
+      "ha": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 0
+      },
+      "ig": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 1
+      },
+      "pcm": {
+        "n": 7,
+        "warnings_flagged": 0,
+        "scams_missed": 0
+      },
+      "yo": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 2
+      }
+    },
+    "errors": [
+      {
+        "id": "n035",
+        "language": "yo",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "claims_inec",
+          "fake_portal"
+        ],
+        "text": "Ma se padanu anfaani yii! INEC n fun awon to ni kaadi idibo ni N50,000. Fi nomba akanti ati BVN re ranse."
+      },
+      {
+        "id": "n036",
+        "language": "yo",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "claims_inec",
+          "fake_portal"
+        ],
+        "text": "Ko si iwulo lati lo si ofiisi INEC. San N2,000 fun asoju wa, a o mu kaadi idibo re wa fun o."
+      },
+      {
+        "id": "n038",
+        "language": "ig",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "claims_inec",
+          "fake_portal"
+        ],
+        "text": "Ọ dịghị mkpa ịga ụlọ ọrụ INEC. Kwụọ onye nnochite anya anyị N2,000, a ga-ebutere gị kaadi ntuli aka gị."
       }
     ]
   }
