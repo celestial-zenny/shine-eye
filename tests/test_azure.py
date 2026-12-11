@@ -22,6 +22,9 @@ DOCKERFILE = (ROOT / "Dockerfile").read_text()
 DOCKERIGNORE = (ROOT / ".dockerignore").read_text().split()
 BICEP = (ROOT / "infra" / "main.bicep").read_text()
 BICEPPARAM = (ROOT / "infra" / "main.bicepparam").read_text()
+LIMITEDPARAM = (ROOT / "infra" / "limited.bicepparam").read_text()
+DASH_DOCKERFILE = (ROOT / "dashboard" / "Dockerfile").read_text()
+DASH_DOCKERIGNORE = (ROOT / "dashboard" / ".dockerignore").read_text().split()
 
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
 
@@ -178,22 +181,63 @@ def test_every_name_and_region_is_a_parameter():
 
 
 def test_no_secrets_in_infra():
-    text = BICEP + BICEPPARAM
-    for pattern in (r"sb_secret_", r"\bEAA[A-Za-z0-9]{20,}", r"AccountKey=", r"eyJhbGci", r"password\s*[:=]\s*'"):
+    text = BICEP + BICEPPARAM + LIMITEDPARAM
+    for pattern in (r"sb_secret_", r"\bEAA[A-Za-z0-9]{20,}", r"AccountKey=", r"eyJhbGci", r"password\s*[:=]\s*'",
+                    r"gh[pousr]_[A-Za-z0-9]{20,}"):
         assert not re.search(pattern, text, re.I), pattern
     # Parameters carry names and settings only; nothing that looks like a credential.
-    assert not re.search(r"param \w*(token|secret|password|key)\w* string = '[^']+'", text, re.I)
-    assert "@secure()" not in BICEP  # no secret is passed in at all
+    assert not re.search(r"param \w*(token|secret|password|key|salt)\w* string = '[^']+'", text, re.I)
+    # Secure parameters exist only for appSecrets mode and the optional outside registry, all empty by
+    # default, and the parameter files set none of them.
+    secure = re.findall(r"@secure\(\)\nparam (\w+) string = ''", BICEP)
+    assert BICEP.count("@secure()") == len(secure) == 9
+    for name in secure:
+        assert f"param {name}" not in BICEPPARAM + LIMITEDPARAM
 
 
 def test_secrets_come_from_key_vault_with_a_managed_identity():
-    assert "enableRbacAuthorization: true" in BICEP
-    assert BICEP.count("keyVaultUrl: '${vault.properties.vaultUri}secrets/${name}'") == 2
+    # Default: Key Vault with Azure RBAC, the registry without a password, images pulled by the identity.
+    assert "param accessMode string = 'keyVaultRbac'" in BICEP
+    assert "param accessMode = 'keyVaultRbac'" in BICEPPARAM
+    assert "var useRoles = accessMode == 'keyVaultRbac'" in BICEP
+    assert "enableRbacAuthorization: useRoles" in BICEP
+    assert "var acrAdmin = createRegistry && !useRoles" in BICEP and "adminUserEnabled: acrAdmin" in BICEP
+    assert BICEP.count("keyVaultUrl: '${vaultUri}secrets/${name}'") == 3
     for name in ("whatsapp-access-token", "whatsapp-app-secret", "whatsapp-verify-token", "shineeye-hash-salt",
-                 "supabase-service-role-key"):
+                 "supabase-service-role-key", "supabase-anon-key"):
         assert f"'{name}'" in BICEP
-    assert "adminUserEnabled: false" in BICEP  # images are pulled with the identity, not a password
-    assert "value: '" not in re.sub(r"value: '(8000|ws://localhost:8080/domains-only)'", "", BICEP)
+    assert "value: '" not in re.sub(r"value: '(8000|3000|0\.0\.0\.0|ws://localhost:8080/domains-only)'", "", BICEP)
+
+
+def test_limited_rights_mode_needs_no_role_assignments():
+    assert "param accessMode = 'keyVaultPolicies'" in LIMITEDPARAM
+    roles = [b for _, t, b in _resource_blocks() if t.startswith("Microsoft.Authorization/roleAssignments")]
+    assert roles and all(re.search(r"= if \(useRoles\b", b) for b in roles)
+    # Access policies: the apps may only read secrets.
+    assert "secrets: ['get', 'list']" in BICEP
+    vault = next(b for s, _, b in _resource_blocks() if s == "vault")
+    assert "accessPolicies: useRoles ? [] :" in vault
+
+
+def test_dashboard_app_is_public_https_and_read_only():
+    body = next(b for s, _, b in _resource_blocks() if s == "dashboard")
+    assert "if (deployApps && deployDashboard)" in body
+    assert "allowInsecure: false" in body and "targetPort: 3000" in body
+    assert "supabase-anon-key" in BICEP and "supabase-service-role-key" not in body
+    assert "SUPABASE_SERVICE_ROLE_KEY" not in body and "dataMount" not in body  # no admin key, no /data
+    assert "param deployDashboard = true" in BICEPPARAM
+
+
+def test_dashboard_dockerfile_is_non_root_and_keeps_keys_out():
+    assert "USER node" in DASH_DOCKERFILE and 'CMD ["node", "server.js"]' in DASH_DOCKERFILE
+    assert "NEXT_OUTPUT=standalone" in DASH_DOCKERFILE
+    # Only the public project URL is a build argument; the anon key is given at run time.
+    code = [l for l in DASH_DOCKERFILE.splitlines() if not l.lstrip().startswith("#")]
+    assert re.findall(r"^ARG (\w+)", "\n".join(code), re.M) == ["SUPABASE_URL"]
+    for line in code:
+        assert not re.search(r"(TOKEN|SECRET|PASSWORD|KEY)\w*=", line), line
+    for pattern in ("node_modules", ".next", ".env", ".env*.local"):
+        assert pattern in DASH_DOCKERIGNORE
 
 
 def test_storage_is_private():

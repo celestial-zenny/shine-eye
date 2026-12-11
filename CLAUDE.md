@@ -13,10 +13,12 @@ winners (Grand Finale, 19 Dec). Docs to submit: `docs/submission/` (four places 
 
 Waiting on:
 - **Azure invite:** organisers said on 10 Dec that each team lead gets an invitation link to the
-  hackathon's Azure "with necessary cloud resources". It had not arrived yet. It may be a
-  pre-provisioned resource group with limited rights; if role assignments are not allowed,
-  `infra/main.bicep` needs adapting (ACR admin creds or KV access policies). Then deploy per
-  `docs/azure.md` and fill the TO FILLs.
+  hackathon's Azure "with necessary cloud resources"; on 11 Dec still "exercise a little patience".
+  It is access to their Azure, not credits, and teams already hosted elsewhere must rehost there, so
+  the submitted URL must be the Azure one (the dashboard Container App, `dashboardUrl`). If role
+  assignments are not allowed, deploy with `infra/limited.bicepparam` (docs/azure.md 2.9); if
+  `az acr build` is refused, use the GHCR images from `.github/workflows/images.yml` (2.10). Then fill
+  the TO FILLs.
 - **Supabase** (`shine-eye`, ref icpjoacrzfjwtedtzwjp): it had paused (free plan) and was restored on
   10 Dec. The keep-alive workflow (#20) is merged, and the repo secrets `SUPABASE_URL` and
   `SUPABASE_ANON_KEY` are set. Run it once by hand (Actions, keep-alive) to confirm. The last
@@ -167,7 +169,15 @@ How to work in this repo from a cloud session (learned the hard way):
   certstream-server-go sidecar on localhost; both exactly 1 replica), Azure Files share for /data,
   private Blob container `evidence` (not used yet; evidence still goes to Supabase Storage), Key Vault
   (RBAC, apps read secrets via a user-assigned identity), ACR Basic (no admin user), Log Analytics
-  (30 days). Two passes: platform first, secrets into Key Vault, then `deployApps=true`. All names
+  (30 days). Two passes: platform first, secrets into Key Vault, then `deployApps=true`.
+  `deployDashboard=true` adds the dashboard as a third Container App (`dashboard/Dockerfile`, Next.js
+  standalone only when `NEXT_OUTPUT=standalone` so Vercel is unaffected; `SUPABASE_URL` is a build arg
+  for the CSP, the anon key is runtime only). `accessMode`: `keyVaultRbac` (default), `keyVaultPolicies`
+  (Contributor only: KV access policies + ACR admin login, no role assignments; `infra/limited.bicepparam`)
+  or `appSecrets` (no Key Vault; secure params into Container App secrets). `createRegistry=false` plus
+  `backendImage`/`dashboardImage`/`externalRegistry*` pulls from GHCR (`images.yml` pushes on main; the
+  repo is private, so a read:packages token is needed). The Docker images were never built in a cloud
+  session (no Docker daemon); CI job `dashboard-docker` builds and smoke-tests the dashboard image. All names
   and the region are parameters; no secrets in the repo. The hunter is an app, not a job, because
   Container Apps jobs are for tasks that finish. Plans and costs for AI Vision OCR (screenshots of
   scam messages) and AI Speech (`en-NG` voices only; Azure has no TTS for ha/yo/ig/pcm) are in

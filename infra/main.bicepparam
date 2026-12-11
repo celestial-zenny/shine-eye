@@ -3,7 +3,9 @@
 using 'main.bicep'
 
 param prefix = 'shineeye'
+param accessMode = 'keyVaultRbac'
 param deployApps = false
+param deployDashboard = true
 param imageTag = ''
 param enableSupabaseSync = true
 param syncEverySeconds = 600
