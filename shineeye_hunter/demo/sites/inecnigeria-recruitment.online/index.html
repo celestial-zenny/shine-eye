@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- ShineEye demo: FABRICATED phishing page (kit A). Never hosted anywhere; served from local files only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INEC Ad-hoc Staff Recruitment 2027</title>
+<link rel="icon" href="kit/favicon.svg">
+<link rel="stylesheet" href="kit/style.css">
+<script src="kit/verify.js"></script>
+</head>
+<body>
+<div class="top"><img src="kit/favicon.svg" alt="INEC logo" width="28" height="28"><strong>INEC Online Services</strong></div>
+<div class="panel">
+  <h2>Ad-hoc staff recruitment</h2>
+  <p>Apply as a polling unit officer. Verify your identity with your NIN and BVN to receive your appointment letter.</p>
+  <form id="verify-form" method="post" action="/api/v1/collect">
+    <input name="full_name" placeholder="Full name">
+    <input name="phone" placeholder="Phone number">
+    <input name="nin" placeholder="NIN">
+    <input name="bvn" placeholder="BVN">
+    <button type="submit">Continue</button>
+  </form>
+  <p id="status"></p>
+</div>
+<div class="foot"><span>Secure portal</span> &middot; <span>Help desk</span></div>
+</body>
+</html>

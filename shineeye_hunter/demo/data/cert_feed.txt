@@ -1,0 +1,25 @@
+# ShineEye demo: a synthetic certificate-transparency feed, one domain per line.
+# Fabricated lookalikes mixed with ordinary domains. Nothing here is fetched:
+# the five lookalikes with a page are served from shineeye_hunter/demo/sites.
+shop.konga.com
+mail.gtbank.com
+inec-pvc-verify.xyz
+api.paystack.co
+www.punchng.com
+inecnigeria-recruitment.online
+cdn.techcabal.com
+blog.minecraft.net
+cvr.inecnigeria.org
+inecnlgeria.org
+app.flutterwave.com
+cvr-inecnigeria.site
+portal.jamb.gov.ng
+inec.cr
+news.channelstv.com
+inec-voter-grant.top
+www.inecnigeria.org
+inec-results2027.live
+pvc-collection-ng.com
+inecnigeria-portal.xyz
+lnecnigeria-cvr.com
+inecelectionresults.ng

@@ -9,6 +9,13 @@ Nerissa (content and socials), Maryrose (writer), Prince (designer).
 | [Technical notes](technical-notes.md) | Architecture, how each part works, Azure services, how to run it |
 | [Testing evidence](testing.md) | What was tested, the real numbers, and the honest limits |
 | [Privacy and safety note](privacy-and-safety.md) | What data we keep (almost none), safeguards, responsible-AI choices |
+| [Threat model](threat-model.md) | STRIDE analysis, mitigations with code references, ranked residual risks, privacy metrics |
+| [Model card](MODEL_CARD.md) | The four detectors, intended use, evaluation with confidence intervals, error costs, bias |
+| [Safety and limitations](SAFETY_AND_LIMITATIONS.md) | Compliance checklist, risk register, known limits, conditions for further testing |
+| [Datasheet](DATASHEET.md) | The frozen synthetic evaluation sets and the fabricated demo data |
+
+**Reproduce everything offline:** `pytest -q` (tests), `shineeye demo` (end-to-end run on fabricated
+sites, network off), `python eval/run_eval.py` (accuracy on the frozen test sets).
 
 ## Links
 

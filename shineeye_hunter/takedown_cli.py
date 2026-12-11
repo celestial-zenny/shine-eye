@@ -41,6 +41,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     pack.add_argument("--references", default=None, help="reference screenshots directory (default: references/)")
     pack.add_argument("--out", default="packs", help="output directory (default: packs/)")
     pack.add_argument("--html", action="store_true", help="write pack.html instead of a PDF (no Chromium needed)")
+    pack.add_argument("--allow-private", action="store_true",
+                      help="let the fresh capture reach private and loopback addresses (local test pages only)")
     pack.add_argument("--db", default=DEFAULT_DB)
 
     mark = sub.add_parser("mark", help="update a confirmed site's status after reporting it")
@@ -106,7 +108,7 @@ def cmd_pack(args, console: Console) -> int:
         try:
             import mmh3  # noqa: F401
 
-            scan = default_scanner(args.embedder, args.references, args.db)
+            scan = default_scanner(args.embedder, args.references, args.db, public_only=not args.allow_private)
         except ImportError as exc:
             console.print(f"[yellow]note:[/] no fresh capture ({exc.name} missing: pip install -r requirements-clone.txt)")
 

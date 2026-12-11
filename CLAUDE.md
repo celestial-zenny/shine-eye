@@ -172,17 +172,48 @@ How to work in this repo from a cloud session (learned the hard way):
   Container Apps jobs are for tasks that finish. Plans and costs for AI Vision OCR (screenshots of
   scam messages) and AI Speech (`en-NG` voices only; Azure has no TTS for ha/yo/ig/pcm) are in
   `docs/azure.md`.
+- `shineeye demo` (`demo_cli.py`, `shineeye_hunter/demo/`): the whole pipeline offline in ~20 s on
+  fabricated sites (`demo/sites/<host>/`, 2 kits + a visual clone + a fabricated reference page):
+  synthetic cert feed (22 domains, 9 flagged) -> 5 offline scans -> 1 campaign -> 5 bot replies -> demo
+  reviewer confirms 2 -> 2 packs (fabricated RDAP on RFC 5737 IPs), 3 unreviewed refused. Offline mode
+  is `capture(..., offline_sites=DIR)`: every request is fulfilled from files (never `route.continue_`),
+  Chromium gets `--host-resolver-rules=MAP * ~NOTFOUND`, and `no_network()` blocks Python inet sockets.
+  `tests/test_demo.py` fails if a request is passed through. Output in `demo_out/` (gitignored).
+- Egress guard (`clone/egress.py`, 2026-12-11): `capture(public_only=True)` starts a threaded local
+  HTTP/CONNECT proxy and launches Chromium with it (`--proxy-bypass-list=<-loopback>`, WebRTC UDP off).
+  It resolves each host, refuses unless every address is public, connects to the checked address, and
+  forces `Connection: close` upstream. Refusals land in `PageCapture.refused_connections` and scan notes;
+  a refused final page raises CaptureError. `tests/test_egress.py` uses an "internal" server on 127.0.0.2.
+- `eval/` (2026-12-11): frozen synthetic test sets committed before the first run (commit `00095e2`,
+  `SHA256SUMS`, builders reproduce them byte for byte): 319 domains, 88 messages (non-English rows are
+  unreviewed AI drafts). `python eval/run_eval.py` writes `results.md`/`results.json`. Results: domain
+  score precision 98.7% recall 94.3% (misses 11/12 lookalikes without "inec", flags inec.cr/inec.gob.pa);
+  bot verdict (scan off) precision 89.1% recall 91.1%, 5/43 false alarms (anti-scam warnings, "pay you
+  back"). Do not tune rules against this set; if rules change, rerun and commit the new results.
+- Submission docs added 2026-12-11: `docs/submission/threat-model.md` (STRIDE, residual risks, privacy
+  metrics), `MODEL_CARD.md`, `SAFETY_AND_LIMITATIONS.md` (signature line for Zenny to fill),
+  `DATASHEET.md`, following the official templates (paraphrased; check against the template repo).
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
-  download in tests. CI runs Python 3.11 to 3.13.
+  download in tests. CI runs Python 3.11 to 3.13. In a cloud session, `pip install playwright` can
+  pull a newer Playwright than the preinstalled browser; then browser tests silently skip. Export
+  `SHINEEYE_CHROMIUM_PATH=/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell`.
 
 Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream),
 `db.py` (SQLite), `cli.py` (hunter CLI), `scan_cli.py` (scan and references commands),
 `clone/` (capture, embedding, analysis), `campaigns/` (fingerprint, store, cluster),
 `campaigns_cli.py` (campaigns commands), `bot/` (WhatsApp bot), `bot_cli.py` (bot command), `takedown/` (evidence packs),
-`takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `dashboard/` (Next.js),
+`takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `demo/` + `demo_cli.py` (offline demo), `eval/` (evaluation), `dashboard/` (Next.js),
 `Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
 ## Open issues
+
+- Security (from the threat model): SSRF fixed 2026-12-11 with `clone/egress.py`, a local proxy that
+  is Chromium's only way out in `public_only` mode (default for the bot, `shineeye scan` and takedown
+  packs; `--allow-private` for local fixture pages; `PageScanner(egress_allow=...)` in tests). Still
+  open: scans share the bot container and its secrets. Also: scanning a tokenised link tells the scammer it was opened; `bot_senders` and
+  `bot_language_choice` have no expiry; pack PDFs name the reviewer publicly.
+- Text rules have no negation handling (warnings like "INEC no dey collect money... na scammer" are
+  DANGEROUS).
 
 - Voices: Efik/Ibibio needs tips_SAFE/SUSPICIOUS/DANGEROUS/NO_SIGNS, messages_footer and
   verdict_NO_SIGNS recorded before any Efik reply can be a voice note (plus lookalike_domain,
@@ -238,7 +269,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
    clips first, MMS for the other languages).
 6. Stretch only if everything above works: voice-note input, browser extension.
 7. Before submission: run all historical fake sites through the full pipeline and record
-   accuracy honestly.
+   accuracy honestly. Synthetic evaluation done (`eval/`); real data still needed.
 
 ## Working style
 

@@ -104,7 +104,13 @@ date).
 pip install -r requirements-dev.txt -r requirements-clone.txt && playwright install chromium
 ```
 ```bash
+shineeye demo                              # whole pipeline, offline, on fabricated sites (about 20 s)
+```
+```bash
 shineeye-hunter --test                     # 22 known fake and real domains
+```
+```bash
+python eval/run_eval.py                    # accuracy on the frozen synthetic test sets
 ```
 ```bash
 shineeye bot --simulate "Send your BVN to inec-pvc-verify.xyz"

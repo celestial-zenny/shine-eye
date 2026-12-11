@@ -219,6 +219,9 @@ def analyse(capture: PageCapture, references: list[Reference], embedder: Embedde
         notes.append(f"redirected to {capture.final_url}")
     if capture.load_timed_out:
         notes.append("page did not finish loading before the timeout; captured what rendered")
+    refused = getattr(capture, "refused_connections", [])
+    if refused:
+        notes.append(f"refused {len(refused)} connection(s) to non-public addresses, e.g. {refused[0]}")
     if capture.blocked_requests:
         notes.append(f"blocked {len(capture.blocked_requests)} non-GET request(s), e.g. {capture.blocked_requests[0]}")
 

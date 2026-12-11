@@ -30,6 +30,35 @@ The tests run offline against local test pages and synthetic data. They cover:
   machine.
 - **The Azure container startup script and infrastructure rules.**
 
+## Measured accuracy on synthetic test sets (11 December 2026)
+
+Two labelled test sets were written and committed **before** the first run, and the rules were not
+changed afterwards. Method, data and every error: [`eval/README.md`](../../eval/README.md),
+[`eval/results.md`](../../eval/results.md), [datasheet](DATASHEET.md).
+
+| Detector | Test set | Precision (95% CI) | Recall (95% CI) | False alarms | Naive baseline ("contains inec") |
+| --- | --- | --- | --- | --- | --- |
+| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 98.7% (96–100) | 94.3% (91–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
+| WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 89.1% (77–95) | 91.1% (79–96) | 5 of 43 (11.6%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
+
+What these numbers hide:
+- **Lookalikes without "inec" are mostly missed: 1 of 12.** The domain score needs the brand name.
+- **Two anti-scam warnings were called DANGEROUS,** because the rules cannot see negation. Two "pay
+  you back" messages were SUSPICIOUS.
+- **Four scams got NO_SIGNS:** short Yoruba and Igbo "pay our agent" messages with no link, and an
+  English one with a brand-free link.
+- **The sets are synthetic and written by the same team.** Non-English messages are unreviewed AI
+  drafts, 14 to 16 per language. Treat the per-language figures as a smoke test.
+- **Clone detection is not measured** (page scanning was off).
+
+## Offline end-to-end demo
+
+`shineeye demo` runs the whole pipeline in about 20 seconds with **no network**: 22 synthetic
+certificate domains, 9 flagged, 5 fabricated sites scanned (all risk 70+), 1 three-site campaign found,
+5 bot replies (3 DANGEROUS, 1 SAFE official link, 1 NO_SIGNS), and 2 evidence packs after a human
+confirmation (the 3 unreviewed sites are refused). `tests/test_demo.py` runs it in CI and fails if any
+browser request is passed through to the network.
+
 ## Voice notes
 
 | Language | Recorded clips | Result |
@@ -44,8 +73,8 @@ the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGERO
 
 ## Honest limitations
 
-- **No accuracy figures on real-world fakes yet.** The 22-case self-test uses known patterns, not a
-  measured sample of live phishing sites. **TO FILL:** results of running historical fake INEC sites
+- **No accuracy figures on real-world fakes yet.** The figures above are on synthetic sets, and the
+  22-case self-test uses known patterns, not a measured sample of live phishing sites. **TO FILL:** results of running historical fake INEC sites
   through the full pipeline, if completed before submission.
 - **Thresholds are first guesses.** The image-similarity thresholds (0.78 "unrelated", 0.95 "same page")
   and the scam-rule points were tuned on test examples, not measured on approved real scam messages.

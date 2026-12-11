@@ -11,16 +11,32 @@ screenshot that instead of the clone.
 For kit fingerprints, the capture also keeps the HTML, hashes of the scripts
 and stylesheets the page loaded, and the favicon. If the page didn't load
 its favicon, the capture fetches it with a plain GET, at most three tries.
+
+Offline mode (``offline_sites``, used by ``shineeye demo`` and tests): every
+request, whatever its host, is answered from files in
+``offline_sites/<host>/<path>`` (404 if missing), the favicon is read from the
+same files, and Chromium is started with every host name resolving to nothing.
+No request can leave the machine.
+
+Public-only mode (``public_only``, used by the WhatsApp bot for links people
+forward): Chromium's only way out is a local egress guard
+(``clone/egress.py``) that resolves every host itself and refuses private,
+loopback, link-local and other non-public addresses, then connects to the
+address it checked. Redirects, sub-resources, WebSockets and DNS rebinding
+cannot reach internal systems. WebRTC is kept from sending UDP around it.
 """
 
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
+import mimetypes
 import os
 import time
 from dataclasses import dataclass, field
-from urllib.parse import urljoin
+from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
 
 DEFAULT_TIMEOUT = 15.0
 VIEWPORT = {"width": 1280, "height": 800}
@@ -84,6 +100,7 @@ class PageCapture:
     field_names: list[str] = field(default_factory=list)
     favicon: bytes | None = None
     favicon_url: str | None = None
+    refused_connections: list[str] = field(default_factory=list)  # "host:port (reason)", public-only mode
 
 
 def normalize_url(url: str) -> str:
@@ -93,12 +110,48 @@ def normalize_url(url: str) -> str:
     return url
 
 
-def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
+# Chromium flag that makes every host name fail to resolve: nothing can connect out.
+NO_DNS_ARG = "--host-resolver-rules=MAP * ~NOTFOUND"
+# With the egress guard: loopback goes through the proxy too (Chromium bypasses it by
+# default), and WebRTC may not send UDP that skips the proxy.
+PUBLIC_ONLY_ARGS = ["--proxy-bypass-list=<-loopback>",
+                    "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
+
+
+def offline_file(root: str | Path, url: str) -> tuple[int, bytes, str]:
+    """(status, body, content type) for ``url`` from ``root/<host>/<path>``.
+
+    ``/`` and paths ending in ``/`` mean ``index.html``. Anything outside the
+    host's own directory, or missing, is a 404.
+    """
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    path = unquote(parts.path or "/")
+    if path.endswith("/"):
+        path += "index.html"
+    root = Path(root).resolve()
+    base = (root / host).resolve()
+    target = (base / path.lstrip("/")).resolve()
+    if host and base.parent == root and target.is_relative_to(base) and target.is_file():
+        kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        return 200, target.read_bytes(), kind
+    return 404, b"", "text/plain"
+
+
+def capture(url: str, timeout: float = DEFAULT_TIMEOUT, offline_sites: str | Path | None = None,
+            public_only: bool = False, egress=None) -> PageCapture:
     """Open ``url`` and capture a full-page screenshot, text and DOM features.
 
     ``timeout`` (seconds) bounds navigation plus the wait for the network to
     settle. If the page is still loading when it runs out, whatever has
     rendered is captured and ``load_timed_out`` is set.
+
+    With ``offline_sites`` the page and everything it loads come from that
+    directory (see the module docstring); nothing goes out on the network.
+
+    With ``public_only`` every connection goes through an egress guard that only
+    lets public addresses through (see the module docstring). ``egress`` lets a
+    test supply its own ``EgressGuard``.
     """
     try:
         from playwright.sync_api import Error as PlaywrightError
@@ -127,11 +180,24 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
         if request.method != "GET" or late_navigation:
             blocked.append(f"{request.method} {request.url}")
             route.fulfill(status=204, body="")
+        elif offline_sites is not None:
+            status, body, kind = offline_file(offline_sites, request.url)
+            route.fulfill(status=status, body=body, content_type=kind)
         else:
             route.continue_()
 
-    with sync_playwright() as pw:
+    with contextlib.ExitStack() as stack, sync_playwright() as pw:
         launch_args = {"headless": True}
+        if offline_sites is not None:
+            launch_args["args"] = [NO_DNS_ARG]
+        elif public_only or egress is not None:
+            if egress is None:
+                from shineeye_hunter.clone.egress import EgressGuard
+
+                egress = EgressGuard()
+            stack.enter_context(egress)
+            launch_args["proxy"] = {"server": egress.url}
+            launch_args["args"] = list(PUBLIC_ONLY_ARGS)
         if os.environ.get("SHINEEYE_CHROMIUM_PATH"):
             launch_args["executable_path"] = os.environ["SHINEEYE_CHROMIUM_PATH"]
         try:
@@ -180,8 +246,11 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
                 html = page.content()
             except PlaywrightError as exc:
                 raise CaptureError(f"could not capture {url}: {exc.message}") from exc
+            if egress is not None and _refused_page(final_url, egress.refused):
+                raise CaptureError(f"refused to load {url}: it leads to a non-public address")
             resources = _hash_resources(responses, PlaywrightError)
-            favicon_url, favicon = _fetch_favicon(page, final_url, dom["icons"], responses, PlaywrightError)
+            favicon_url, favicon = _fetch_favicon(page, final_url, dom["icons"], responses, PlaywrightError,
+                                                  offline_sites)
         finally:
             browser.close()
 
@@ -204,7 +273,18 @@ def capture(url: str, timeout: float = DEFAULT_TIMEOUT) -> PageCapture:
         field_names=dom["fieldNames"],
         favicon=favicon,
         favicon_url=favicon_url,
+        refused_connections=list(egress.refused) if egress is not None else [],
     )
+
+
+def _refused_page(final_url: str, refused: list[str]) -> bool:
+    """True if the page itself (after redirects) was one the egress guard refused."""
+    parts = urlsplit(final_url)
+    if not parts.hostname:
+        return False
+    port = parts.port or (443 if parts.scheme in ("https", "wss") else 80)
+    host = parts.hostname.strip("[]")
+    return any(entry.startswith(f"{host}:{port} ") for entry in refused)
 
 
 def _hash_resources(responses, error_type) -> list[Resource]:
@@ -225,11 +305,12 @@ def _hash_resources(responses, error_type) -> list[Resource]:
     return resources
 
 
-def _fetch_favicon(page, base_url: str, icon_hrefs: list[str], responses, error_type):
+def _fetch_favicon(page, base_url: str, icon_hrefs: list[str], responses, error_type, offline_sites=None):
     """Favicon bytes: declared icons first, then /favicon.ico.
 
     Uses bytes the page already loaded when possible; otherwise makes one
-    plain GET, which sends nothing beyond the URL.
+    plain GET, which sends nothing beyond the URL. Offline, it reads the file
+    instead (page.request does not go through the page's request routing).
     """
     candidates = [urljoin(base_url, href) for href in icon_hrefs if href]
     candidates.append(urljoin(base_url, "/favicon.ico"))
@@ -246,6 +327,10 @@ def _fetch_favicon(page, base_url: str, icon_hrefs: list[str], responses, error_
             try:
                 if icon_url in loaded:
                     data = loaded[icon_url].body()
+                elif offline_sites is not None:
+                    status, data, _ = offline_file(offline_sites, icon_url)
+                    if status != 200:
+                        continue
                 else:
                     resp = page.request.get(icon_url, timeout=5000, max_redirects=3)
                     if not resp.ok:
