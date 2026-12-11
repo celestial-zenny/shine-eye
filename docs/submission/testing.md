@@ -104,4 +104,4 @@ the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGERO
 - **One worker only.** The bot's rate limits are kept in memory, so it runs as a single instance.
 - **The official links registry is our own list.** INEC publishes no registry. Three domains were
   confirmed by finding them linked from INEC's homepage on 27 November 2026; `inec.gov.ng` was not
-  found there.
+  found there, so it was dropped from the registry on 11 December 2026.

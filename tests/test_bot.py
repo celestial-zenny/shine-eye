@@ -315,6 +315,17 @@ def test_official_link_is_safe_and_never_scanned(tmp_path):
     assert scanner.calls == []
 
 
+def test_unconfirmed_inec_domain_is_not_safe_and_never_scanned(tmp_path):
+    scanner = FakeScanner()
+    for text, expected in (("https://inec.gov.ng", "NO_SIGNS"),
+                           # A PVC message with a link off the registry: the usual text rules apply.
+                           ("See https://inec.gov.ng/pvc", "SUSPICIOUS")):
+        verdict = checker(tmp_path, scanner).check(text)
+        assert verdict.verdict == expected  # never "safe": the domain is not on the registry
+        assert verdict.links[0].official is None
+    assert scanner.calls == []  # still an INEC name: we do not open it
+
+
 def test_lookalike_link_is_dangerous(tmp_path):
     verdict = checker(tmp_path, FakeScanner()).check("Apply here: inec-adhoc-recruitment.top")
     assert verdict.verdict == "DANGEROUS"

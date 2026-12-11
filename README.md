@@ -110,7 +110,7 @@ Domains scoring **40 or more** are flagged.
 | Levenshtein distance 1 / 2 / 3 to `inecnigeria.org`, `cvr.inecnigeria.org` or `inecelectionresults.ng` | +35 / +30 / +20 |
 | Official domain copied into a foreign hostname (`pvc-inecnigeria-org.blogspot.com`, `inecnigeria.org.evil.com`) | +25 |
 
-**Whitelist (score 0):** `inecnigeria.org`, `inec.gov.ng`, `inecelectionresults.ng`
+**Whitelist (score 0):** `inecnigeria.org`, `inec.gov.ng`, `inecelectionresults.ng` (`inec.gov.ng` is not on the bot's registry: the bot never calls it SAFE and never scans it)
 and their subdomains. Matching is suffix-exact, so `inecnigeria.org.evil.com` is
 *not* whitelisted. Edit `WHITELIST` in `shineeye_hunter/scorer.py` to add more.
 
