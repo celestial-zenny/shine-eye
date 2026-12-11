@@ -29,8 +29,8 @@ Waiting on:
   verdict_NO_SIGNS) plus 3 nice-to-have (reasons_unofficial_link, reasons_fake_portal,
   reasons_lookalike_domain, which needs translating from English). The list was sent to the speaker.
 - **Meta WhatsApp test number:** not obtained yet, so the bot has never run live.
-- **Decision:** drop `inec.gov.ng` from the bot registry? It is unconfirmed; the recommendation is
-  to drop it.
+- **Dashboard data:** on 11 Dec Zenny loaded the official links by SQL (`sync_runs` id
+  `manual-sql-2026-12-11`); flagged sites still need `shineeye sync` from the laptop.
 - **Slack questions unanswered:** whether RDAP/WHOIS lookups are OK, and how to book the
   legal/data-protection mentor clinic. Answered: teams submit their own repo, no fork needed.
 
@@ -260,7 +260,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   `english_backup: false`. Tiv and Kanuri need a speaker to write their blocks. Rule points and thresholds are tuned only on test examples;
   measure on approved real scam messages. Registry: inecnigeria.org, cvr.inecnigeria.org and
   inecelectionresults.ng confirmed 2026-11-27 (linked from INEC's homepage); inec.gov.ng is not
-  linked or mentioned there, so it stays unconfirmed (decide whether to drop it from the registry). Rate limit and duplicate-ID tracking are in memory
+  linked or mentioned there, so it was dropped from the registry on 2026-12-11 (still in the scorer
+  WHITELIST; the bot answers NO_SIGNS for it and never scans it). Rate limit and duplicate-ID tracking are in memory
   (one worker only).
 - Voice: MMS voices sound robotic with odd pronunciation (heard on a real English reply); the
   plan is recorded native-speaker clips for en, pcm, ha, yo and ig before the demo.
