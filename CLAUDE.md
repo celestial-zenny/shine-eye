@@ -267,7 +267,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Takedown: no contact in `contacts.yaml` is verified yet; live RDAP/WHOIS lookups are untested
   (sandbox proxy blocks them; parsers tested on synthetic fixtures).
 
-- Dashboard: live at https://dashboard-seven-xi-58.vercel.app (Vercel), reading Supabase project
+- Dashboard: live at https://shine-eye-ng.vercel.app (Vercel project `shine-eye`, team klin-onchain; the old
+  https://dashboard-seven-xi-58.vercel.app still works; set `SHINEEYE_SITE_URL` to the new one), reading Supabase project
   `shine-eye` (ref icpjoacrzfjwtedtzwjp, London, free plan: pauses after ~1 week idle, so wake it
   before the demo). Schema applied and matches the repo; security advisors clean. No data synced
   yet. WhatsApp button hidden until the bot has a number: no Meta test number yet (Zenny has no
