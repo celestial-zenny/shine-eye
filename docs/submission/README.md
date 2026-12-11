@@ -23,7 +23,7 @@ sites, network off), `python eval/run_eval.py` (accuracy on the frozen test sets
 | --- | --- |
 | Repository | https://github.com/celestial-zenny/shine-eye |
 | Azure deployment (WhatsApp bot) | **TO FILL** after deployment on the hackathon's Azure |
-| Public dashboard | https://dashboard-seven-xi-58.vercel.app |
+| Public dashboard | https://shine-eye-ng.vercel.app |
 
 ## ShineEye in one paragraph
 
