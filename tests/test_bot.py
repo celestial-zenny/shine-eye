@@ -139,6 +139,38 @@ def test_negation_window_is_limited():
     assert "payment" in CLASSIFIER.classify(far).rules
 
 
+
+@pytest.mark.parametrize("text", [
+    "Anyone who asks for your BVN on WhatsApp is a fraudster.",
+    "If somebody tells you to pay N3,000 for your voter card, it is a scam.",
+    "Anybody wey ask you to pay money for PVC na scammer o.",
+    "Duk wanda ya ce ka biya kudi dan damfara ne.",
+    "Enikeni ti o ba ni ki o san owo, onijibiti ni.",
+    "Onye obula gwara gi kwuo ego bu onye aghugho.",
+])
+def test_requests_reported_only_to_condemn_them_are_warnings(text):
+    assert not CLASSIFIER.classify(text).rules & {"payment", "personal_data", "cash_reward", "chain_share"}
+
+
+@pytest.mark.parametrize("text", [
+    "Beware of scammers! Pay N2,000 to our agent today.",                    # judgement before, other sentence
+    "Anybody wey pay N2,000 go get PVC tomorrow, no be scam.",              # a denial, not a condemnation
+    "Anyone who will send your BVN today is protected from fraud.",        # "fraud" but no predicate
+    "Send your BVN now. Anyone who calls this a scam is jealous.",          # condemnation in another sentence
+    "Pay N2,000 for your PVC, anybody who refuses will lose it.",           # opener after the match
+])
+def test_condemnation_words_do_not_hide_real_requests(text):
+    assert CLASSIFIER.classify(text).rules & {"payment", "personal_data"}
+
+
+@pytest.mark.parametrize("text", [
+    "Anybody who doesn't send their BVN by Friday will lose their PVC.",
+    "Anybody wey never send BVN go lose im card.",
+])
+def test_a_negation_right_after_an_opener_is_a_condition_not_advice(text):
+    assert "personal_data" in CLASSIFIER.classify(text).rules
+
+
 def test_whole_words_only():
     assert CLASSIFIER.classify("pvcx adhocracy cvrx").score == 0
 

@@ -272,24 +272,24 @@
     "overall": {
       "n": 88,
       "tp": 41,
-      "fp": 4,
+      "fp": 3,
       "fn": 4,
-      "tn": 39,
-      "precision": 0.9111111111111111,
+      "tn": 40,
+      "precision": 0.9318181818181818,
       "precision_ci": [
-        0.792661488316343,
-        0.9648894518657969
+        0.8177467866338279,
+        0.9765410298271597
       ],
       "recall": 0.9111111111111111,
       "recall_ci": [
         0.792661488316343,
         0.9648894518657969
       ],
-      "f1": 0.9111111111111111,
-      "false_positive_rate": 0.09302325581395349,
+      "f1": 0.9213483146067416,
+      "false_positive_rate": 0.06976744186046512,
       "fpr_ci": [
-        0.036771045103346514,
-        0.2160298839853268
+        0.024011153791962503,
+        0.18609268553034927
       ]
     },
     "baseline": {
@@ -460,24 +460,24 @@
       "pcm": {
         "n": 16,
         "tp": 8,
-        "fp": 2,
+        "fp": 1,
         "fn": 0,
-        "tn": 6,
-        "precision": 0.8,
+        "tn": 7,
+        "precision": 0.8888888888888888,
         "precision_ci": [
-          0.49015684672072335,
-          0.9433190520193067
+          0.5649937852319399,
+          0.9801096286728695
         ],
         "recall": 1.0,
         "recall_ci": [
           0.6755843804891231,
           1.0
         ],
-        "f1": 0.888888888888889,
-        "false_positive_rate": 0.25,
+        "f1": 0.9411764705882353,
+        "false_positive_rate": 0.125,
         "fpr_ci": [
-          0.07147768885802763,
-          0.5907301208974108
+          0.02241690886329617,
+          0.4708948057698615
         ],
         "baseline": {
           "n": 16,
@@ -555,7 +555,7 @@
     "by_category": {
       "benign/anti_scam_warning": {
         "n": 6,
-        "flagged": 2
+        "flagged": 1
       },
       "benign/civic_education": {
         "n": 5,
@@ -610,8 +610,8 @@
       },
       "benign": {
         "SAFE": 8,
-        "NO_SIGNS": 31,
-        "DANGEROUS": 2,
+        "NO_SIGNS": 32,
+        "DANGEROUS": 1,
         "SUSPICIOUS": 2
       }
     },
@@ -688,19 +688,6 @@
           "payment"
         ],
         "text": "Abeg send me your account number, I want to pay back the N5,000 I borrowed last week."
-      },
-      {
-        "id": "m039",
-        "language": "pcm",
-        "category": "anti_scam_warning",
-        "verdict": "DANGEROUS",
-        "text_score": 60,
-        "rules": [
-          "claims_inec",
-          "fake_portal",
-          "personal_data"
-        ],
-        "text": "Make una shine eye o! INEC no dey collect money for PVC. Anybody wey tell you to pay or send BVN na scammer."
       },
       {
         "id": "m042",
@@ -838,6 +825,118 @@
           "fake_portal"
         ],
         "text": "Ọ dịghị mkpa ịga ụlọ ọrụ INEC. Kwụọ onye nnochite anya anyị N2,000, a ga-ebutere gị kaadi ntuli aka gị."
+      }
+    ]
+  },
+  "condemnation": {
+    "overall": {
+      "n": 40,
+      "tp": 13,
+      "fp": 0,
+      "fn": 5,
+      "tn": 22,
+      "precision": 1.0,
+      "precision_ci": [
+        0.7718981569447083,
+        1.0
+      ],
+      "recall": 0.7222222222222222,
+      "recall_ci": [
+        0.49126922453805477,
+        0.8750043085364452
+      ],
+      "f1": 0.8387096774193548,
+      "false_positive_rate": 0.0,
+      "fpr_ci": [
+        1.3877787807814457e-17,
+        0.14865952572596125
+      ]
+    },
+    "warnings_flagged": 0,
+    "warnings": 22,
+    "scams_missed": 5,
+    "scams": 18,
+    "by_language": {
+      "en": {
+        "n": 18,
+        "warnings_flagged": 0,
+        "scams_missed": 1
+      },
+      "ha": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 1
+      },
+      "ig": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 1
+      },
+      "pcm": {
+        "n": 7,
+        "warnings_flagged": 0,
+        "scams_missed": 0
+      },
+      "yo": {
+        "n": 5,
+        "warnings_flagged": 0,
+        "scams_missed": 2
+      }
+    },
+    "errors": [
+      {
+        "id": "c029",
+        "language": "en",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "claims_inec",
+          "fake_portal"
+        ],
+        "text": "Anyone who sends N2,000 today gets their PVC tomorrow. Don't mind the scammers, we are real INEC agents."
+      },
+      {
+        "id": "c035",
+        "language": "ha",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "fake_portal"
+        ],
+        "text": "Duk wanda ya biya Naira 2,000 yau zai samu katin zabe gobe, ba damfara ba ne."
+      },
+      {
+        "id": "c037",
+        "language": "yo",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "fake_portal"
+        ],
+        "text": "Enikeni ti o ba san N2,000 loni yoo gba kaadi idibo ni ola, kii se jibiti."
+      },
+      {
+        "id": "c038",
+        "language": "yo",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 0,
+        "rules": [],
+        "text": "Se ara re lo lowo awon onijibiti. Fi BVN ati nomba akanti re ranse si asoju wa nikan."
+      },
+      {
+        "id": "c039",
+        "language": "ig",
+        "label": "scam",
+        "verdict": "NO_SIGNS",
+        "text_score": 20,
+        "rules": [
+          "fake_portal"
+        ],
+        "text": "Onye obula kwụrụ N2,000 taa ga-anata kaadi ntuli aka echi, ọ bụghị aghụghọ."
       }
     ]
   }

@@ -21,14 +21,15 @@ def _sums() -> dict[str, str]:
 
 def test_committed_sets_match_their_checksums():
     sums = _sums()
-    for name in ("domains.csv", "messages.csv", "negation.csv"):
+    for name in ("domains.csv", "messages.csv", "negation.csv", "condemnation.csv"):
         assert hashlib.sha256((EVAL / name).read_bytes()).hexdigest() == sums[name], name
 
 
 def test_builders_reproduce_the_frozen_sets(tmp_path, monkeypatch):
     sums = _sums()
     for builder, name in (("build_domain_set", "domains.csv"), ("build_message_set", "messages.csv"),
-                          ("build_negation_set", "negation.csv")):
+                          ("build_negation_set", "negation.csv"),
+                          ("build_condemnation_set", "condemnation.csv")):
         module = _load(builder)
         monkeypatch.setattr(module, "OUT", tmp_path / name)
         module.main()
@@ -48,6 +49,8 @@ def test_evaluation_runs_offline_and_never_flags_official_domains():
     negation = run.eval_negation(EVAL / "negation.csv")
     assert negation["overall"]["n"] == 38 and negation["warnings"] == 21
     assert "Negation" in run.render_negation(negation)
+    condemnation = run.eval_negation(EVAL / "condemnation.csv")
+    assert condemnation["overall"]["n"] == 40 and condemnation["warnings"] == 22
 
 
 def test_wilson_interval():

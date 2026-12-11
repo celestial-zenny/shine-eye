@@ -11,6 +11,8 @@ Offline: no network, no page scans, no models. What it measures:
   the reply language was detected correctly.
 * Negation (eval/negation.csv): anti-scam warnings that must not be flagged and
   scams that use negation words themselves, with the same bot verdict.
+* Condemnation (eval/condemnation.csv): warnings that describe a request only to
+  condemn it ("anybody who asks you to pay is a scammer"), and scams using the same words.
 * A naive baseline for both: flag anything containing "inec".
 
 Precision/recall get Wilson 95% intervals. The sets are small and synthetic, so the
@@ -205,9 +207,9 @@ def render(d: dict, m: dict) -> str:
     return "\n".join(out)
 
 
-def render_negation(n: dict) -> str:
-    out = ["## 3. Negation (held-out set, scanning off)", "",
-           "Warnings must stay unflagged; scams that use negation words must still be flagged.", "", HEAD,
+def render_negation(n: dict, title: str = "## 3. Negation (held-out set, scanning off)",
+                    blurb: str = "Warnings must stay unflagged; scams that use negation words must still be flagged.") -> str:
+    out = [title, "", blurb, "", HEAD,
            metric_row("ShineEye bot", n["overall"]), "",
            f"Warnings flagged: {n['warnings_flagged']} of {n['warnings']}. "
            f"Scams missed: {n['scams_missed']} of {n['scams']}.", "",
@@ -225,14 +227,21 @@ def main() -> None:
     d = eval_domains(HERE / "domains.csv")
     m = eval_messages(HERE / "messages.csv")
     n = eval_negation(HERE / "negation.csv")
+    c = eval_negation(HERE / "condemnation.csv")
     (HERE / "results.json").write_text(
-        json.dumps({"domains": d, "messages": m, "negation": n}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (HERE / "results.md").write_text(render(d, m) + "\n" + render_negation(n), encoding="utf-8")
+        json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    (HERE / "results.md").write_text(
+        render(d, m) + "\n" + render_negation(n) + "\n" + render_negation(
+            c, "## 4. Condemned requests (held-out set, scanning off)",
+            "Warnings that report a request only to condemn it must stay unflagged; scams using the same words "
+            "must still be flagged."), encoding="utf-8")
     for name, res in (("domains", d), ("messages", m)):
         o, b = res["overall"], res["baseline"]
         print(f"{name}: precision {pct(o['precision'])} recall {pct(o['recall'])} false alarms {o['fp']}/{o['fp'] + o['tn']}"
               f" | baseline precision {pct(b['precision'])} recall {pct(b['recall'])}")
     print(f"negation: warnings flagged {n['warnings_flagged']}/{n['warnings']}, scams missed {n['scams_missed']}/{n['scams']}")
+    print(f"condemnation: warnings flagged {c['warnings_flagged']}/{c['warnings']}, scams missed {c['scams_missed']}/{c['scams']}")
 
 
 if __name__ == "__main__":

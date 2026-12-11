@@ -317,8 +317,14 @@ Links in it are scanned for real unless you pass `--no-scan`.
    match in the same clause, so "never send your BVN" and "there is no N20,000
    grant" count as advice, not a scam. Phrases like "don't worry", "don't
    miss", "no need" and "not a scam" are not negations, so "Don't worry, just
-   pay N2,000" is still a scam. A condemnation that comes after the request
-   ("anybody wey ask you to pay na scammer") is not understood yet. Matching ignores case, accents and tone marks.
+   pay N2,000" is still a scam. A request reported only to condemn it is also
+   skipped: an opener before it ("anybody who", "if someone", "anybody wey",
+   "duk wanda", "enikeni ti", "onye obula") and a condemnation after it in the
+   same sentence ("is a scammer", "na scammer", "dan damfara ne", "onijibiti
+   ni", "bu onye aghugho"). So "Anybody wey ask you to pay na scammer" is a
+   warning, but "Beware of scammers! Pay N2,000" and "pay N2,000, no be scam"
+   are still scams, and "anybody who doesn't send their BVN will lose their
+   PVC" is a threat, not advice. Matching ignores case, accents and tone marks.
 5. The verdict is the worse of the link and text levels: **DANGEROUS**,
    **SUSPICIOUS**, or **SAFE** (all links official and no text warning). When
    nothing is found and no official link is present, the bot says it found

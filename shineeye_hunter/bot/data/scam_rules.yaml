@@ -18,6 +18,15 @@
 # - `non_negating` lists phrases that start with a negation word but are not
 #   negations ("don't worry", "no need"). Scammers use them as lures, so
 #   they never switch a rule off.
+# - `reported_requests`: a negatable match is also ignored when its sentence
+#   reports the request only to condemn it. Both must be in the same sentence:
+#   an opener BEFORE the match ("anybody who", "if someone", "duk wanda") and
+#   a condemnation AFTER it ("is a scammer", "na scammer", "dan damfara ne").
+#   So "Anybody wey tell you to pay na scammer" is a warning, while "Beware of
+#   scammers! Pay N2000" and "pay N2000, no be scam" are still requests.
+#   Condemnations are whole predicates on purpose: "protected from fraud" or
+#   "not a scam" must not count. A negation right after an opener ("anybody
+#   who doesn't send...") is a condition for a threat, not advice.
 # - `patterns` are regular expressions for developers; leave them alone
 #   unless you know regex.
 #
@@ -88,6 +97,102 @@ non_negating:
   - kada ku rasa
   - ma se padanu
   - atufula
+
+reported_requests:
+  openers:
+    # en
+    - anybody who
+    - anyone who
+    - anybody that
+    - anyone that
+    - somebody who
+    - someone who
+    - any person who
+    - a person who
+    - whoever
+    - if anybody
+    - if anyone
+    - if somebody
+    - if someone
+    - if any person
+    # pcm
+    - anybody wey
+    - anyone wey
+    - person wey
+    - if person
+    - who tell you
+    - who ask you
+    - who no
+    - who never
+    # ha
+    - duk wanda
+    - duk wadda
+    - duk wadanda
+    - idan wani
+    - idan wata
+    - in wani
+    # yo
+    - enikeni ti
+    - enikeni to
+    - ti enikeni
+    - eni ti
+    - eni to
+    # ig
+    - onye obula
+    - onye o bula
+    - o buru na
+  condemnations:
+    # en
+    - is a scam*
+    - is scam
+    - are scam*
+    - is a fraud*
+    - is fraud
+    - are fraud*
+    - is a criminal
+    - are criminals
+    - is a thief
+    - are thieves
+    - is a liar
+    - are liars
+    - is lying
+    - are lying
+    - is a 419*
+    - is an impostor
+    - are impostors
+    # pcm
+    - na scam*
+    - na fraud*
+    - na thief
+    - na ole
+    - na 419*
+    - na liar*
+    - na lie
+    - na wayo
+    - na yahoo*
+    # ha
+    - dan damfara ne
+    - "'yan damfara ne"
+    - damfara ne
+    - makaryaci ne
+    - makaryata ne
+    - barawo ne
+    - barayi ne
+    - dan zamba ne
+    - zamba ne
+    # yo
+    - onijibiti ni
+    - jibiti ni
+    - ole ni
+    - iro ni
+    - eke ni
+    # ig
+    - bu onye aghugho
+    - bu aghugho
+    - bu onye ugha
+    - bu ugha
+    - bu onye ohi
+    - bu onye nshi
 
 rules:
   claims_inec:
