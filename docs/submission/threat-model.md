@@ -88,7 +88,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
 | **Server-side request forgery:** a forwarded link to `http://169.254.169.254/` or `http://localhost` makes our scanner load internal pages | M / H | **Fixed 11 Dec.** The browser's only way out is a local egress guard (`clone/egress.py`). It resolves every host itself, refuses the connection unless *every* address is public (loopback, private, link-local such as 169.254.169.254, CGNAT and IPv4-mapped forms included), and then connects to the exact address it checked. That covers the first page, **redirects, sub-resources, fetch/XHR, WebSockets and the favicon**, and leaves no second lookup to rebind. Loopback is forced through the guard, and WebRTC may not send UDP around it. A page that ends on a refused address fails the scan. On by default for the bot, `shineeye scan` and takedown packs; `--allow-private` exists only for local test pages. `tests/test_egress.py` attacks an internal server by redirect, image, iframe, fetch, WebSocket and favicon, and fails on any hit; the same attack without the guard does reach it. | Low. Remaining: a Chromium bug that bypasses its proxy settings, and plain-HTTP requests can still carry the URL to a *public* host the attacker chose (that is just the scan). |
-| Exploit in Chromium from a malicious page | L / H | Headless Chromium kept current with Playwright. JavaScript runs, but no downloads, no service workers and no clicks. The container runs as a non-root user (uid 10001). Secrets come through the managed identity, not files. | A Chromium zero-day would run as that user inside the bot container, which holds the WhatsApp token. Planned: run scans in a separate container without the secrets. |
+| Exploit in Chromium from a malicious page | L / H | Headless Chromium kept current with Playwright. JavaScript runs, but no downloads, no service workers and no clicks. The container runs as a non-root user (uid 10001). Secrets come through the managed identity, not files. | **Reduced 14 Dec:** on Azure (default `main.bicepparam`), scans run in a separate `shineeye-scanner` Container App with no secrets, no data volume, internal-only ingress and a pull-only identity; the bot calls it over HTTP (`SHINEEYE_SCANNER_URL`). A zero-day there finds nothing to steal, though it could still see the scanned URLs and reach the internet. In limited-rights mode with ACR, and when run locally, scans still share the bot process. |
 | Pack HTML or the dashboard used to attack the people reading them | L / M | Suspect domains are defanged (`inec-pvc[.]xyz`) and never linked. The dashboard has a strict Content-Security-Policy and no third-party scripts. | Low. |
 
 ## 3. Safety threats specific to elections
@@ -110,8 +110,8 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 4. **Reviewer names in public packs**, and indefinite retention of hashed sender IDs.
 5. **Meta processes all WhatsApp content.** This is inherent to using WhatsApp and must be in the bot's
    welcome text.
-6. **A Chromium exploit runs next to the bot's secrets.** Scans share the bot container. Planned:
-   scan in a separate container without the WhatsApp token.
+6. **A Chromium exploit in the scanner.** On Azure's default setup scans run in their own container
+   without secrets; in limited-rights mode and on a laptop they still share the bot process.
 7. **A single developer, no outside review** of the code or of the translations.
 
 ## 5. Privacy metrics

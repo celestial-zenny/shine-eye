@@ -6,6 +6,8 @@ param prefix = 'shineeye'
 param accessMode = 'keyVaultRbac'
 param deployApps = false
 param deployDashboard = true
+// Page scans in their own Container App without secrets (needs keyVaultRbac or GHCR images).
+param separateScanner = true
 param imageTag = ''
 param enableSupabaseSync = true
 param syncEverySeconds = 600

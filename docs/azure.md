@@ -22,6 +22,7 @@ The Vercel copy of the dashboard can stay up as a backup.
 | WhatsApp bot (FastAPI webhook) | Not running publicly | Container App `shineeye-bot`, always on, public HTTPS |
 | Hunter (certstream watcher) | Zenny's laptop + Docker | Container App `shineeye-hunter`, always on, no public access, with its own certstream feed as a sidecar |
 | Sync to the dashboard | By hand on the laptop | Inside the hunter, every 10 minutes |
+| Page scans for the bot | Inside the bot | Container App `shineeye-scanner` (`separateScanner`, on in `main.bicepparam`): internal-only HTTPS, no secrets, no Key Vault, no data volume, its own pull-only identity. The bot sends it `POST /scan` |
 | Scans, takedown packs | Laptop | Same image, run on demand with `az containerapp exec` |
 | Working files (SQLite, screenshots, packs) | Laptop disk | Azure Files share mounted at `/data` |
 | Secrets | Shell variables | Key Vault, read by the apps through a managed identity |
@@ -35,6 +36,14 @@ services that run continuously", while jobs "start manually, on a schedule, or i
 events" and stop when finished. The hunter never finishes: it listens to a live feed. So it
 runs as an always-on container app with no ingress. A scheduled job that restarts it every
 hour would miss certificates during each restart.
+
+**Why scans run in their own app.** A scan opens a page a stranger sent us in a real browser. If
+a Chromium bug ever let that page run code, it should land somewhere with nothing to steal. The
+`shineeye-scanner` app holds no secret and no data volume, can't be reached from the internet, and
+its identity may only pull images. The bot reaches it at its internal address (`SHINEEYE_SCANNER_URL`,
+set by Bicep). ACR's admin password could push images, so in `keyVaultPolicies` or `appSecrets` mode
+with ACR the scanner is skipped and the bot scans in-process as before; with GHCR images
+(2.10, a read-only token) it still runs separately.
 
 **Why sync runs inside the hunter.** Hunter and sync share one SQLite file. Running both
 in the same container means only one machine ever opens that file over the network share.

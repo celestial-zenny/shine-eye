@@ -196,6 +196,46 @@ class PageScanner:
         return summarize_scan(result)
 
 
+class RemoteScanner:
+    """Sends scans to a separate `shineeye scanner` service (SHINEEYE_SCANNER_URL).
+
+    The bot then never opens a suspect page itself, so a page that escaped the browser would find
+    none of the bot's secrets. The public-address check still runs here first, and again in the
+    scanner before and during the page load.
+    """
+
+    def __init__(self, base_url: str, timeout: float = 90.0, http=None, resolve=socket.getaddrinfo) -> None:
+        self.url = base_url.rstrip("/") + "/scan"
+        self.timeout = timeout
+        self.http = http
+        self.resolve = resolve
+
+    def __call__(self, url: str) -> dict:
+        if not url.lower().startswith(("http://", "https://")):
+            raise ScanUnavailable("only http(s) links are scanned")
+        if not is_public_host(host_of(url), self.resolve):
+            raise ScanUnavailable("host does not resolve to a public address")
+        import httpx
+
+        client = self.http or httpx.Client(timeout=self.timeout)
+        try:
+            resp = client.post(self.url, json={"url": url})
+        except httpx.HTTPError as exc:
+            raise ScanUnavailable(f"scanner service unreachable ({type(exc).__name__})") from exc
+        finally:
+            if self.http is None:
+                client.close()
+        if resp.status_code == 422:
+            detail = resp.json().get("detail") if resp.headers.get("content-type", "").startswith("application/json") else None
+            raise ScanUnavailable(detail if isinstance(detail, str) else "scan refused by the scanner service")
+        if resp.status_code != 200:
+            raise ScanUnavailable(f"scanner service error (HTTP {resp.status_code})")
+        summary = resp.json().get("summary")
+        if not isinstance(summary, dict):
+            raise ScanUnavailable("scanner service sent no summary")
+        return summary
+
+
 class Checker:
     def __init__(
         self,

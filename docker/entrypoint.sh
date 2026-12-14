@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Container entrypoint. The first argument picks the role:
 #   bot     WhatsApp webhook on $PORT (default 8000)
+#   scanner page-scan service on $PORT (default 8000) for the bot; needs no secrets
 #   hunter  certstream hunter; also runs `shineeye sync` every $SHINEEYE_SYNC_EVERY seconds
 #           when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set
 #   sync    one sync to Supabase
@@ -59,6 +60,9 @@ role="${1:-bot}"
 case "$role" in
     bot)
         exec shineeye bot --serve --host 0.0.0.0 --port "${PORT:-8000}" "$@"
+        ;;
+    scanner)
+        exec shineeye scanner --host 0.0.0.0 --port "${PORT:-8000}" "$@"
         ;;
     hunter)
         run_hunter "$@"
