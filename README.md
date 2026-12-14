@@ -1,17 +1,74 @@
-# shineeye-hunter
+# ShineEye
+
+ShineEye finds fake INEC websites soon after they go online, and lets voters check a link on
+WhatsApp before they trust it. Built for the #AI4Elections Hackathon 2026, Track 4 (electoral
+cybersecurity), brief 4C.
+
+Live dashboard: https://shine-eye-ng.vercel.app
+
+## The problem
+
+Scam sites copy INEC to collect PVC details, charge "registration fees" or recruit fake ad-hoc
+staff. INEC publishes no list of its official links and no API to check one against, so a voter who
+gets `inec-pvc-portal.xyz` in a WhatsApp group has nothing to compare it with. What a new scam site
+can't avoid is a TLS certificate: most get one within minutes of going live, and every certificate is
+written to public Certificate Transparency logs. ShineEye watches those logs.
+
+## What it does
+
+1. The hunter reads the certificate feed and scores every new domain for INEC lookalikes: brand
+   words, swapped letters like `1necnig`, edit distance to the official domains, election words and
+   cheap TLDs. Domains scoring 40 or more are saved. `shineeye backfill` runs the same scoring over
+   past certificates.
+2. The scanner opens a flagged site in a locked-down headless browser, compares its screenshot with
+   real INEC pages (CLIP image embeddings) and looks for INEC wording and fields that ask for
+   personal data. It never clicks, types or submits anything.
+3. Campaigns group sites that were built from the same phishing kit.
+4. The WhatsApp bot checks a forwarded link or message, and with Azure AI services turned on, a
+   screenshot or a voice note. It replies in English, Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
+   Efik/Ibibio, with a voice note. The English, Hausa, Efik/Ibibio and Igala voice notes were
+   recorded by native speakers.
+5. Takedown packs collect the evidence a registrar or host needs. A pack is made only after a person
+   has reviewed the site.
+6. The dashboard shows flagged sites and campaigns, synced from the hunter's database.
+
+`shineeye demo` runs the whole chain offline on made-up sites, so you can try it without touching the
+internet (see [below](#try-it-offline-in-one-command-shineeye-demo)).
+
+## How do you know what's official?
+
+INEC publishes no registry, so we keep our own, and keep it small. These three domains are in
+`shineeye_hunter/bot/data/official_links.yaml`:
+
+| Domain | What it is |
+| --- | --- |
+| `inecnigeria.org` | INEC's main website |
+| `cvr.inecnigeria.org` | Voter registration (CVR) portal |
+| `inecelectionresults.ng` | Result viewing portal (IReV) |
+
+Each one was confirmed on 27 November 2026 by finding it linked from INEC's homepage. We did not open
+the CVR portal or IReV themselves, because we don't touch live INEC systems. `inec.gov.ng` was
+dropped on 11 December 2026: the homepage doesn't link to it, so we couldn't confirm it.
+
+The list only decides what gets a SAFE answer. Finding fakes doesn't depend on it being complete,
+because the hunter looks for what fakes share (INEC branding on a domain INEC doesn't own):
+
+- Only exact hosts on the list are SAFE. `inecnigeria.org.verify-ng.xyz`, punycode lookalikes and
+  copies like `pvc-inecnigeria-org.blogspot.com` are scored like any other domain.
+- A link that is neither official nor suspicious gets "No signs found" and a tip, never SAFE.
+- Official domains are never scanned, and nothing goes to a registrar until a person has reviewed
+  the site.
+
+The known gap: if one of these domains lapsed and a scammer registered it, ShineEye would call it
+SAFE. An agreement with INEC on the list would close that gap; it is condition 8 of "Conditions for further testing" in
+[SAFETY_AND_LIMITATIONS.md](docs/submission/SAFETY_AND_LIMITATIONS.md).
+
+## The hunter: `shineeye-hunter`
 
 A Python 3.11+ command-line tool. It watches the [certstream](https://certstream.calidog.io)
-Certificate Transparency feed for new TLS certificates and flags domains that
-look like they impersonate Nigeria's Independent National Electoral Commission (INEC).
-Phishing sites for PVC collection, CVR registration and ad-hoc staff recruitment
-usually get a certificate within minutes of going live, so CT logs are an early
-warning system.
-
-`shineeye scan <url>` takes a flagged domain further. It screenshots the page
-in headless Chromium and compares it with screenshots of real INEC pages using
-CLIP image embeddings. It also checks the page for INEC wording, logos and
-fields that ask for personal data, then combines all of that with the domain
-score into one risk score.
+Certificate Transparency feed for new TLS certificates and flags domains that look like they
+impersonate INEC. `shineeye scan <url>` takes a flagged domain further, as described in
+[Scanning a page](#scanning-a-page-shineeye-scan-url).
 
 No API keys are needed.
 
