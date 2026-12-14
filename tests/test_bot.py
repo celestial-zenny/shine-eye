@@ -587,3 +587,35 @@ def test_rate_limiter_forgets_idle_senders():
         limiter.allow(f"s{i}", now=0)
     limiter.allow("late", now=100)
     assert set(limiter._hits) == {"late"}
+
+
+def test_sender_hashes_fold_into_counts_after_sender_days(tmp_path):
+    store = BotStore(tmp_path / "bot.db", sender_days=30)
+    store.record("aaaa", "SAFE", "en", day="2020-01-01")
+    store.record("bbbb", "SAFE", "en", day="2020-01-01")
+    store.record("cccc", "SAFE", "en")  # today: kept as a hash
+    import sqlite3
+    with sqlite3.connect(tmp_path / "bot.db") as conn:
+        hashed_days = {d for (d,) in conn.execute("SELECT day FROM bot_senders")}
+    assert "2020-01-01" not in hashed_days and len(hashed_days) == 1
+    counts = {r["day"]: r["count"] for r in store.stats()["unique_senders"]}
+    assert counts["2020-01-01"] == 2  # the count survives without the hashes
+
+
+def test_language_choice_expires_when_unused(tmp_path):
+    store = BotStore(tmp_path / "bot.db", language_days=90)
+    day = 86400
+    store.set_language("aaaa", "ha", now=1_000_000)
+    assert store.get_language("aaaa", now=1_000_000 + 89 * day) == "ha"  # used: clock restarts
+    assert store.get_language("aaaa", now=1_000_000 + 170 * day) == "ha"
+    assert store.get_language("aaaa", now=1_000_000 + 261 * day) is None
+    assert store.get_language("aaaa", now=1_000_000 + 262 * day) is None
+
+
+def test_old_language_table_gets_expiry_column(tmp_path):
+    import sqlite3
+    db = tmp_path / "bot.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE bot_language_choice (sender_hash TEXT PRIMARY KEY, language TEXT NOT NULL)")
+        conn.execute("INSERT INTO bot_language_choice VALUES ('aaaa', 'yo')")
+    assert BotStore(db).get_language("aaaa") == "yo"

@@ -19,6 +19,7 @@ from html import escape
 from pathlib import Path
 
 from shineeye_hunter.campaigns import Campaign, Fingerprint, FingerprintStore, campaign_of
+from shineeye_hunter.campaigns.infra import from_lookups
 from shineeye_hunter.scorer import is_whitelisted, score_domain
 from shineeye_hunter.takedown import lookup
 from shineeye_hunter.takedown.cases import PACKABLE, Case, CaseStore
@@ -184,6 +185,11 @@ def gather(
     evidence.hosting = lookup.lookup_hosting(fp.host, http_get, **kwargs)
     if evidence.hosting.free_host is None:
         evidence.registration = lookup.lookup_registration(fp.host, http_get, whois)
+    store = FingerprintStore(db)
+    try:  # the same lookups feed campaign grouping (hosting and registrar signals)
+        store.save_infra(fp.id, from_lookups(evidence.registration, evidence.hosting))
+    finally:
+        store.close()
     evidence.contacts = contacts_for(evidence.registration, evidence.hosting,
                                      contacts_data if contacts_data is not None else load_contacts())
     return evidence

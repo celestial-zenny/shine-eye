@@ -220,6 +220,7 @@ takedown request can cover a whole operation.
 shineeye campaigns list            # campaigns with 2+ sites (--all adds single sites)
 shineeye campaigns show C1         # sites, shared signals and each pairwise link
 shineeye campaigns list --json     # machine-readable
+shineeye campaigns enrich          # hosting and registrar lookups for sites not looked up yet
 ```
 
 **What a fingerprint holds.** It's built only from what the scan already
@@ -251,6 +252,20 @@ load it. Nothing is ever submitted.
 | Same form field names (2+ fields) | 20 | |
 | Same form action path | 15 | |
 | Same page title | 10 | |
+| Same hosting IP address | 20 | |
+| Same name servers | 15 | |
+| Same registrar, registered ≤ 7 days apart | 15 | |
+| Same hosting network (different IP) | 10 | |
+
+The last four come from `shineeye campaigns enrich` or from a takedown pack,
+which run the same registry (rdap.org, WHOIS) and DNS lookups; the suspect site
+itself is never contacted. They are never strong: big hosts, cheap registrars
+and DNS providers are shared by many unrelated sites, so they only add
+confidence and reasons to a link that a kit signal already made. IPs and
+networks on free hosts (netlify.app and the like) are ignored, and only
+registrar, dates, name servers, IPs and network ranges are kept, never
+registrant data. Enrich is a manual command: the hackathon has not yet
+confirmed whether live registry lookups are allowed.
 
 Two sites are linked only if they share at least one **strong** signal. The
 link's confidence is the sum of its points, capped at 100. A campaign is a
@@ -477,7 +492,10 @@ these environment variables (credentials are read from env vars only):
 | `SHINEEYE_BOT_SCAN` | `0` turns page scans off (domain score and text rules only) |
 | `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
 | `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
+| `SHINEEYE_SCANNER_URL` | Send page scans to a separate `shineeye scanner` service instead of opening pages in the bot process. The scanner needs no secrets, so a malicious page that escaped the browser would find none (on Azure: `separateScanner`) |
 | `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited) |
+| `SHINEEYE_BOT_SENDER_DAYS` | Days to keep per-day hashed sender IDs before keeping only the count (default 30) |
+| `SHINEEYE_BOT_LANGUAGE_DAYS` | Days after last use before a picked reply language is forgotten (default 90) |
 | `SHINEEYE_BOT_REPLY` | `voice+text` (default), `voice` or `text`; see voice-note replies above |
 
 The webhook answers 200 straight away and replies from a background task,
@@ -492,11 +510,14 @@ number is held in memory only long enough to send the reply. SQLite keeps:
   which fields the page asks for) and the scan time. The URL itself isn't stored.
 - `bot_verdicts`: count per day, verdict and reply language.
 - `bot_language_choice`: the reply language a sender picked, keyed by the
-  same hash as `bot_senders`. Deleted when they send `auto`.
+  same hash as `bot_senders`. Deleted when they send `auto`, or 90 days after
+  it was last used (`SHINEEYE_BOT_LANGUAGE_DAYS`).
 - `bot_senders`: one HMAC-SHA256 of the sender ID, keyed with
   `SHINEEYE_HASH_SALT` and cut to 16 hex characters, per day, used to count
   unique users. It's keyed because a plain hash of a phone number can be
-  reversed by trying every number.
+  reversed by trying every number. After 30 days (`SHINEEYE_BOT_SENDER_DAYS`)
+  a day's hashes are replaced by a plain count in `bot_sender_counts`, so
+  activity can only be linked across the last 30 days.
 
 Logs contain only the hashed sender, verdict, language and link count. They
 never include text, URLs or numbers. The uvicorn access log is off because the
@@ -809,6 +830,7 @@ Dockerfile    container image (roles: bot, hunter, sync, any command; see docker
 infra/        Azure Bicep: Container Apps, Files/Blob storage, Key Vault, Log Analytics, registry
 docs/         azure.md: deploying to Azure, privacy, costs, planned Azure features
 dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
+extension/    browser extension: warns before a fake INEC site opens (same score as scorer.py); see extension/README.md
 references/   genuine INEC screenshots (add your own)
 eval/         frozen synthetic test sets, run_eval.py and results (see eval/README.md)
 tests/
