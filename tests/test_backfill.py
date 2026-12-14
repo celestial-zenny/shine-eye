@@ -24,7 +24,9 @@ PAGES = {
         ("marinecorps.com", "marinecorps.com", "2026-12-02T00:00:00"),
         ("old-inec-pvc.xyz", "old-inec-pvc.xyz", "2024-01-01T00:00:00"),
     ),
-    "pvc": "",
+    "pvc": "[]",
+    "timeout": "",
+    "errorpage": "<html>502</html>",
 }
 
 
@@ -81,7 +83,7 @@ def test_save_uses_log_date_and_skips_official(tmp_path):
 
 def test_cli_dry_run_saves_nothing(tmp_path, capsys):
     db = tmp_path / "h.db"
-    assert backfill_cli.main(["--dry-run", "--db", str(db), "--days", "100000"], get=fake_get()) == 0
+    assert backfill_cli.main(["--dry-run", "--db", str(db), "--days", "100000", "--term", "inec"], get=fake_get()) == 0
     out = capsys.readouterr().out
     assert "pvc-inecnigeria.online" in out and "dry run" in out
     assert not db.exists()
@@ -92,3 +94,17 @@ def test_cli_saves_and_fails_only_if_every_query_fails(tmp_path):
     assert backfill_cli.main(["--db", str(db), "--days", "100000", "--term", "inec"], get=fake_get()) == 0
     assert HitStore(db).all()
     assert backfill_cli.main(["--db", str(db), "--term", "inec"], get=fake_get(fail={"inec"})) == 1
+
+
+def test_empty_or_html_answer_is_a_failure_not_zero_results():
+    errors = []
+    counts = {}
+    backfill.collect(["timeout", "errorpage", "pvc"], get=fake_get(), pause=0, retries=1, now=NOW,
+                     on_error=lambda t, e: errors.append(t), on_result=lambda t, n: counts.update({t: n}))
+    assert errors == ["timeout", "errorpage"]
+    assert counts == {"pvc": 0}
+
+
+def test_default_terms_are_narrow():
+    assert "inec" not in backfill.DEFAULT_TERMS and len(backfill.DEFAULT_TERMS) >= 20
+    assert all(len(t) >= 5 for t in backfill.DEFAULT_TERMS)

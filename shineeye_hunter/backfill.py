@@ -23,8 +23,15 @@ from shineeye_hunter.db import HitStore
 from shineeye_hunter.scorer import FLAG_THRESHOLD, ScoreResult, score_domain
 
 CRTSH_URL = "https://crt.sh/"
-# crt.sh "%" is a wildcard. Each term is one query, so keep the list short.
-DEFAULT_TERMS = ("inec", "1nec", "lnec", "irev", "pvc")
+# crt.sh "%" is a wildcard. A bare "%inec%" search matches too many names and crt.sh
+# times out (502, or an empty answer), so each term is a narrower piece of a likely
+# fake: the brand glued to a word, a hyphen, or a lookalike spelling.
+DEFAULT_TERMS = (
+    "inecnig", "inec-", "-inec", "inecpvc", "inecvot", "inecportal", "inecrecruit",
+    "inecadhoc", "inecelection", "inecresult", "inecgov", "inecng", "inecc",
+    "1necnig", "lnecnig", "1nec-", "lnec-", "inecniger", "irevng", "irev-",
+    "pvcportal", "pvc-portal", "pvcnig", "pvc-nig", "cvrnig", "cvr-inec",
+)
 USER_AGENT = "shineeye-backfill (defensive research)"
 
 HttpGet = Callable[[str], str]
@@ -56,11 +63,25 @@ def _parse_time(value: str | None) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+class EmptyAnswer(Exception):
+    """crt.sh answered with an empty or non-JSON body: usually a timeout, not "no results"."""
+
+
 def parse_entries(body: str) -> Iterator[CertName]:
-    """Yield one CertName per name in crt.sh JSON (name_value holds newline-separated names)."""
+    """Yield one CertName per name in crt.sh JSON (name_value holds newline-separated names).
+
+    crt.sh answers "no results" with "[]". An empty or non-JSON body means the search
+    timed out, so it raises EmptyAnswer instead of looking like zero results.
+    """
     if not body.strip():
-        return
-    for entry in json.loads(body):
+        raise EmptyAnswer("empty answer (crt.sh timed out)")
+    try:
+        entries = json.loads(body)
+    except ValueError as exc:
+        raise EmptyAnswer("answer was not JSON (crt.sh error page)") from exc
+    if not isinstance(entries, list):
+        raise EmptyAnswer("unexpected answer")
+    for entry in entries:
         logged = _parse_time(entry.get("entry_timestamp")) or _parse_time(entry.get("not_before"))
         if logged is None:
             continue
@@ -76,9 +97,10 @@ def collect(
     days: int = 365,
     get: HttpGet = http_get,
     pause: float = 3.0,
-    retries: int = 2,
+    retries: int = 3,
     now: datetime | None = None,
     on_error: Callable[[str, Exception], None] | None = None,
+    on_result: Callable[[str, int], None] | None = None,
 ) -> dict[str, datetime]:
     """Return {domain: earliest log time} for names logged in the last `days` days."""
     since = (now or datetime.now(timezone.utc)) - timedelta(days=days)
@@ -86,20 +108,22 @@ def collect(
     for i, term in enumerate(terms):
         if i and pause:
             time.sleep(pause)
-        body = None
+        certs = None
         for attempt in range(retries + 1):
             try:
-                body = get(query_url(term))
+                certs = list(parse_entries(get(query_url(term))))
                 break
-            except Exception as exc:  # crt.sh often answers 502/503 or times out
+            except Exception as exc:  # crt.sh often answers 502/503, times out or sends nothing
                 if attempt == retries:
                     if on_error:
                         on_error(term, exc)
                 elif pause:
                     time.sleep(pause * (attempt + 2))
-        if body is None:
+        if certs is None:
             continue
-        for cert in parse_entries(body):
+        if on_result:
+            on_result(term, len(certs))
+        for cert in certs:
             if cert.logged_at < since:
                 continue
             domain = cert.domain
