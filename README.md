@@ -56,6 +56,24 @@ shineeye-hunter --input domains.txt     # score a file of domains (one per line,
 The live feed reconnects automatically with exponential backoff (1s up to 60s).
 Duplicate domains from certificate renewals are skipped in memory.
 
+### Backfill from past certificates: `shineeye backfill`
+
+The live feed only sees certificates issued while it runs. `shineeye backfill` asks
+[crt.sh](https://crt.sh), a public search index of the Certificate Transparency logs, for
+certificates whose names contain narrow INEC lookalike words (`inecnig`, `inec-`, `inecpvc`, `1necnig`, `pvcportal` and about 20 more; a bare `inec` search times out), scores every name
+with the same scorer and saves hits of 40+ with the date the certificate was first logged.
+Only crt.sh is contacted: the domains themselves are never opened or looked up.
+
+```bash
+shineeye backfill --dry-run            # score and print, save nothing
+shineeye backfill --days 365           # save hits from the last year to shineeye_hits.db
+shineeye backfill --term inecportal    # your own search word (repeatable)
+```
+
+crt.sh is slow and often answers 502 or an empty page; both count as a failed search (never as zero results), each search shows how many names it returned, and failed words are
+listed and can be retried. A hit is an automatic score, not a confirmed fake: review it with
+`shineeye takedown review` before calling it one.
+
 ## Try it offline in one command: `shineeye demo`
 
 ```bash

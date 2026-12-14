@@ -337,7 +337,7 @@ docker run --rm -v shineeye-data:/data shineeye shineeye-hunter --test
 
 ## 4. Privacy and safety on Azure
 
-Every hard rule in `CLAUDE.md` holds on Azure:
+Every hard rule in `docs/PROJECT_NOTES.md` holds on Azure:
 
 - **No personal data.** The bot stores only HMAC-hashed sender IDs per day, verdict counts,
   language choices against those hashes, and a scan cache keyed by URL hash. That's the same as
