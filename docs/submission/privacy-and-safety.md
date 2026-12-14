@@ -51,6 +51,10 @@ built into the code and covered by tests.
   Document Intelligence account to read the text. The bot then asks Azure to delete the picture and
   the result at once, instead of Azure's default of 24 hours, and keeps neither itself. The text is
   checked like a typed message and then dropped; only the verdict count is kept.
+- **Voice notes, if someone sends one (when this feature is turned on),** go to our own Azure AI
+  Speech account to be turned into text. The bot keeps neither the audio nor the words: they are
+  checked like a typed message, quoted back to the sender in the reply, and dropped. Only the
+  verdict count is kept.
 - **Real voices come from people who agreed.** Recorded clips are used only from native speakers who
   agreed in writing to their voice being used.
 - **Accuracy is not overstated.** The [testing evidence](testing.md) lists real numbers and known limits.

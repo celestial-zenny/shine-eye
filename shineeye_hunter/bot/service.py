@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 
 from shineeye_hunter.bot.checker import Checker, PageScanner, RemoteScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.ocr import MAX_IMAGE_BYTES, DocumentReader, OcrUnavailable
 from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
+from shineeye_hunter.bot.transcribe import MAX_AUDIO_BYTES, SpeechTranscriber, TranscriptionUnavailable
 from shineeye_hunter.bot.translations import Translations
 from shineeye_hunter.bot.voice import ClipLibrary, VoiceNotes, speakable
 from shineeye_hunter.bot.whatsapp import IncomingMessage
@@ -16,6 +18,7 @@ from shineeye_hunter.bot.whatsapp import IncomingMessage
 log = logging.getLogger(__name__)
 
 CHECKABLE = {"text", "image", "video", "document", "button"}  # kinds that can carry text
+_DOMAIN = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.IGNORECASE)
 
 
 @dataclass
@@ -29,7 +32,8 @@ class Reply:
 class Bot:
     def __init__(self, config: BotConfig, checker: Checker | None = None,
                  translations: Translations | None = None, sender=None,
-                 voices: VoiceNotes | None = None, reader: DocumentReader | None = None) -> None:
+                 voices: VoiceNotes | None = None, reader: DocumentReader | None = None,
+                 transcriber: SpeechTranscriber | None = None) -> None:
         self.config = config
         self.store = BotStore(config.db, sender_days=config.sender_days, language_days=config.language_days)
         if checker is None:
@@ -49,6 +53,23 @@ class Bot:
         if reader is None and config.ocr_endpoint and config.ocr_key:
             reader = DocumentReader(config.ocr_endpoint, config.ocr_key)
         self.reader = reader  # reads screenshots; None = only an image's caption is checked
+        if transcriber is None and config.speech_endpoint and config.speech_key:
+            transcriber = SpeechTranscriber(config.speech_endpoint, config.speech_key)
+        self.transcriber = transcriber  # voice notes -> text; None = voice notes get "send text or a link"
+
+    def transcribe(self, message: IncomingMessage, language: str | None) -> str:
+        """Words in a received voice note; "" when it can't be transcribed. In memory only, never logged."""
+        if (message.kind != "audio" or not message.media_id or self.transcriber is None
+                or not hasattr(self.sender, "download_media")):
+            return ""
+        try:
+            data, mime_type = self.sender.download_media(message.media_id, MAX_AUDIO_BYTES)
+            return self.transcriber.transcribe(data, mime_type or message.mime_type, language)
+        except TranscriptionUnavailable as exc:
+            log.info("voice note not transcribed: %s", exc)
+        except Exception as exc:
+            log.info("voice note not transcribed: %s", type(exc).__name__)
+        return ""
 
     def read_image(self, message: IncomingMessage) -> str:
         """Text in a received picture, from OCR; "" when there is none or it can't be read.
@@ -110,6 +131,13 @@ class Bot:
                                           f"{message.text}\n{screenshot}".strip())
                 if not chosen:
                     language = self.checker.classifier.detect_language(message.text)
+        heard = ""
+        if message.kind == "audio":
+            heard = self.transcribe(message, chosen)
+            if heard:
+                message = IncomingMessage(message.id, message.sender, "text", heard)
+                if not chosen:
+                    language = self.checker.classifier.detect_language(heard)
         if message.kind not in CHECKABLE or not message.text.strip():
             self.store.record(who, "UNSUPPORTED", language)
             log.info("unsupported message sender=%s kind=%s", who, message.kind)
@@ -125,6 +153,10 @@ class Bot:
                  who, verdict.verdict, verdict.language, len(verdict.links))
         speech = self.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
         clips = self.translations.speech_clips(verdict.verdict, verdict.reasons)
+        if heard:  # show what was checked, so a mis-heard voice note is easy to spot
+            shown = heard if len(heard) <= 300 else heard[:297].rstrip() + "…"
+            shown = _DOMAIN.sub(lambda m: m.group(0).replace(".", "[.]"), shown)  # never a tappable link
+            reply = f"🎙️ “{shown}”\n\n{reply}"
         return Reply(reply, speech, verdict.language, clips)
 
     def reply_to(self, message: IncomingMessage) -> str:

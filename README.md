@@ -326,6 +326,14 @@ Intelligence, asks Azure to delete the picture right away, and checks the captio
 text together. `shineeye bot --simulate-image shot.png --no-scan` does the same for a local file.
 See `docs/azure.md` section 6.1.
 
+**Voice notes.** With `AZURE_SPEECH_ENDPOINT` and `AZURE_SPEECH_KEY` set, the bot transcribes a
+forwarded voice note (up to 2 MB, about 4 minutes) with Azure AI Speech (LLM Speech: English, Hausa,
+Yoruba and Igbo; Pidgin is auto-detected on a best-effort basis), checks the words like a typed
+message, and quotes what it heard at the top of the reply so a mis-heard note is easy to spot. Links in
+the quote are written as `inec-pvc[.]xyz`. A picked reply language is sent as a locale hint. Bicep:
+`enableTranscription`, `speechSku`. Tested only against fakes; accuracy on real Nigerian voice notes is
+unmeasured.
+
 **How a message is checked**
 
 1. Up to three links are pulled out of the text, including bare domains
