@@ -249,9 +249,13 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 
 - Security (from the threat model): SSRF fixed 2026-12-11 with `clone/egress.py`, a local proxy that
   is Chromium's only way out in `public_only` mode (default for the bot, `shineeye scan` and takedown
-  packs; `--allow-private` for local fixture pages; `PageScanner(egress_allow=...)` in tests). Still
-  open: scans share the bot container and its secrets. Also: scanning a tokenised link tells the scammer it was opened; pack PDFs name the
-  reviewer publicly. Retention (2026-12-14): `bot_senders` hashes are folded into `bot_sender_counts` after
+  packs; `--allow-private` for local fixture pages; `PageScanner(egress_allow=...)` in tests). Scans
+  can run apart from the bot (2026-12-14): `shineeye scanner` (`scanner_service.py`, POST /scan, /health)
+  and `RemoteScanner` in `bot/checker.py` when `SHINEEYE_SCANNER_URL` is set; Bicep `separateScanner`
+  (on in main.bicepparam) adds `shineeye-scanner`, internal ingress, no secrets/volume, own AcrPull-only
+  identity; skipped when the registry login is ACR admin (could push). Tests: `tests/test_scanner_service.py`.
+  Also: scanning a tokenised link tells the scammer it was opened; pack PDFs name the reviewer publicly.
+  Retention (2026-12-14): `bot_senders` hashes are folded into `bot_sender_counts` after
   30 days and `bot_language_choice` rows expire 90 days after last use (`BotStore.expire`).
 - Text rules: negation is clause-scoped and looks back up to 6 words (`_negated` in `bot/classifier.py`,
   `negations`/`non_negating` in scam_rules.yaml); a sentence with an opener before a match and a

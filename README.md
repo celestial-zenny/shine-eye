@@ -486,6 +486,7 @@ these environment variables (credentials are read from env vars only):
 | `SHINEEYE_BOT_SCAN` | `0` turns page scans off (domain score and text rules only) |
 | `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
 | `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
+| `SHINEEYE_SCANNER_URL` | Send page scans to a separate `shineeye scanner` service instead of opening pages in the bot process. The scanner needs no secrets, so a malicious page that escaped the browser would find none (on Azure: `separateScanner`) |
 | `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited) |
 | `SHINEEYE_BOT_SENDER_DAYS` | Days to keep per-day hashed sender IDs before keeping only the count (default 30) |
 | `SHINEEYE_BOT_LANGUAGE_DAYS` | Days after last use before a picked reply language is forgotten (default 90) |

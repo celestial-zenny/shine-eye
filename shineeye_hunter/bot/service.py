@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from shineeye_hunter.bot.checker import Checker, PageScanner, Verdict
+from shineeye_hunter.bot.checker import Checker, PageScanner, RemoteScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
 from shineeye_hunter.bot.translations import Translations
@@ -32,7 +32,10 @@ class Bot:
         self.config = config
         self.store = BotStore(config.db, sender_days=config.sender_days, language_days=config.language_days)
         if checker is None:
-            scanner = PageScanner(config.embedder, max_concurrent=config.max_scans) if config.scan else None
+            scanner = None
+            if config.scan:
+                scanner = (RemoteScanner(config.scanner_url) if config.scanner_url
+                           else PageScanner(config.embedder, max_concurrent=config.max_scans))
             checker = Checker(scanner=scanner, store=self.store)
         self.checker = checker
         self.translations = translations or Translations()
