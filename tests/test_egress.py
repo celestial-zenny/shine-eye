@@ -11,6 +11,8 @@ import threading
 
 import pytest
 
+pytest.importorskip("numpy", reason="scanner packages not installed (pip install -r requirements-clone.txt)")
+
 from shineeye_hunter.clone.egress import EgressGuard, is_public_ip, one_shot
 
 INTERNAL_HITS: list[str] = []

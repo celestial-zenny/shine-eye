@@ -4,6 +4,8 @@ import socket
 
 import pytest
 
+pytest.importorskip("numpy", reason="scanner packages not installed (pip install -r requirements-clone.txt)")
+
 from shineeye_hunter.clone.capture import offline_file
 from shineeye_hunter.demo import SITES
 from shineeye_hunter.demo.run import NetworkBlocked, demo_http_get, demo_resolve, no_network, prepare_out
