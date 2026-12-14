@@ -40,6 +40,7 @@ param environmentName string = '${prefix}-env'
 param botAppName string = '${prefix}-bot'
 param hunterAppName string = '${prefix}-hunter'
 param dashboardAppName string = '${prefix}-dashboard'
+param ocrAccountName string = toLower(take('${prefix}-ocr-${suffix}', 64))
 param scannerAppName string = '${prefix}-scanner'
 param scannerIdentityName string = '${prefix}-scanner-identity'
 
@@ -60,6 +61,13 @@ param deployApps bool = false
 
 @description('With deployApps: also run the public dashboard as a Container App.')
 param deployDashboard bool = false
+
+@description('Read the text in screenshots people forward to the bot (Azure AI Document Intelligence, Read model).')
+param enableOcr bool = false
+
+@description('Document Intelligence tier: F0 is free (500 pages a month, one F0 per subscription, images up to 4 MB); S0 costs about $1.50 per 1,000 pages.')
+@allowed(['F0', 'S0'])
+param ocrSku string = 'F0'
 
 @description('Run page scans in a separate Container App with no secrets (internal ingress only). Needs a registry login that can only pull: accessMode keyVaultRbac, or images from another registry (backendImage).')
 param separateScanner bool = false
@@ -312,6 +320,22 @@ resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = if (crea
   }
 }
 
+// Reads screenshots for the bot. The bot asks it to delete each picture right after reading
+// (Delete Analyze Result) instead of the default 24 hours.
+resource ocr 'Microsoft.CognitiveServices/accounts@2024-10-01' = if (enableOcr) {
+  name: ocrAccountName
+  location: location
+  tags: tags
+  kind: 'FormRecognizer'
+  sku: {
+    name: ocrSku
+  }
+  properties: {
+    customSubDomainName: ocrAccountName
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
 resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (useRoles && createRegistry) {
   name: guid(registryName, identityName, roles.acrPull)
   scope: registry
@@ -473,6 +497,15 @@ var dataMount = [
   }
 ]
 
+// The OCR key goes straight from the account into a Container App secret (in every access mode).
+var botOcrSecrets = enableOcr ? [
+  { name: 'ocr-key', value: ocr!.listKeys().key1 }
+] : []
+var botOcrEnv = enableOcr ? [
+  { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: ocr!.properties.endpoint }
+  { name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }
+] : []
+
 // Page scans apart from the bot: no secrets, no Key Vault, no data volume, reachable only from
 // inside the environment. A page that escaped the browser would find nothing worth stealing.
 resource scanner 'Microsoft.App/containerApps@2024-03-01' = if (deployScanner) {
@@ -561,7 +594,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         allowInsecure: false
       }
       registries: backendRegistries
-      secrets: concat(botSecrets, backendRegistrySecrets)
+      secrets: concat(botSecrets, backendRegistrySecrets, botOcrSecrets)
     }
     template: {
       containers: [
@@ -582,7 +615,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'WHATSAPP_API_VERSION', value: whatsappApiVersion }
             { name: 'SHINEEYE_BOT_REPLY', value: botReplyMode }
             { name: 'PORT', value: '8000' }
-          ], botScannerEnv)
+          ], botOcrEnv, botScannerEnv)
           volumeMounts: dataMount
           probes: [
             {
@@ -739,5 +772,6 @@ output evidenceContainer string = evidence.name
 output environmentName string = environment.name
 output botUrl string = deployApps ? 'https://${bot!.properties.configuration.ingress.fqdn}' : ''
 output webhookUrl string = deployApps ? 'https://${bot!.properties.configuration.ingress.fqdn}/webhook' : ''
+output ocrEndpoint string = enableOcr ? ocr!.properties.endpoint : ''
 output dashboardUrl string = (deployApps && deployDashboard) ? 'https://${dashboard!.properties.configuration.ingress.fqdn}' : ''
 output scannerUrl string = scannerInternalUrl

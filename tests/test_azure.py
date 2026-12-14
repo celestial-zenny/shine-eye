@@ -266,6 +266,16 @@ def test_logs_are_kept_briefly():
     assert "retentionInDays: logRetentionDays" in BICEP
 
 
+def test_ocr_is_optional_and_its_key_never_a_literal():
+    assert "param enableOcr bool = false" in BICEP
+    ocr = next(b for s, _, b in _resource_blocks() if s == "ocr")
+    assert "if (enableOcr)" in ocr and "kind: 'FormRecognizer'" in ocr
+    assert "{ name: 'ocr-key', value: ocr!.listKeys().key1 }" in BICEP  # from the account, never typed in
+    bot = next(b for s, _, b in _resource_blocks() if s == "bot")
+    assert "botOcrSecrets" in bot and "botOcrEnv" in bot
+    assert "{ name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }" in BICEP
+
+
 def test_scanner_role(run):
     result, calls = run("scanner", PORT="9001")
     assert result.returncode == 0

@@ -15,6 +15,8 @@ class IncomingMessage:
     sender: str  # WhatsApp ID (phone number); kept in memory only to reply
     kind: str  # "text", "image", "audio", ...
     text: str  # body, or caption for media; "" if none
+    media_id: str = ""   # images only: WhatsApp media ID, to download the picture
+    mime_type: str = ""  # images only, e.g. "image/jpeg"
 
     def __repr__(self) -> str:  # never print the sender or text by accident
         return f"IncomingMessage(id={self.id!r}, kind={self.kind!r})"
@@ -51,7 +53,10 @@ def parse_messages(payload: dict) -> list[IncomingMessage]:
                     text = content.get("text", "")
                 else:
                     text = content.get("caption", "")
-                messages.append(IncomingMessage(str(msg["id"]), str(msg["from"]), kind, str(text or "")))
+                media_id = str(content.get("id") or "") if kind == "image" else ""
+                mime_type = str(content.get("mime_type") or "") if kind == "image" else ""
+                messages.append(IncomingMessage(str(msg["id"]), str(msg["from"]), kind, str(text or ""),
+                                                media_id, mime_type))
     return messages
 
 
@@ -65,6 +70,7 @@ class WhatsAppClient:
 
             http = httpx.Client(timeout=timeout)
         self.http = http
+        self.graph = f"{GRAPH_URL}/{api_version}"
         self.url = f"{GRAPH_URL}/{api_version}/{phone_number_id}/messages"
         self.media_url = f"{GRAPH_URL}/{api_version}/{phone_number_id}/media"
         self.headers = {"Authorization": f"Bearer {access_token}"}
@@ -90,6 +96,29 @@ class WhatsAppClient:
         )
         response.raise_for_status()
         return str(response.json()["id"])
+
+    def download_media(self, media_id: str, max_bytes: int) -> tuple[bytes, str]:
+        """(bytes, mime type) of a received media file. Refuses files over ``max_bytes``.
+
+        Two steps, both with the bot's token: the media ID gives a short-lived URL on Meta's servers,
+        then that URL gives the file. Kept in memory only.
+        """
+        if not media_id or not media_id.isdigit():
+            raise ValueError("bad media id")
+        meta = self.http.get(f"{self.graph}/{media_id}", headers=self.headers)
+        meta.raise_for_status()
+        info = meta.json()
+        if int(info.get("file_size") or 0) > max_bytes:
+            raise ValueError("media too large")
+        url = str(info.get("url") or "")
+        if not url.startswith("https://"):
+            raise ValueError("bad media url")
+        response = self.http.get(url, headers=self.headers)
+        response.raise_for_status()
+        data = response.content
+        if len(data) > max_bytes:
+            raise ValueError("media too large")
+        return data, str(info.get("mime_type") or response.headers.get("content-type") or "")
 
     def send_voice(self, to: str, ogg_opus: bytes, reply_to: str | None = None) -> None:
         """Send OGG/Opus audio as a voice note (play button and waveform, not a file)."""

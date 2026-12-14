@@ -23,6 +23,9 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--simulate", metavar="MESSAGE", help="check MESSAGE locally and print the reply the bot would send")
+    mode.add_argument("--simulate-image", metavar="FILE",
+                      help="read the text in a screenshot (JPEG/PNG) with Azure Document Intelligence and print "
+                           "the reply (needs AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT and _KEY)")
     mode.add_argument("--serve", action="store_true", help="run the webhook server (uvicorn)")
     mode.add_argument("--stats", action="store_true", help="print anonymous verdict counts")
     mode.add_argument("--check-translations", action="store_true", help="list missing or broken reply templates")
@@ -149,8 +152,15 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         console.print(f"[bold red]error:[/] unknown language {args.language!r}; "
                       f"choose from {', '.join(bot.translations.languages)}")
         return 2
+    text = args.simulate
+    if args.simulate_image:
+        text = read_screenshot(args.simulate_image, console)
+        if text is None:
+            return 2
+        if not text:
+            return 1
     with console.status("checking..."):
-        verdict, reply = bot.check(args.simulate, args.language)
+        verdict, reply = bot.check(text, args.language)
     speech = bot.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
     clips = bot.translations.speech_clips(verdict.verdict, verdict.reasons)
     if args.json:
@@ -160,6 +170,32 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     if args.voice_out:
         return write_voice_note(bot, speech, verdict.language, args.voice_out, console, clips)
     return 0
+
+
+def read_screenshot(path: str, console: Console) -> str | None:
+    """OCR text of a local screenshot, or None (with a message) if it can't be read."""
+    from pathlib import Path
+
+    from shineeye_hunter.bot.ocr import DocumentReader, OcrUnavailable
+
+    endpoint = os.environ.get("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT", "").strip()
+    key = os.environ.get("AZURE_DOCUMENT_INTELLIGENCE_KEY", "").strip()
+    if not endpoint or not key:
+        console.print("[bold red]error:[/] set AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT and "
+                      "AZURE_DOCUMENT_INTELLIGENCE_KEY (see docs/azure.md, 6.1)")
+        return None
+    suffix = Path(path).suffix.lower()
+    mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}.get(suffix, "")
+    try:
+        with console.status("reading the screenshot..."):
+            text = DocumentReader(endpoint, key).read(Path(path).read_bytes(), mime)
+    except (OSError, OcrUnavailable, ValueError) as exc:
+        console.print(f"[bold red]error:[/] {exc}")
+        return None
+    console.print(f"[dim]Text read from the screenshot:[/]\n{text or '(none)'}\n")
+    if not text:
+        console.print("[yellow]No text found; the bot would ask for the message text instead.[/]")
+    return text
 
 
 def write_voice_note(bot, speech: str, language: str, path: str, console: Console, clips=()) -> int:

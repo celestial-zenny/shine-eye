@@ -9,7 +9,7 @@ come from it, and that solutions already hosted elsewhere must be redeployed the
 3. Running and checking it
 4. Privacy and safety on Azure
 5. Monthly cost
-6. Planned Azure features: screenshot checks (AI Vision OCR) and a better English voice (AI Speech)
+6. More Azure AI: screenshot checks (Document Intelligence, built) and a better English voice (AI Speech, planned)
 
 Supabase (dashboard data) keeps running unchanged. The Azure deployment runs the WhatsApp bot,
 the hunter and, with `deployDashboard=true`, the public dashboard; its URL is the one to submit.
@@ -361,6 +361,9 @@ Every hard rule in `docs/PROJECT_NOTES.md` holds on Azure:
 - **The dashboard** only reads Supabase through the anon key, server-side, under row-level
   security that allows reads only. It has no access to the bot's or the hunter's data, shows
   nothing about bot users, and sends a strict Content-Security-Policy.
+- **Screenshots (when OCR is on, 6.1)** are the one thing that leaves for an outside AI
+  service: the picture goes to our own Document Intelligence account in the same region, and
+  the bot asks Azure to delete it and the result right after reading. The bot keeps neither.
 - **Storage is private:** public blob access is off, HTTPS only, TLS 1.2 minimum.
 - **Logs** are kept 30 days.
 - **No INEC systems are touched.** The hunter reads public Certificate Transparency logs
@@ -412,49 +415,62 @@ memory, raise it to 1 vCPU / 2 GiB (roughly +$13 in South Africa North).
   with `az containerapp delete -g "$RG" -n shineeye-hunter`. Its data stays on the Files
   share, and rerunning step 2.5 brings it back.
 
-## 6. Planned Azure features (not built yet)
+## 6. More Azure AI features
 
-These are plans only. Each needs a working bot on Azure first.
+6.1 is built and tested offline; 6.2 is a plan only. Both need a working bot on Azure first.
 
-### 6.1 Check a screenshot of a scam message (Azure AI Vision OCR)
+### 6.1 Check a screenshot of a scam message (Azure AI Document Intelligence): built, not yet live
 
-People often forward a *screenshot* of a scam message, not the text. Today the bot only reads
-an image's caption.
+People often forward a *screenshot* of a scam message, not the text. The bot can now read it
+(`bot/ocr.py`, `tests/test_ocr.py`); it is off until an OCR resource and its key are set.
+
+**Why Document Intelligence, not AI Vision:** Microsoft's Image Analysis 4.0 (the AI Vision `read`
+feature) is deprecated and shuts down on 25 September 2028, isn't offered in South Africa North, and
+Microsoft's migration guide points OCR users to the Document Intelligence Read model. That model also
+lists **Hausa, Yoruba and Igbo** for printed text, which AI Vision's list did not.
 
 **Flow**
-1. The webhook receives an `image` message.
-2. The bot downloads the image from the Graph API (media ID, then its URL, with the bot's
-   token). Only `image/jpeg`, `image/png` and `image/webp` up to 5 MB are accepted.
-3. It sends the bytes to Azure AI Vision Image Analysis with the `read` feature (synchronous
-   call), authenticated with the apps' managed identity, so there's no extra key.
-4. The extracted text, plus any caption, goes through the existing checks: link extraction,
-   the registry, the domain score, page scans and the scam-text rules. It gets the usual
-   verdict in the detected language, with voice note and text.
-5. The image and extracted text exist only in memory for that one reply. Nothing is written
-   to disk or logs, and only the verdict count is kept, as today. The reply says so: "I read
-   the text in your picture. I don't keep your picture."
+1. The webhook receives an `image` message. Rate limits are checked first, so a flood costs nothing.
+2. The bot downloads the picture from the Graph API (media ID → short-lived URL → file, with the
+   bot's token), in memory only. JPEG and PNG up to 4 MB (the free tier's limit).
+3. It sends the picture to Document Intelligence (`prebuilt-read`, API 2024-11-30) and polls for the
+   result (20 s limit). The key is only ever sent to the configured endpoint.
+4. **It then calls Delete Analyze Result**, so Azure deletes the picture and the text at once instead
+   of keeping them for 24 hours (Microsoft's default for Document Intelligence).
+5. Caption and picture text are checked together, as one message: links, the registry, the domain
+   score, page scans and the scam-text rules. The reply language is detected from that text.
+6. If nothing can be read (no text, wrong type, too big, Azure down), the bot checks the caption, or
+   asks for the message text, as it does for other media today. Only the verdict count is kept; the
+   log says only that reading failed and why, never what the picture said.
 
-**What Microsoft says about the data** (Azure AI Vision OCR data-privacy page): for the
-asynchronous Read API, "the input data and results are deleted within 24 hours and not used
-for any other purpose". The page describes the asynchronous Read API. We'd use the
-synchronous Image Analysis call, and still treat the picture as if it might be held up to
-24 hours, so the privacy note must say that.
+**Turn it on**
+```bash
+az deployment group create --resource-group "$RG" --name shineeye \
+  --template-file infra/main.bicep --parameters infra/main.bicepparam \
+  --parameters location="$LOCATION" deployApps=true enableOcr=true ocrSku=F0
+```
+The template creates the Document Intelligence account and passes its endpoint and key to the bot
+(the key goes from the account straight into a Container App secret). Only one free (F0) account is
+allowed per subscription; if the deploy says one exists, use `ocrSku=S0`. Output: `ocrEndpoint`.
 
-**Language limits (checked on Microsoft's OCR language list)**
-- English is supported for printed and handwritten text.
-- **Hausa, Yoruba and Igbo are not on the printed-text OCR list.** Latin letters will
-  usually come through, but letters like ẹ ọ ṣ ƙ ɓ ɗ may be dropped or misread. Scam
-  keywords in those languages will match less reliably than in English and Pidgin, so the
-  reply must say when it couldn't read the picture well.
+Try it from a laptop with a saved screenshot (the key in the same terminal, never in a file):
+```bash
+export AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://<account>.cognitiveservices.azure.com/
+read -rs AZURE_DOCUMENT_INTELLIGENCE_KEY && export AZURE_DOCUMENT_INTELLIGENCE_KEY
+shineeye bot --simulate-image scam-screenshot.png --no-scan
+```
 
-**Cost:** Azure Vision bills Image Analysis per 1,000 images: $1.00 (Group 1) or $1.50
-(Group 2) for the first million, lower above that, with a free tier. The price list doesn't
-say which group the `read` feature falls under, so check that before deploying. At 1,000 to
-3,000 screenshots a month: **$1-5 a month**.
+**Limits (honest)**
+- Not yet run against the real service: everything is tested against a recorded-style fake of the
+  REST API. Do one real run with `--simulate-image` before calling it working.
+- OCR mistakes, especially on dotted letters (ẹ ọ ṣ ƙ ɓ ɗ) in low-resolution screenshots, can stop
+  Hausa, Yoruba and Igbo keywords from matching. Not measured yet.
+- The reply doesn't yet say "I read the text in your picture and didn't keep it": that sentence needs
+  translating into every reply language first.
 
-**Work:** about 1 day. That covers media download, the Vision client, wiring into the checker,
-reply wording in all languages, and offline tests with mocked Graph and Vision responses
-(including oversized, wrong-type and unreadable images).
+**Cost:** Read is billed per page; one image is one page. S0 in South Africa North: $1.50 per 1,000
+pages (Azure retail price list). F0: free, 500 pages a month. At 1,000-3,000 screenshots a month:
+**$0-5 a month**.
 
 ### 6.2 A better English voice (Azure AI Speech)
 
