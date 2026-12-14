@@ -64,7 +64,7 @@ None of INEC's five official domains was flagged.
   `lnecnigeria.org`, `inecnigeria.com`; 6 benign, such as `google.com` and the free hosts
   `vercel.app`, `netlify.app` and `blogspot.com`). No message overlaps.
 - **Page scanning was off**, so clone detection, the logo/form checks and the visual similarity
-  thresholds are not measured here. They still need calibrating against real clones (see `CLAUDE.md`).
+  thresholds are not measured here. They still need calibrating against real clones (see `docs/PROJECT_NOTES.md`).
 
 ## Negation set (added 2026-12-11)
 
