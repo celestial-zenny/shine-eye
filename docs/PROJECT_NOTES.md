@@ -101,6 +101,11 @@ How to work in this repo from a cloud session (learned the hard way):
   paths, title) in the `fingerprints` table. Sites sharing a strong signal (favicon, script,
   or HTML structure 90%+ similar) are grouped into campaigns with a confidence score and the
   shared signals as reasons. Values also seen on official INEC pages are ignored.
+  Hosting/registrar (2026-12-14, `campaigns/infra.py`, `infrastructure` table): `shineeye campaigns
+  enrich` (manual; rdap.org/WHOIS/DNS, never the site) and every takedown pack save registrar, created
+  date, name servers, IPs and network ranges. Weak signals only (same IP 20, name servers 15, registrar
+  within 7 days 15, network 10): they add confidence/reasons, never link sites alone; free hosts and
+  official INEC values ignored.
 - `shineeye bot` (`shineeye_hunter/bot/`): FastAPI webhook for the WhatsApp Cloud API
   (verify-token handshake, X-Hub-Signature-256 check, 200 at once and reply from a background
   task). Per message: up to 3 links; official registry links (`bot/data/official_links.yaml`)
@@ -287,8 +292,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 ## Roadmap (in priority order)
 
 1. Campaign grouping: fingerprint phishing kits (HTML structure, JS, favicon hash, hosting,
-   registrar) and cluster sites run by the same operator. Done except hosting and registrar
-   signals, which need WHOIS/IP lookups.
+   registrar) and cluster sites run by the same operator. Done; hosting and registrar signals
+   added 2026-12-14 (live lookups untested in the sandbox, like the pack lookups).
 2. WhatsApp bot (WhatsApp Cloud API): forward a link or message, get a verdict in English,
    Pidgin, Hausa, Yoruba or Igbo. Includes a classifier for scam message text. Done; needs
    native-speaker review of translations and a live test against a Meta test number.
