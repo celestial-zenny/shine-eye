@@ -88,7 +88,7 @@ How to work in this repo from a cloud session (learned the hard way):
   keywords, suspicious TLDs and free hosts, edit distance to official domains), saves hits of
   40+ to SQLite. `--test` scores known fakes and real domains (22/22 pass).
 - `shineeye backfill` (`backfill.py`, 2026-12-14): asks crt.sh (public CT log index, only host contacted) for
-  certificates with names containing inec/1nec/lnec/irev/pvc, scores each name, saves 40+ hits with the
+  certificates with names containing ~26 narrow lookalike words (bare "inec" times out; empty answers count as failures), scores each name, saves 40+ hits with the
   cert's first log date as first_seen. `--dry-run`, `--days`, `--term`. Offline tests in `tests/test_backfill.py`.
 - `shineeye scan <url>`: headless Chromium screenshot plus page text, images, favicons and
   form fields. clone_score 0 to 100 = up to 50 visual similarity (open_clip ViT-B-32) + up to

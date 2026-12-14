@@ -20,7 +20,7 @@ def build_parser(prog: str = "shineeye backfill") -> argparse.ArgumentParser:
     )
     p.add_argument("--days", type=int, default=365, help="only certificates logged in the last N days (default 365)")
     p.add_argument("--term", action="append", dest="terms", metavar="WORD",
-                   help=f"search word, repeatable (default: {', '.join(DEFAULT_TERMS)})")
+                   help=f"search word, repeatable (default: {len(DEFAULT_TERMS)} narrow INEC lookalike words)")
     p.add_argument("--db", default="shineeye_hits.db", help="SQLite file for hits (default: shineeye_hits.db)")
     p.add_argument("--min-score", type=int, default=FLAG_THRESHOLD, help=f"minimum score to save (default {FLAG_THRESHOLD})")
     p.add_argument("--dry-run", action="store_true", help="score and print, save nothing")
@@ -37,9 +37,12 @@ def main(argv: list[str] | None = None, get=None) -> int:
         failed.append(term)
         console.print(f"[yellow]crt.sh query for '{term}' failed: {exc}[/]")
 
-    console.print(f"[dim]asking crt.sh about: {', '.join(terms)} (last {args.days} days); this can take minutes[/]")
+    console.print(f"[dim]asking crt.sh {len(terms)} searches (last {args.days} days); this takes a few minutes[/]")
     kwargs = {"get": get, "pause": 0} if get else {}
-    names = collect(terms, days=args.days, on_error=on_error, **kwargs)
+    def on_result(term: str, count: int) -> None:
+        console.print(f"[dim]  {term}: {count} certificate names[/]")
+
+    names = collect(terms, days=args.days, on_error=on_error, on_result=on_result, **kwargs)
     store = None if args.dry_run else HitStore(args.db)
     try:
         hits = score_and_save(names, store, args.min_score)
