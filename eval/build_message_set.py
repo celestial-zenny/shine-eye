@@ -2,7 +2,7 @@
 
 Written on 2026-12-11 BEFORE the evaluation was run and without opening the bot's
 phrase lists (shineeye_hunter/bot/data/scam_rules.yaml), so the wording is not copied
-from the rules. The author did know the rule categories listed in CLAUDE.md (payment,
+from the rules. The author did know the rule categories listed in the project notes (docs/PROJECT_NOTES.md) (payment,
 personal data, chain sharing, cash reward, unofficial link, fake portal, urgency).
 
 Every message is invented. Links use made-up lookalike domains or INEC's real public
