@@ -94,8 +94,10 @@ the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGERO
 ## Honest limitations
 
 - **No accuracy figures on real-world fakes yet.** The figures above are on synthetic sets, and the
-  22-case self-test uses known patterns, not a measured sample of live phishing sites. **TO FILL:** results of running historical fake INEC sites
-  through the full pipeline, if completed before submission.
+  22-case self-test uses known patterns, not a measured sample of live phishing sites. We did not run
+  historical fake INEC sites through the full pipeline before submission: most reported fakes are
+  already offline, and we found no approved, archived set we could use. Real-world accuracy is
+  therefore unknown.
 - **Thresholds are first guesses.** The image-similarity thresholds (0.78 "unrelated", 0.95 "same page")
   and the scam-rule points were tuned on test examples, not measured on approved real scam messages.
 - **Translations are first drafts.** The Pidgin, Hausa, Yoruba, Igbo, Fulfulde and Efik/Ibibio reply
@@ -104,8 +106,11 @@ the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGERO
   written, without changes, but that was not a formal review.
 - **Some fakes need a hardcoded list.** A fake with no INEC wording at all (for example `gvly.xyz`) is
   only caught because it is on a known-bad list; page similarity should catch these on its own.
-- **The bot has not been tested on a live WhatsApp number yet.** It is tested against simulated Meta
-  webhook payloads. **TO FILL** after the live test.
+- **The bot has not been tested on a live WhatsApp number yet.** We could not get a Meta WhatsApp
+  test number before submission: the team has no registered business, and getting one through a
+  friend's developer account was still in progress. So the bot has never answered a real WhatsApp
+  message. Everything up to the Meta API call is tested with simulated, signed webhook payloads, and
+  sending replies is tested against a mock of Meta's API.
 - **Lookups are untested live.** Registration and hosting lookups for takedown packs are tested on
   synthetic records only, and the registrar and host contacts are not yet verified.
 - **One worker only.** The bot's rate limits are kept in memory, so it runs as a single instance.
