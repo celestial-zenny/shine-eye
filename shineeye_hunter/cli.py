@@ -164,6 +164,10 @@ def main(argv: list[str] | None = None) -> int:
         from shineeye_hunter import demo_cli
 
         return demo_cli.main(argv[1:])
+    if argv and argv[0] == "backfill":
+        from shineeye_hunter import backfill_cli
+
+        return backfill_cli.main(argv[1:])
     if argv and argv[0] == "sync":
         from shineeye_hunter import sync_cli
 
