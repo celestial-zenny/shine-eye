@@ -15,8 +15,8 @@ class IncomingMessage:
     sender: str  # WhatsApp ID (phone number); kept in memory only to reply
     kind: str  # "text", "image", "audio", ...
     text: str  # body, or caption for media; "" if none
-    media_id: str = ""   # images only: WhatsApp media ID, to download the picture
-    mime_type: str = ""  # images only, e.g. "image/jpeg"
+    media_id: str = ""   # images and audio: WhatsApp media ID, to download the file
+    mime_type: str = ""  # images and audio, e.g. "image/jpeg" or "audio/ogg; codecs=opus"
 
     def __repr__(self) -> str:  # never print the sender or text by accident
         return f"IncomingMessage(id={self.id!r}, kind={self.kind!r})"
@@ -53,8 +53,9 @@ def parse_messages(payload: dict) -> list[IncomingMessage]:
                     text = content.get("text", "")
                 else:
                     text = content.get("caption", "")
-                media_id = str(content.get("id") or "") if kind == "image" else ""
-                mime_type = str(content.get("mime_type") or "") if kind == "image" else ""
+                media = kind in ("image", "audio")
+                media_id = str(content.get("id") or "") if media else ""
+                mime_type = str(content.get("mime_type") or "") if media else ""
                 messages.append(IncomingMessage(str(msg["id"]), str(msg["from"]), kind, str(text or ""),
                                                 media_id, mime_type))
     return messages

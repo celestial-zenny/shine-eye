@@ -236,6 +236,13 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   one message; failures fall back to the caption or the `unsupported` reply. Env
   `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`/`_KEY`; `shineeye bot --simulate-image FILE`; Bicep `enableOcr`,
   `ocrSku` (F0/S0). Tested only against fakes (`tests/test_ocr.py`); never run against the real service.
+- Voice-note input (branch `claude/voice-input`, on top of screenshot-ocr, 2026-12-14): `bot/transcribe.py`
+  `SpeechTranscriber` posts the OGG/Opus note to Azure AI Speech `transcriptions:transcribe`
+  (api 2025-10-15, `enhancedMode` LLM Speech; locales en-NG/ha-NG/yo-NG/ig-NG as hints from a picked
+  language, pcm auto). Max 2 MB. `Bot.transcribe` after the rate limit; the reply starts with
+  `🎙️ “transcript”` (300 chars, domains defanged); the voice note speaks only the verdict. Env
+  `AZURE_SPEECH_ENDPOINT`/`_KEY`; Bicep `enableTranscription`, `speechSku`. Tested only against fakes
+  (`tests/test_transcribe.py`); real accuracy on Nigerian voice notes unmeasured.
 
 ## Open issues
 

@@ -43,11 +43,14 @@ class BotConfig:
     reply_mode: str = "voice+text"  # SHINEEYE_BOT_REPLY: voice+text, voice or text
     ocr_endpoint: str = ""      # AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT: reads screenshots; empty = off
     ocr_key: str = field(default="", repr=False)  # AZURE_DOCUMENT_INTELLIGENCE_KEY
+    speech_endpoint: str = ""   # AZURE_SPEECH_ENDPOINT: transcribes voice notes; empty = off
+    speech_key: str = field(default="", repr=False)  # AZURE_SPEECH_KEY
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
                 f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r}, "
-                f"ocr={bool(self.ocr_endpoint and self.ocr_key)})")
+                f"ocr={bool(self.ocr_endpoint and self.ocr_key)}, "
+                f"transcribe={bool(self.speech_endpoint and self.speech_key)})")
 
     @classmethod
     def from_env(cls) -> "BotConfig":
@@ -72,4 +75,6 @@ class BotConfig:
             reply_mode=_reply_mode(env.get("SHINEEYE_BOT_REPLY", "voice+text")),
             ocr_endpoint=env.get("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT", "").strip(),
             ocr_key=env.get("AZURE_DOCUMENT_INTELLIGENCE_KEY", "").strip(),
+            speech_endpoint=env.get("AZURE_SPEECH_ENDPOINT", "").strip(),
+            speech_key=env.get("AZURE_SPEECH_KEY", "").strip(),
         )

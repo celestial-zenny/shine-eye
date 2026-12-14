@@ -274,3 +274,13 @@ def test_ocr_is_optional_and_its_key_never_a_literal():
     bot = next(b for s, _, b in _resource_blocks() if s == "bot")
     assert "botOcrSecrets" in bot and "botOcrEnv" in bot
     assert "{ name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }" in BICEP
+
+
+def test_transcription_is_optional_and_its_key_never_a_literal():
+    assert "param enableTranscription bool = false" in BICEP
+    speech = next(b for s, _, b in _resource_blocks() if s == "speech")
+    assert "if (enableTranscription)" in speech and "kind: 'SpeechServices'" in speech
+    assert "{ name: 'speech-key', value: speech!.listKeys().key1 }" in BICEP
+    bot = next(b for s, _, b in _resource_blocks() if s == "bot")
+    assert "botSpeechSecrets" in bot and "botSpeechEnv" in bot
+    assert "{ name: 'AZURE_SPEECH_KEY', secretRef: 'speech-key' }" in BICEP

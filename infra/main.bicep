@@ -41,6 +41,7 @@ param botAppName string = '${prefix}-bot'
 param hunterAppName string = '${prefix}-hunter'
 param dashboardAppName string = '${prefix}-dashboard'
 param ocrAccountName string = toLower(take('${prefix}-ocr-${suffix}', 64))
+param speechAccountName string = toLower(take('${prefix}-speech-${suffix}', 64))
 
 @description('Where the apps get their secrets; see the header comment.')
 @allowed(['keyVaultRbac', 'keyVaultPolicies', 'appSecrets'])
@@ -66,6 +67,13 @@ param enableOcr bool = false
 @description('Document Intelligence tier: F0 is free (500 pages a month, one F0 per subscription, images up to 4 MB); S0 costs about $1.50 per 1,000 pages.')
 @allowed(['F0', 'S0'])
 param ocrSku string = 'F0'
+
+@description('Transcribe voice notes people send to the bot (Azure AI Speech, LLM Speech: en, ha, yo, ig). Needs a region where LLM Speech is available.')
+param enableTranscription bool = false
+
+@description('Speech tier: F0 is free (one per subscription, a few audio hours a month); S0 is pay as you go. Check that LLM Speech is offered on the chosen tier and region.')
+@allowed(['F0', 'S0'])
+param speechSku string = 'F0'
 
 @description('Create an Azure Container Registry. Set false when every image comes from another registry.')
 param createRegistry bool = true
@@ -324,6 +332,21 @@ resource ocr 'Microsoft.CognitiveServices/accounts@2024-10-01' = if (enableOcr) 
   }
 }
 
+// Transcribes voice notes for the bot. Audio is sent per request and kept in memory only by the bot.
+resource speech 'Microsoft.CognitiveServices/accounts@2024-10-01' = if (enableTranscription) {
+  name: speechAccountName
+  location: location
+  tags: tags
+  kind: 'SpeechServices'
+  sku: {
+    name: speechSku
+  }
+  properties: {
+    customSubDomainName: speechAccountName
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
 resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (useRoles && createRegistry) {
   name: guid(registryName, identityName, roles.acrPull)
   scope: registry
@@ -477,6 +500,15 @@ var botOcrEnv = enableOcr ? [
   { name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }
 ] : []
 
+// Same for the Speech key.
+var botSpeechSecrets = enableTranscription ? [
+  { name: 'speech-key', value: speech!.listKeys().key1 }
+] : []
+var botSpeechEnv = enableTranscription ? [
+  { name: 'AZURE_SPEECH_ENDPOINT', value: speech!.properties.endpoint }
+  { name: 'AZURE_SPEECH_KEY', secretRef: 'speech-key' }
+] : []
+
 resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   name: botAppName
   location: location
@@ -493,7 +525,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         allowInsecure: false
       }
       registries: backendRegistries
-      secrets: concat(botSecrets, backendRegistrySecrets, botOcrSecrets)
+      secrets: concat(botSecrets, backendRegistrySecrets, botOcrSecrets, botSpeechSecrets)
     }
     template: {
       containers: [
@@ -514,7 +546,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'WHATSAPP_API_VERSION', value: whatsappApiVersion }
             { name: 'SHINEEYE_BOT_REPLY', value: botReplyMode }
             { name: 'PORT', value: '8000' }
-          ], botOcrEnv)
+          ], botOcrEnv, botSpeechEnv)
           volumeMounts: dataMount
           probes: [
             {
@@ -672,4 +704,5 @@ output environmentName string = environment.name
 output botUrl string = deployApps ? 'https://${bot!.properties.configuration.ingress.fqdn}' : ''
 output webhookUrl string = deployApps ? 'https://${bot!.properties.configuration.ingress.fqdn}/webhook' : ''
 output ocrEndpoint string = enableOcr ? ocr!.properties.endpoint : ''
+output speechEndpoint string = enableTranscription ? speech!.properties.endpoint : ''
 output dashboardUrl string = (deployApps && deployDashboard) ? 'https://${dashboard!.properties.configuration.ingress.fqdn}' : ''
