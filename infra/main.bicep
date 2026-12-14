@@ -40,12 +40,9 @@ param environmentName string = '${prefix}-env'
 param botAppName string = '${prefix}-bot'
 param hunterAppName string = '${prefix}-hunter'
 param dashboardAppName string = '${prefix}-dashboard'
-<<<<<<< HEAD
 param ocrAccountName string = toLower(take('${prefix}-ocr-${suffix}', 64))
-=======
 param scannerAppName string = '${prefix}-scanner'
 param scannerIdentityName string = '${prefix}-scanner-identity'
->>>>>>> origin/main
 
 @description('Where the apps get their secrets; see the header comment.')
 @allowed(['keyVaultRbac', 'keyVaultPolicies', 'appSecrets'])
@@ -65,17 +62,15 @@ param deployApps bool = false
 @description('With deployApps: also run the public dashboard as a Container App.')
 param deployDashboard bool = false
 
-<<<<<<< HEAD
 @description('Read the text in screenshots people forward to the bot (Azure AI Document Intelligence, Read model).')
 param enableOcr bool = false
 
 @description('Document Intelligence tier: F0 is free (500 pages a month, one F0 per subscription, images up to 4 MB); S0 costs about $1.50 per 1,000 pages.')
 @allowed(['F0', 'S0'])
 param ocrSku string = 'F0'
-=======
+
 @description('Run page scans in a separate Container App with no secrets (internal ingress only). Needs a registry login that can only pull: accessMode keyVaultRbac, or images from another registry (backendImage).')
 param separateScanner bool = false
->>>>>>> origin/main
 
 @description('Create an Azure Container Registry. Set false when every image comes from another registry.')
 param createRegistry bool = true
@@ -502,7 +497,6 @@ var dataMount = [
   }
 ]
 
-<<<<<<< HEAD
 // The OCR key goes straight from the account into a Container App secret (in every access mode).
 var botOcrSecrets = enableOcr ? [
   { name: 'ocr-key', value: ocr!.listKeys().key1 }
@@ -510,7 +504,8 @@ var botOcrSecrets = enableOcr ? [
 var botOcrEnv = enableOcr ? [
   { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: ocr!.properties.endpoint }
   { name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }
-=======
+] : []
+
 // Page scans apart from the bot: no secrets, no Key Vault, no data volume, reachable only from
 // inside the environment. A page that escaped the browser would find nothing worth stealing.
 resource scanner 'Microsoft.App/containerApps@2024-03-01' = if (deployScanner) {
@@ -581,7 +576,6 @@ resource scanner 'Microsoft.App/containerApps@2024-03-01' = if (deployScanner) {
 var scannerInternalUrl = deployScanner ? 'https://${scanner!.properties.configuration.ingress.fqdn}' : ''
 var botScannerEnv = deployScanner ? [
   { name: 'SHINEEYE_SCANNER_URL', value: scannerInternalUrl }
->>>>>>> origin/main
 ] : []
 
 resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
@@ -621,11 +615,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'WHATSAPP_API_VERSION', value: whatsappApiVersion }
             { name: 'SHINEEYE_BOT_REPLY', value: botReplyMode }
             { name: 'PORT', value: '8000' }
-<<<<<<< HEAD
-          ], botOcrEnv)
-=======
-          ], botScannerEnv)
->>>>>>> origin/main
+          ], botOcrEnv, botScannerEnv)
           volumeMounts: dataMount
           probes: [
             {
