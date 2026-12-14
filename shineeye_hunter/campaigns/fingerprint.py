@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
+from shineeye_hunter.campaigns.infra import Infra
 from shineeye_hunter.scorer import is_whitelisted
 
 # Library hosts whose files show up on unrelated sites.
@@ -58,6 +59,7 @@ class Fingerprint:
     official: bool = False
     risk_score: int | None = None
     scanned_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    infra: Infra | None = None  # hosting/registration, once looked up (campaigns enrich or a pack)
     id: int | None = None
 
 

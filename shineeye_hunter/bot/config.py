@@ -45,12 +45,16 @@ class BotConfig:
     ocr_key: str = field(default="", repr=False)  # AZURE_DOCUMENT_INTELLIGENCE_KEY
     speech_endpoint: str = ""   # AZURE_SPEECH_ENDPOINT: transcribes voice notes; empty = off
     speech_key: str = field(default="", repr=False)  # AZURE_SPEECH_KEY
+    scanner_url: str = ""       # SHINEEYE_SCANNER_URL: scan pages in a separate `shineeye scanner` service
+    sender_days: int = 30       # SHINEEYE_BOT_SENDER_DAYS: keep daily sender hashes, then counts only
+    language_days: int = 90     # SHINEEYE_BOT_LANGUAGE_DAYS: forget an unused language choice
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
                 f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r}, "
                 f"ocr={bool(self.ocr_endpoint and self.ocr_key)}, "
-                f"transcribe={bool(self.speech_endpoint and self.speech_key)})")
+                f"transcribe={bool(self.speech_endpoint and self.speech_key)}, "
+                f"scanner={'remote' if self.scanner_url else 'local'})")
 
     @classmethod
     def from_env(cls) -> "BotConfig":
@@ -77,4 +81,7 @@ class BotConfig:
             ocr_key=env.get("AZURE_DOCUMENT_INTELLIGENCE_KEY", "").strip(),
             speech_endpoint=env.get("AZURE_SPEECH_ENDPOINT", "").strip(),
             speech_key=env.get("AZURE_SPEECH_KEY", "").strip(),
+            scanner_url=env.get("SHINEEYE_SCANNER_URL", "").strip(),
+            sender_days=max(1, int(env.get("SHINEEYE_BOT_SENDER_DAYS", "30"))),
+            language_days=max(1, int(env.get("SHINEEYE_BOT_LANGUAGE_DAYS", "90"))),
         )

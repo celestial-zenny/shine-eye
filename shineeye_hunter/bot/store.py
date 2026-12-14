@@ -4,7 +4,11 @@ Nothing here holds a phone number or message text. The scan cache is keyed
 by a SHA-256 of the URL and keeps only the verdict-relevant summary. Usage is
 kept as per-day counts per verdict and language, plus one salted hash per
 sender per day so unique users can be counted. A reply language someone
-picked is kept against the same salted hash, and only until they send "auto".
+picked is kept against the same salted hash, until they send "auto".
+
+Both expire: per-day sender hashes are folded into a plain daily count after
+SENDER_DAYS, and a picked language is forgotten LANGUAGE_DAYS after it was last
+used.
 """
 
 from __future__ import annotations
@@ -20,6 +24,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 CACHE_TTL = 6 * 3600
+SENDER_DAYS = 30     # keep per-day sender hashes this long, then keep only the count
+LANGUAGE_DAYS = 90   # forget a picked language this long after it was last used
+DAY = 86400
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bot_scan_cache (
@@ -39,9 +46,14 @@ CREATE TABLE IF NOT EXISTS bot_senders (
     sender_hash TEXT NOT NULL,  -- HMAC-SHA256(salt, sender), truncated
     PRIMARY KEY (day, sender_hash)
 );
+CREATE TABLE IF NOT EXISTS bot_sender_counts (
+    day   TEXT PRIMARY KEY,         -- days older than SENDER_DAYS: count only, no hashes
+    count INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS bot_language_choice (
     sender_hash TEXT PRIMARY KEY,  -- same keyed hash as bot_senders
-    language    TEXT NOT NULL
+    language    TEXT NOT NULL,
+    used_at     REAL NOT NULL DEFAULT 0  -- unix time it was picked or last used
 );
 """
 
@@ -62,11 +74,33 @@ def today() -> str:
 class BotStore:
     """One short-lived connection per call, so it is safe from worker threads."""
 
-    def __init__(self, path: str | Path, ttl: float = CACHE_TTL) -> None:
+    def __init__(self, path: str | Path, ttl: float = CACHE_TTL,
+                 sender_days: int = SENDER_DAYS, language_days: int = LANGUAGE_DAYS) -> None:
         self.path = str(path)
         self.ttl = ttl
+        self.sender_days = sender_days
+        self.language_days = language_days
         with self._connect() as conn:
             conn.executescript(SCHEMA)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(bot_language_choice)")}
+            if "used_at" not in columns:  # database from before expiry: start the clock now
+                conn.execute("ALTER TABLE bot_language_choice ADD COLUMN used_at REAL NOT NULL DEFAULT 0")
+            conn.execute("UPDATE bot_language_choice SET used_at = ? WHERE used_at = 0", (time.time(),))
+        self.expire()
+
+    def expire(self, now: float | None = None) -> None:
+        """Fold old sender hashes into daily counts and forget unused language choices."""
+        now = time.time() if now is None else now
+        cutoff = datetime.fromtimestamp(now - self.sender_days * DAY, timezone.utc).strftime("%Y-%m-%d")
+        with self._connect() as conn:
+            conn.execute(
+                """INSERT INTO bot_sender_counts (day, count)
+                   SELECT day, COUNT(*) FROM bot_senders WHERE day < ? GROUP BY day
+                   ON CONFLICT(day) DO UPDATE SET count = count + excluded.count""",
+                (cutoff,),
+            )
+            conn.execute("DELETE FROM bot_senders WHERE day < ?", (cutoff,))
+            conn.execute("DELETE FROM bot_language_choice WHERE used_at < ?", (now - self.language_days * DAY,))
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.path, timeout=10)
@@ -92,6 +126,7 @@ class BotStore:
 
     def record(self, sender_hash: str, verdict: str, language: str, day: str | None = None) -> None:
         day = day or today()
+        self.expire()
         with self._connect() as conn:
             conn.execute(
                 """INSERT INTO bot_verdicts (day, verdict, language, count) VALUES (?, ?, ?, 1)
@@ -100,21 +135,31 @@ class BotStore:
             )
             conn.execute("INSERT OR IGNORE INTO bot_senders (day, sender_hash) VALUES (?, ?)", (day, sender_hash))
 
-    def get_language(self, sender_hash: str) -> str | None:
+    def get_language(self, sender_hash: str, now: float | None = None) -> str | None:
+        """The picked language, if any; using it keeps it from expiring."""
+        now = time.time() if now is None else now
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT language FROM bot_language_choice WHERE sender_hash = ?", (sender_hash,)
+                "SELECT language, used_at FROM bot_language_choice WHERE sender_hash = ?", (sender_hash,)
             ).fetchone()
-        return row[0] if row else None
+            if row is None:
+                return None
+            if now - row[1] > self.language_days * DAY:
+                conn.execute("DELETE FROM bot_language_choice WHERE sender_hash = ?", (sender_hash,))
+                return None
+            if now - row[1] > 3600:  # refresh at most hourly to keep writes down
+                conn.execute("UPDATE bot_language_choice SET used_at = ? WHERE sender_hash = ?", (now, sender_hash))
+        return row[0]
 
-    def set_language(self, sender_hash: str, language: str | None) -> None:
+    def set_language(self, sender_hash: str, language: str | None, now: float | None = None) -> None:
         """Remember a picked reply language; None forgets it."""
+        now = time.time() if now is None else now
         with self._connect() as conn:
             if language is None:
                 conn.execute("DELETE FROM bot_language_choice WHERE sender_hash = ?", (sender_hash,))
             else:
-                conn.execute("INSERT OR REPLACE INTO bot_language_choice (sender_hash, language) VALUES (?, ?)",
-                             (sender_hash, language))
+                conn.execute("INSERT OR REPLACE INTO bot_language_choice (sender_hash, language, used_at) "
+                             "VALUES (?, ?, ?)", (sender_hash, language, now))
 
     def stats(self) -> dict:
         with self._connect() as conn:
@@ -122,7 +167,10 @@ class BotStore:
                 "SELECT day, verdict, language, count FROM bot_verdicts ORDER BY day, verdict, language"
             ).fetchall()
             senders = conn.execute(
-                "SELECT day, COUNT(*) FROM bot_senders GROUP BY day ORDER BY day"
+                """SELECT day, SUM(count) FROM (
+                       SELECT day, count FROM bot_sender_counts
+                       UNION ALL SELECT day, COUNT(*) FROM bot_senders GROUP BY day)
+                   GROUP BY day ORDER BY day"""
             ).fetchall()
         return {
             "verdicts": [{"day": d, "verdict": v, "language": l, "count": c} for d, v, l, c in verdicts],

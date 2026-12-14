@@ -42,6 +42,8 @@ param hunterAppName string = '${prefix}-hunter'
 param dashboardAppName string = '${prefix}-dashboard'
 param ocrAccountName string = toLower(take('${prefix}-ocr-${suffix}', 64))
 param speechAccountName string = toLower(take('${prefix}-speech-${suffix}', 64))
+param scannerAppName string = '${prefix}-scanner'
+param scannerIdentityName string = '${prefix}-scanner-identity'
 
 @description('Where the apps get their secrets; see the header comment.')
 @allowed(['keyVaultRbac', 'keyVaultPolicies', 'appSecrets'])
@@ -74,6 +76,9 @@ param enableTranscription bool = false
 @description('Speech tier: F0 is free (one per subscription, a few audio hours a month); S0 is pay as you go. Check that LLM Speech is offered on the chosen tier and region.')
 @allowed(['F0', 'S0'])
 param speechSku string = 'F0'
+
+@description('Run page scans in a separate Container App with no secrets (internal ingress only). Needs a registry login that can only pull: accessMode keyVaultRbac, or images from another registry (backendImage).')
+param separateScanner bool = false
 
 @description('Create an Azure Container Registry. Set false when every image comes from another registry.')
 param createRegistry bool = true
@@ -138,6 +143,8 @@ param certstreamMemory string = '0.5Gi'
 
 @description('CPU and memory for the dashboard.')
 param dashboardCpu string = '0.25'
+param scannerCpu string = '0.5'
+param scannerMemory string = '1Gi'
 param dashboardMemory string = '0.5Gi'
 
 // appSecrets only. Pass them at deploy time (docs/azure.md); they become Container App secrets.
@@ -170,6 +177,11 @@ var needsAcr = deployApps && (useAcrBackend || (deployDashboard && useAcrDashboa
 // The registry's admin login is only used when roles can't be assigned.
 var acrAdmin = createRegistry && !useRoles
 // Built from names, not from the vault resource, so it also compiles when no vault is created.
+// The scanner opens suspect pages, so it gets no secret that could do harm. ACR's admin password
+// can push images, so with it (keyVaultPolicies/appSecrets) the bot keeps scanning in-process.
+var scannerPullOnly = !useAcrBackend || useRoles
+var deployScanner = deployApps && separateScanner && scannerPullOnly
+var scannerOwnIdentity = deployScanner && useAcrBackend
 var vaultUri = 'https://${keyVaultName}${az.environment().suffixes.keyvaultDns}/'
 
 // Built-in role definition ids.
@@ -367,6 +379,23 @@ resource secretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (
   }
 }
 
+// The scanner's own identity may only pull images: no Key Vault role, unlike the shared identity.
+resource scannerIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = if (scannerOwnIdentity) {
+  name: scannerIdentityName
+  location: location
+  tags: tags
+}
+
+resource scannerAcrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (useRoles && scannerOwnIdentity && createRegistry) {
+  name: guid(registryName, scannerIdentityName, roles.acrPull)
+  scope: registry
+  properties: {
+    principalId: scannerIdentity!.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
+  }
+}
+
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: environmentName
   location: location
@@ -509,6 +538,78 @@ var botSpeechEnv = enableTranscription ? [
   { name: 'AZURE_SPEECH_KEY', secretRef: 'speech-key' }
 ] : []
 
+// Page scans apart from the bot: no secrets, no Key Vault, no data volume, reachable only from
+// inside the environment. A page that escaped the browser would find nothing worth stealing.
+resource scanner 'Microsoft.App/containerApps@2024-03-01' = if (deployScanner) {
+  name: scannerAppName
+  location: location
+  tags: tags
+  identity: scannerOwnIdentity ? {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${scannerIdentity.id}': {}
+    }
+  } : {
+    type: 'None'
+  }
+  properties: {
+    managedEnvironmentId: environment.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: false
+        targetPort: 8000
+        transport: 'auto'
+        allowInsecure: false
+      }
+      registries: useAcrBackend ? [
+        {
+          server: acrServer
+          identity: scannerOwnIdentity ? scannerIdentity.id : ''
+        }
+      ] : (empty(externalRegistryServer) ? [] : [externalLogin])
+      secrets: useAcrBackend ? [] : externalSecret
+    }
+    template: {
+      containers: [
+        {
+          name: 'scanner'
+          image: botImage
+          args: ['scanner']
+          resources: {
+            cpu: json(scannerCpu)
+            memory: scannerMemory
+          }
+          env: [
+            { name: 'PORT', value: '8000' }
+          ]
+          probes: [
+            {
+              type: 'Liveness'
+              httpGet: {
+                path: '/health'
+                port: 8000
+              }
+              initialDelaySeconds: 10
+              periodSeconds: 30
+            }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: 1
+        maxReplicas: 1
+      }
+    }
+  }
+  dependsOn: [scannerAcrPull]
+}
+
+var scannerInternalUrl = deployScanner ? 'https://${scanner!.properties.configuration.ingress.fqdn}' : ''
+var botScannerEnv = deployScanner ? [
+  { name: 'SHINEEYE_SCANNER_URL', value: scannerInternalUrl }
+] : []
+
 resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   name: botAppName
   location: location
@@ -546,7 +647,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'WHATSAPP_API_VERSION', value: whatsappApiVersion }
             { name: 'SHINEEYE_BOT_REPLY', value: botReplyMode }
             { name: 'PORT', value: '8000' }
-          ], botOcrEnv, botSpeechEnv)
+          ], botOcrEnv, botSpeechEnv, botScannerEnv)
           volumeMounts: dataMount
           probes: [
             {
@@ -706,3 +807,4 @@ output webhookUrl string = deployApps ? 'https://${bot!.properties.configuration
 output ocrEndpoint string = enableOcr ? ocr!.properties.endpoint : ''
 output speechEndpoint string = enableTranscription ? speech!.properties.endpoint : ''
 output dashboardUrl string = (deployApps && deployDashboard) ? 'https://${dashboard!.properties.configuration.ingress.fqdn}' : ''
+output scannerUrl string = scannerInternalUrl

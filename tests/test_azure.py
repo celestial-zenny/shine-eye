@@ -284,3 +284,28 @@ def test_transcription_is_optional_and_its_key_never_a_literal():
     bot = next(b for s, _, b in _resource_blocks() if s == "bot")
     assert "botSpeechSecrets" in bot and "botSpeechEnv" in bot
     assert "{ name: 'AZURE_SPEECH_KEY', secretRef: 'speech-key' }" in BICEP
+
+
+def test_scanner_role(run):
+    result, calls = run("scanner", PORT="9001")
+    assert result.returncode == 0
+    assert calls[-1].startswith("shineeye scanner --host 0.0.0.0 --port 9001")
+
+
+def test_separate_scanner_holds_no_secrets():
+    body = next(b for s, _, b in _resource_blocks() if s == "scanner")
+    assert "if (deployScanner)" in body
+    assert "external: false" in body and "allowInsecure: false" in body  # reachable only inside the environment
+    assert "secretRef" not in body and "volumeMounts" not in body and "appIdentity" not in body
+    assert "secrets: useAcrBackend ? [] : externalSecret" in body
+    assert "args: ['scanner']" in body and "minReplicas: 1" in body and "maxReplicas: 1" in body
+    # Only a pull-only registry login: never ACR's admin password, which could push images.
+    assert "var scannerPullOnly = !useAcrBackend || useRoles" in BICEP
+    assert "var deployScanner = deployApps && separateScanner && scannerPullOnly" in BICEP
+    assert "param separateScanner bool = false" in BICEP
+    pull = next(b for s, _, b in _resource_blocks() if s == "scannerAcrPull")
+    assert "roles.acrPull" in pull and "keyVaultSecretsUser" not in pull
+    # The bot is told where the scanner is only when it exists.
+    assert "{ name: 'SHINEEYE_SCANNER_URL', value: scannerInternalUrl }" in BICEP
+    bot = next(b for s, _, b in _resource_blocks() if s == "bot")
+    assert "botScannerEnv" in bot
