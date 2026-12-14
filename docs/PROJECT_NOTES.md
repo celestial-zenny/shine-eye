@@ -231,7 +231,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `demo/` + `demo_cli.py` (offline demo), `eval/` (evaluation), `dashboard/` (Next.js),
 `Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
-- Screenshot checking (branch `claude/screenshot-ocr`, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
+- Screenshot checking (branch `feature/screenshot-ocr`, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
   Azure AI Document Intelligence `prebuilt-read` (REST 2024-11-30; AI Vision Image Analysis 4.0 is
   deprecated and not in South Africa North), polls, then DELETEs the analyze result so Azure drops the
   picture at once. Key only sent to the configured host. `WhatsAppClient.download_media` (Graph media ID ->
@@ -239,7 +239,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   one message; failures fall back to the caption or the `unsupported` reply. Env
   `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`/`_KEY`; `shineeye bot --simulate-image FILE`; Bicep `enableOcr`,
   `ocrSku` (F0/S0). Tested only against fakes (`tests/test_ocr.py`); never run against the real service.
-- Voice-note input (branch `claude/voice-input`, on top of screenshot-ocr, 2026-12-14): `bot/transcribe.py`
+- Voice-note input (branch `feature/voice-input`, on top of screenshot-ocr, 2026-12-14): `bot/transcribe.py`
   `SpeechTranscriber` posts the OGG/Opus note to Azure AI Speech `transcriptions:transcribe`
   (api 2025-10-15, `enhancedMode` LLM Speech; locales en-NG/ha-NG/yo-NG/ig-NG as hints from a picked
   language, pcm auto). Max 2 MB. `Bot.transcribe` after the rate limit; the reply starts with
