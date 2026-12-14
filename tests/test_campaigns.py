@@ -209,3 +209,93 @@ def test_campaigns_show_cli(campaign_db, capsys):
     assert main(["campaigns", "show", "C1", "--db", campaign_db]) == 0
     assert "Why these sites are grouped" in capsys.readouterr().out
     assert main(["campaigns", "show", "C99", "--db", campaign_db]) == 1
+
+
+# --- hosting and registrar (infrastructure) signals -------------------------
+
+from shineeye_hunter.campaigns.infra import Infra, from_lookups  # noqa: E402
+
+
+def infra(**kw) -> Infra:
+    base = dict(registrar=None, created=None, nameservers=[], ips=[], networks=[], free_host=None)
+    base.update(kw)
+    return Infra(**base)
+
+
+def labels(signals):
+    return [s.label for s in signals]
+
+
+def test_infra_alone_never_links_two_sites():
+    shared = infra(registrar="Cheap Names Ltd", created="2026-11-01", nameservers=["ns1.x.net", "ns2.x.net"],
+                   ips=["203.0.113.7"], networks=["203.0.113.0/24"])
+    a, b = fp(1, infra=shared), fp(2, infra=shared)
+    signals = compare(a, b)
+    assert {s.points for s in signals} == {20, 15}
+    assert not any(s.strong for s in signals)
+    assert cluster([a, b]) == []
+
+
+def test_infra_adds_confidence_and_reasons_to_a_kit_link():
+    kit = dict(favicon_hash=1234)
+    plain = cluster([fp(1, **kit), fp(2, **kit)])[0]
+    a = fp(1, **kit, infra=infra(ips=["203.0.113.7"], registrar="Cheap Names Ltd", created="2026-11-01"))
+    b = fp(2, **kit, infra=infra(ips=["203.0.113.7"], registrar="cheap names ltd ", created="2026-11-05"))
+    enriched = cluster([a, b])[0]
+    assert enriched.confidence == plain.confidence + 20 + 15
+    assert any("same hosting IP (203.0.113.7)" in r for r in enriched.reasons)
+    assert any("registered 4 day(s) apart" in r for r in enriched.reasons)
+
+
+def test_registrar_needs_close_dates_and_network_only_without_shared_ip():
+    a = infra(registrar="R", created="2026-11-01", ips=["203.0.113.7"], networks=["203.0.113.0/24"])
+    b = infra(registrar="R", created="2026-11-20", ips=["203.0.113.9"], networks=["203.0.113.0/24"])
+    assert labels(compare(fp(1, infra=a), fp(2, infra=b))) == ["same hosting network (203.0.113.0/24)"]
+
+
+def test_free_hosts_and_official_infrastructure_are_ignored():
+    free = infra(ips=["198.51.100.1"], networks=["198.51.100.0/24"], free_host="netlify.app")
+    assert compare(fp(1, infra=free), fp(2, infra=free)) == []
+    ns = ["ns1.gov.ng", "ns2.gov.ng"]
+    official = fp(9, official=True, host="inecnigeria.org", infra=infra(nameservers=ns, ips=["192.0.2.5"]))
+    a, b = fp(1, favicon_hash=1, infra=infra(nameservers=ns, ips=["192.0.2.5"])), fp(2, favicon_hash=1, infra=infra(nameservers=ns, ips=["192.0.2.5"]))
+    reasons = cluster([official, a, b])[0].reasons
+    assert not any("name servers" in r or "hosting IP" in r for r in reasons)
+
+
+def test_infra_from_lookups_keeps_no_registrant_data():
+    from shineeye_hunter.takedown.lookup import Hosting, Network, Registration
+
+    reg = Registration("x.xyz", source="rdap", registrar="R", created="2026-11-01", nameservers=["NS1.X.NET."],
+                       abuse_email="abuse@r.example")
+    host = Hosting("x.xyz", None, ips=["203.0.113.7"],
+                   networks=[Network("203.0.113.7", range="203.0.113.0/24"), Network("203.0.113.8", error="timeout")])
+    got = from_lookups(reg, host)
+    assert (got.registrar, got.nameservers, got.networks) == ("R", ["ns1.x.net"], ["203.0.113.0/24"])
+    assert "abuse" not in got.to_json()
+    assert from_lookups(Registration("x.xyz", error="down"), None).registrar is None
+
+
+def test_enrich_saves_lookups_and_campaigns_use_them(tmp_path, capsys):
+    from shineeye_hunter import campaigns_cli
+
+    db = tmp_path / "hits.db"
+    store = FingerprintStore(db)
+    for f in (fp(None, host="a.xyz", favicon_hash=7), fp(None, host="b.xyz", favicon_hash=7)):
+        store.save(f)
+    store.close()
+    seen = []
+
+    def fake_lookup(host):
+        seen.append(host)
+        return infra(ips=["203.0.113.7"], registrar="R", created="2026-11-01")
+
+    assert campaigns_cli.main(["enrich", "--db", str(db)], lookup=fake_lookup) == 0
+    assert seen == ["a.xyz", "b.xyz"]
+    assert campaigns_cli.main(["enrich", "--db", str(db)], lookup=fake_lookup) == 0  # nothing left to do
+    assert seen == ["a.xyz", "b.xyz"]
+    assert campaigns_cli.main(["enrich", "99", "--db", str(db)], lookup=fake_lookup) == 1
+    capsys.readouterr()
+    assert campaigns_cli.main(["list", "--json", "--db", str(db)]) == 0
+    reasons = json.loads(capsys.readouterr().out)[0]["reasons"]
+    assert any("same hosting IP" in r for r in reasons) and any("same registrar" in r for r in reasons)

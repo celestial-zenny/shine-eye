@@ -202,6 +202,7 @@ takedown request can cover a whole operation.
 shineeye campaigns list            # campaigns with 2+ sites (--all adds single sites)
 shineeye campaigns show C1         # sites, shared signals and each pairwise link
 shineeye campaigns list --json     # machine-readable
+shineeye campaigns enrich          # hosting and registrar lookups for sites not looked up yet
 ```
 
 **What a fingerprint holds.** It's built only from what the scan already
@@ -233,6 +234,20 @@ load it. Nothing is ever submitted.
 | Same form field names (2+ fields) | 20 | |
 | Same form action path | 15 | |
 | Same page title | 10 | |
+| Same hosting IP address | 20 | |
+| Same name servers | 15 | |
+| Same registrar, registered ≤ 7 days apart | 15 | |
+| Same hosting network (different IP) | 10 | |
+
+The last four come from `shineeye campaigns enrich` or from a takedown pack,
+which run the same registry (rdap.org, WHOIS) and DNS lookups; the suspect site
+itself is never contacted. They are never strong: big hosts, cheap registrars
+and DNS providers are shared by many unrelated sites, so they only add
+confidence and reasons to a link that a kit signal already made. IPs and
+networks on free hosts (netlify.app and the like) are ignored, and only
+registrar, dates, name servers, IPs and network ranges are kept, never
+registrant data. Enrich is a manual command: the hackathon has not yet
+confirmed whether live registry lookups are allowed.
 
 Two sites are linked only if they share at least one **strong** signal. The
 link's confidence is the sum of its points, capped at 100. A campaign is a

@@ -7,6 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from shineeye_hunter.campaigns.fingerprint import Fingerprint
+from shineeye_hunter.campaigns.infra import Infra
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS fingerprints (
@@ -25,7 +26,12 @@ CREATE TABLE IF NOT EXISTS fingerprints (
     official      INTEGER NOT NULL DEFAULT 0,
     risk_score    INTEGER,
     scanned_at    TEXT NOT NULL
-)
+);
+CREATE TABLE IF NOT EXISTS infrastructure (
+    fingerprint_id INTEGER PRIMARY KEY REFERENCES fingerprints(id),
+    data           TEXT NOT NULL,  -- JSON Infra: registrar, dates, name servers, IPs, networks
+    looked_up_at   TEXT NOT NULL
+);
 """
 
 _JSON_FIELDS = ("script_hashes", "style_hashes", "form_fields", "form_actions")
@@ -35,7 +41,7 @@ class FingerprintStore:
     def __init__(self, path: str | Path = "shineeye_hits.db") -> None:
         self.conn = sqlite3.connect(str(path))
         self.conn.row_factory = sqlite3.Row
-        self.conn.execute(SCHEMA)
+        self.conn.executescript(SCHEMA)
         self.conn.commit()
 
     def save(self, fp: Fingerprint) -> int:
@@ -66,7 +72,19 @@ class FingerprintStore:
 
     def all(self) -> list[Fingerprint]:
         rows = self.conn.execute("SELECT * FROM fingerprints ORDER BY id").fetchall()
-        return [_from_row(r) for r in rows]
+        infra = {r[0]: Infra.from_json(r[1]) for r in
+                 self.conn.execute("SELECT fingerprint_id, data FROM infrastructure")}
+        fps = [_from_row(r) for r in rows]
+        for fp in fps:
+            fp.infra = infra.get(fp.id)
+        return fps
+
+    def save_infra(self, fingerprint_id: int, infra: Infra) -> None:
+        self.conn.execute(
+            "INSERT OR REPLACE INTO infrastructure (fingerprint_id, data, looked_up_at) VALUES (?, ?, ?)",
+            (fingerprint_id, infra.to_json(), infra.looked_up_at),
+        )
+        self.conn.commit()
 
     def close(self) -> None:
         self.conn.close()
