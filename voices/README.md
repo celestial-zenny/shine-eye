@@ -1,7 +1,12 @@
 # Recorded voices
 
 Real Nigerian voices for the WhatsApp bot's voice notes, one folder per
-language: `en/`, `pcm/`, `ha/`, `yo/`, `ig/` (also `ff/`, `efi/`).
+language: `en/`, `pcm/`, `ha/`, `yo/`, `ig/` (also `ff/`, `efi/`, `igl/`).
+
+`igl/` (Igala) was recorded by a native speaker who translated the English
+script aloud; there is no written Igala, so Igala text replies are in English
+(`text_language: en` in translations.yaml). Not yet recorded:
+`verdict_SAFE`, `reasons_fake_portal`, `reasons_chain_share`, `tips_NO_SIGNS`.
 
 1. Make a recording script: `shineeye bot --clips-script ha` writes
    `recording-scripts/ha.md` (for the speaker) and `ha.csv`.

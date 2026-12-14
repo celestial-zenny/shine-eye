@@ -162,6 +162,10 @@ How to work in this repo from a cloud session (learned the hard way):
   speaks it, then text. Recorded so far (2026-12-10): English 25/25 and Hausa 25/25 (all their
   replies play as recorded voice notes); Efik/Ibibio 9/25 (verdicts SAFE/SUSPICIOUS/DANGEROUS, five
   reasons, rate_limited), but no tips or footer yet, so every Efik reply is still text only.
+  Igala (`igl`, 2026-12-14): 21/25 clips (missing verdict_SAFE, reasons_fake_portal, reasons_chain_share,
+  tips_NO_SIGNS), translated aloud by a native speaker who doesn't write Igala, consent given; the YAML
+  block has only `about` with `text_language: en`, so text replies are English and `problems()` skips
+  its missing lines. Igala is chosen from the language menu only (no detection markers).
   Pidgin, Yoruba and Igbo have no clips (MMS voice). Only add clips from speakers who agreed in
   writing.
 - Azure readiness (not deployed; waiting for credits): one `Dockerfile` (Python 3.12, Chromium,

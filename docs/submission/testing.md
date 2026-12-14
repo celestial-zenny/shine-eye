@@ -81,11 +81,12 @@ browser request is passed through to the network.
 | English | 25/25 | Every reply plays as a recorded voice note (checked: 24 s reply) |
 | Hausa | 25/25 | Every reply plays as a recorded voice note (checked: 26 s and 33 s replies) |
 | Efik/Ibibio | 9/25 | Tips and footer not recorded yet, so replies are text only |
+| Igala | 21/25 | Voice note in Igala, text in English (no written Igala yet). Most dangerous and suspicious replies play recorded (checked: a 45 s dangerous reply); safe and "no signs" replies, and replies giving the fake-portal or forward-to-groups reason, are text only until those 4 clips are recorded |
 | Pidgin, Yoruba, Igbo | 0/25 | Machine voice (Meta MMS), not yet reviewed by native speakers |
 
 The English, Hausa and Efik/Ibibio voice notes were recorded by native speakers, who read the drafted
 sentences as written, with natural delivery. They didn't flag any errors, but this was not a formal
-review of the wording or the scam keywords.
+review of the wording or the scam keywords. The Igala voice notes were recorded by a native speaker who doesn't write Igala: they translated the English script aloud while recording. There is no written Igala yet, so Igala replies come as an Igala voice note with English text, and nobody else has checked the spoken translations.
 
 A native Hausa speaker reviewed two Hausa scam phrases ("ku tura", "ku biya"), and they were added to
 the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGEROUS) instead of 45.
