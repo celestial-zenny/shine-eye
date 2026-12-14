@@ -10,7 +10,7 @@
 #   the verdict and footer, so do not add more.
 #
 # Languages: en English, pcm Nigerian Pidgin, ha Hausa, yo Yoruba, ig Igbo,
-# ff Fulfulde, efi Efik/Ibibio.
+# ff Fulfulde, efi Efik/Ibibio, igl Igala (recorded voice notes only, see its block).
 # Everything except English is a first draft. A native speaker must check
 # it before the demo. Fulfulde and Efik/Ibibio are the roughest.
 #
@@ -25,7 +25,9 @@
 # - voice: the text-to-speech model for voice-note replies (a Meta MMS model
 #   from huggingface.co, run on our own server). Voice notes are a core
 #   feature: en, pcm, ha, yo and ig must each have one (a test checks).
-#   Leave it "" and that language gets text replies only. Fulfulde and
+#   Leave it "" and that language gets text replies only.
+# - text_language: en means the language has recorded voice notes but no
+#   written text yet, so its text replies are in English (Igala). Fulfulde and
 #   Efik/Ibibio stay empty while english_backup is true, because a voice
 #   note can't carry the English backup line; later try facebook/mms-tts-fuv
 #   or facebook/mms-tts-efi with
@@ -326,3 +328,15 @@ efi:
     language_menu: "Nọ mi enyịn̄ usem emi amade nnọ fi ibọrọ: {languages}. Nọ auto man ndiọn̄ọ ke ikọ fo."
     language_set: "Ọfọn, nyenọ fi ibọrọ ke {language}. Nọ language man ukpụhọ."
     language_auto: "Ọfọn, nyenọ fi ibọrọ ke usem ikọ fo. Nọ language man ukpụhọ."
+
+# Igala: a native speaker translated the English clip script aloud while
+# recording it (voices/igl/), so there is no written Igala yet. Replies come
+# as an Igala voice note (when every sentence of the reply is recorded) and
+# English text. Add written Igala lines here later and drop text_language.
+igl:
+  about:
+    name: "Igala"
+    aliases: [igala]
+    english_backup: false
+    text_language: en
+    voice: ""

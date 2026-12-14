@@ -86,7 +86,11 @@ class Translations:
         issues = []
         base = self.data[DEFAULT_LANGUAGE]
         for lang, sections in self.data.items():
+            # Recorded voice notes only, no written text yet: every text line falls back to English.
+            text_in_english = lang != DEFAULT_LANGUAGE and self.about(lang).get("text_language") == DEFAULT_LANGUAGE
             for section in SECTIONS:
+                if text_in_english:
+                    break
                 for key, template in base.get(section, {}).items():
                     other = (sections or {}).get(section, {}).get(key)
                     if not other:

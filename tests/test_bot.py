@@ -250,7 +250,28 @@ def test_registry_agrees_with_scorer_whitelist():
 
 def test_translations_complete():
     assert TRANSLATIONS.problems() == []
-    assert set(TRANSLATIONS.languages) == {"en", "pcm", "ha", "yo", "ig", "ff", "efi"}
+    assert set(TRANSLATIONS.languages) == {"en", "pcm", "ha", "yo", "ig", "ff", "efi", "igl"}
+
+
+def test_igala_has_voice_notes_but_english_text():
+    # No written Igala yet: text replies are English, and that is not reported as missing lines.
+    assert TRANSLATIONS.command("Igala") == ("set", "igl")
+    reply = TRANSLATIONS.reply("igl", "DANGEROUS", [("payment", {})])
+    assert reply == TRANSLATIONS.reply("en", "DANGEROUS", [("payment", {})])
+    assert not [p for p in TRANSLATIONS.problems() if p.startswith("igl")]
+
+
+def test_text_language_only_excuses_missing_lines(tmp_path):
+    path = tmp_path / "t.yaml"
+    path.write_text(
+        "en:\n  about: {name: English}\n  reasons:\n    payment: 'pay'\n"
+        "igl:\n  about: {name: Igala, text_language: en}\n"
+        "xx:\n  about: {name: X}\n",
+        encoding="utf-8",
+    )
+    problems = Translations(path).problems()
+    assert "xx: missing reasons.payment" in problems
+    assert not [p for p in problems if p.startswith("igl")]
 
 
 @pytest.mark.parametrize("text, command", [
@@ -262,6 +283,7 @@ def test_translations_complete():
     ("fulani", ("set", "ff")),
     ("Efik/Ibibio", ("set", "efi")),
     ("ibibio", ("set", "efi")),
+    ("igala", ("set", "igl")),
     ("Yorùbá", ("set", "yo")),
     ("pidgin english", ("set", "pcm")),
     ("Hausa.", ("set", "ha")),

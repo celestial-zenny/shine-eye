@@ -386,6 +386,7 @@ spells out BVN, NIN, PVC, PIN and OTP.
 | Yorùbá | yes | `facebook/mms-tts-yor` |
 | Igbo | yes | `facebook/mms-tts-ibo` |
 | Fulfulde, Efik/Ibibio | text only | kept off while their text is an unreviewed draft, because a voice note can't carry the English backup line |
+| Igala | recorded clips only | no written Igala yet: an Igala voice note when every sentence of the reply is recorded (21 of 25 are), English text always. Picked from the language menu |
 
 The voice is set per language by `about.voice` in `translations.yaml`, so
 turning one on is a one-line change; listen to a sample with `--voice-out`
