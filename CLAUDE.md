@@ -136,9 +136,12 @@ How to work in this repo from a cloud session (learned the hard way):
   (`SHINEEYE_WHATSAPP_NUMBER`), no web form. Server-rendered with 60 s ISR, anon key server-side
   only, suspect domains defanged and never linked, self-hosted Noto Sans, no analytics, strict CSP,
   plain `globals.css` with tokens for the designer. Never show anything about bot users.
-  Design (2026-12-10 redesign, see `dashboard/README.md` Design): the overview centrepiece is a
-  "specimen" of the newest flagged address with forged characters marked against the real INEC address
-  (`compareToOfficial` in `lib/format.ts`); Noto Sans condensed headings, Atkinson Hyperlegible Mono for
+  Design (2026-12-12 pass, see `dashboard/README.md` Design): the overview centrepiece is a letter-box
+  "comb" of the newest flagged address under the real INEC address, one column per letter pair, forged
+  letters in violet (`compareToOfficial` `pairs` in `lib/format.ts`), plus "How to tell a real INEC
+  website" and "How ShineEye finds a fake" sections. SEO: per-page titles/descriptions, canonical,
+  sitemap and robots from `SHINEEYE_SITE_URL` (Bicep `dashboardSiteUrl`), OG image, JSON-LD; no
+  analytics; Noto Sans condensed headings, Atkinson Hyperlegible Mono for
   domains; violet (`--examiner`) only for examiner findings; guilloche strip under the header.
 - Voice notes are a core feature, not optional: every WhatsApp bot reply goes out as a voice
   note, then the same text. `SHINEEYE_BOT_REPLY` must keep defaulting to `voice+text` (`voice`
@@ -146,8 +149,9 @@ How to work in this repo from a cloud session (learned the hard way):
   Speech runs locally with Meta MMS TTS (CC-BY-NC 4.0, no outside API) for en, pcm, ha, yo and
   ig (`facebook/mms-tts-ibo`), set by `about.voice` in translations.yaml; `VOICE_REQUIRED` in
   `bot/translations.py` makes `--check-translations` fail if any of these five loses its voice.
-  Fulfulde and Efik/Ibibio are text-only while `english_backup` is on. No voice has been
-  listened to by a native speaker yet.
+  Fulfulde and Efik/Ibibio are text-only while `english_backup` is on. No MMS voice has been
+  listened to by a native speaker yet. The recorded en/ha/efi clips were read by native speakers as
+  written, with natural intonation, no errors flagged; docs call that "not a formal review" (2026-12-11).
 - Recorded human voices come first (`ClipLibrary` in `bot/voice.py`): native speakers record each
   fixed reply sentence once into `voices/<lang>/<section>_<key>.<ext>` (any phone format).
   `shineeye bot --clips-script <lang>` writes the script (25 clips per language; templates with a
@@ -158,6 +162,10 @@ How to work in this repo from a cloud session (learned the hard way):
   speaks it, then text. Recorded so far (2026-12-10): English 25/25 and Hausa 25/25 (all their
   replies play as recorded voice notes); Efik/Ibibio 9/25 (verdicts SAFE/SUSPICIOUS/DANGEROUS, five
   reasons, rate_limited), but no tips or footer yet, so every Efik reply is still text only.
+  Igala (`igl`, 2026-12-14): 21/25 clips (missing verdict_SAFE, reasons_fake_portal, reasons_chain_share,
+  tips_NO_SIGNS), translated aloud by a native speaker who doesn't write Igala, consent given; the YAML
+  block has only `about` with `text_language: en`, so text replies are English and `problems()` skips
+  its missing lines. Igala is chosen from the language menu only (no detection markers).
   Pidgin, Yoruba and Igbo have no clips (MMS voice). Only add clips from speakers who agreed in
   writing.
 - Azure readiness (not deployed; waiting for credits): one `Dockerfile` (Python 3.12, Chromium,
@@ -272,7 +280,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Takedown: no contact in `contacts.yaml` is verified yet; live RDAP/WHOIS lookups are untested
   (sandbox proxy blocks them; parsers tested on synthetic fixtures).
 
-- Dashboard: live at https://dashboard-seven-xi-58.vercel.app (Vercel), reading Supabase project
+- Dashboard: live at https://shine-eye-ng.vercel.app (Vercel project `shine-eye`, team klin-onchain; the old
+  https://dashboard-seven-xi-58.vercel.app still works; set `SHINEEYE_SITE_URL` to the new one), reading Supabase project
   `shine-eye` (ref icpjoacrzfjwtedtzwjp, London, free plan: pauses after ~1 week idle, so wake it
   before the demo). Schema applied and matches the repo; security advisors clean. No data synced
   yet. WhatsApp button hidden until the bot has a number: no Meta test number yet (Zenny has no

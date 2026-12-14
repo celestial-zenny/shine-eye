@@ -5,9 +5,16 @@ import { DataNotice } from "@/components/DataNotice";
 import { Domain, SuspectUrl } from "@/components/Domain";
 import { fileUrl, getTakedowns, type Site } from "@/lib/data";
 import { formatDate } from "@/lib/format";
+import { canonical } from "@/lib/site";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Takedowns" };
+export const metadata: Metadata = {
+  title: "Fake INEC website takedowns",
+  description:
+    "Fake INEC websites confirmed by a person, reported to their registrar or host, and taken down, " +
+    "with the evidence pack for each.",
+  alternates: canonical("/takedowns"),
+};
 
 // The order a confirmed fake moves through.
 const STAGES = [

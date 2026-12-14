@@ -68,6 +68,18 @@ test("compareToOfficial marks added and missing letters", () => {
   }
 });
 
+test("compareToOfficial lines the fake up with the real address letter by letter", () => {
+  const c = compareToOfficial("inecngeriaa.org", OFFICIAL);
+  assert.equal(c.kind, "lookalike");
+  if (c.kind !== "lookalike") return;
+  assert.equal(c.pairs.map((p) => p.real).join(""), "inecnigeria.org");
+  assert.equal(c.pairs.map((p) => p.fake).join(""), "inecngeriaa.org");
+  assert.deepEqual(c.pairs.filter((p) => p.mark !== "same"), [
+    { fake: "", real: "i", mark: "missing" },
+    { fake: "a", real: "", mark: "added" },
+  ]);
+});
+
 test("compareToOfficial finds a borrowed INEC name", () => {
   const c = compareToOfficial("cvr-inecnigeria.online", OFFICIAL);
   assert.equal(c.kind, "borrowed");

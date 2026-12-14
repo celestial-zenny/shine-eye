@@ -392,6 +392,7 @@ spells out BVN, NIN, PVC, PIN and OTP.
 | Yorùbá | yes | `facebook/mms-tts-yor` |
 | Igbo | yes | `facebook/mms-tts-ibo` |
 | Fulfulde, Efik/Ibibio | text only | kept off while their text is an unreviewed draft, because a voice note can't carry the English backup line |
+| Igala | recorded clips only | no written Igala yet: an Igala voice note when every sentence of the reply is recorded (21 of 25 are), English text always. Picked from the language menu |
 
 The voice is set per language by `about.voice` in `translations.yaml`, so
 turning one on is a one-line change; listen to a sample with `--voice-out`
@@ -399,8 +400,8 @@ first. MMS tokenizers silently drop letters they don't know, so before
 speaking, the bot spells each sentence in whichever Unicode form the model's
 alphabet covers best (Igbo ị ọ ụ ṅ as single letters, as a letter plus a
 combining dot, or as the bare letter if neither is known) and logs how many
-letters it still had to skip (a count only, never the text). **None of these voices has been checked by a native
-speaker yet.** MMS voices were trained on Bible readings: they sound robotic,
+letters it still had to skip (a count only, never the text). **None of these machine voices has been checked by a native
+speaker yet** (the recorded English, Hausa and Efik/Ibibio clips are native speakers' own voices). MMS voices were trained on Bible readings: they sound robotic,
 skip digits (amounts like N2,000 are dropped from the audio but stay in the
 text) and may stumble on English words inside Hausa or Yoruba sentences.
 

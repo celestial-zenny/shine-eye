@@ -57,7 +57,11 @@ run locally). Speech generation does not affect any verdict, so this card does n
 - **Rule points and thresholds were tuned on the unit-test examples** (`tests/`). That is the training
   set in practice, and it is small.
 - Phrase lists outside English are AI-assisted drafts. A native speaker has confirmed only two Hausa
-  phrases.
+  phrases. The English, Hausa and Efik/Ibibio voice notes were recorded by native speakers, who read the
+  drafted sentences as written, with natural delivery. They didn't flag any errors, but this was not a
+  formal review of the wording or the scam keywords. The Igala voice notes were translated aloud
+  from the English script by a native speaker who doesn't write Igala, so Igala replies are an Igala
+  voice note with English text, and the spoken translations are unchecked.
 
 ## 4. Evaluation
 

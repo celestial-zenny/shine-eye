@@ -60,7 +60,9 @@ One Python package (`shineeye_hunter`) holds every backend part. One Docker imag
   - 30+ is SUSPICIOUS and 60+ is DANGEROUS.
 - **Replies:** in the detected language, as a voice note first, then text.
 - **Voices:**
-  - Recorded native-speaker clips come first: English and Hausa have all 25 sentences recorded.
+  - Recorded native-speaker clips come first: English and Hausa have all 25 sentences recorded, Efik/Ibibio 9.
+    The speakers read the drafted sentences as written, with natural delivery; that was not a formal
+    review of the wording.
   - Otherwise Meta's MMS text-to-speech runs locally (no outside API).
   - If speech fails, the reply is text only.
 
@@ -95,8 +97,11 @@ Microsoft's compiler checks the template in CI.
 Step-by-step deployment, costs and the planned Azure AI features (Vision OCR for screenshots of scam
 messages, AI Speech `en-NG` voices) are in [`docs/azure.md`](../azure.md).
 
-**Deployment status: TO FILL** once the hackathon's Azure access is active (deployment URL, region,
-date).
+**Deployment status:** not deployed. The organisers' Azure access had not arrived by 14 December
+2026, 02:00 WAT. The deployment is ready: CI compiles `infra/main.bicep` and builds both container
+images, and `docs/azure.md` covers accounts with full rights and Contributor-only accounts. Until then
+the dashboard runs on Vercel and the hunter runs on the team lead's laptop. The bot runs only in
+simulation, because we have no WhatsApp test number yet (see [testing](testing.md)).
 
 ## Running it
 

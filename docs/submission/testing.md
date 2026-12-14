@@ -81,7 +81,12 @@ browser request is passed through to the network.
 | English | 25/25 | Every reply plays as a recorded voice note (checked: 24 s reply) |
 | Hausa | 25/25 | Every reply plays as a recorded voice note (checked: 26 s and 33 s replies) |
 | Efik/Ibibio | 9/25 | Tips and footer not recorded yet, so replies are text only |
+| Igala | 21/25 | Voice note in Igala, text in English (no written Igala yet). Most dangerous and suspicious replies play recorded (checked: a 45 s dangerous reply); safe and "no signs" replies, and replies giving the fake-portal or forward-to-groups reason, are text only until those 4 clips are recorded |
 | Pidgin, Yoruba, Igbo | 0/25 | Machine voice (Meta MMS), not yet reviewed by native speakers |
+
+The English, Hausa and Efik/Ibibio voice notes were recorded by native speakers, who read the drafted
+sentences as written, with natural delivery. They didn't flag any errors, but this was not a formal
+review of the wording or the scam keywords. The Igala voice notes were recorded by a native speaker who doesn't write Igala: they translated the English script aloud while recording. There is no written Igala yet, so Igala replies come as an Igala voice note with English text, and nobody else has checked the spoken translations.
 
 A native Hausa speaker reviewed two Hausa scam phrases ("ku tura", "ku biya"), and they were added to
 the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGEROUS) instead of 45.
@@ -89,16 +94,23 @@ the rules. The test message "Ku tura BVN da NIN dinku…" now scores 85 (DANGERO
 ## Honest limitations
 
 - **No accuracy figures on real-world fakes yet.** The figures above are on synthetic sets, and the
-  22-case self-test uses known patterns, not a measured sample of live phishing sites. **TO FILL:** results of running historical fake INEC sites
-  through the full pipeline, if completed before submission.
+  22-case self-test uses known patterns, not a measured sample of live phishing sites. We did not run
+  historical fake INEC sites through the full pipeline before submission: most reported fakes are
+  already offline, and we found no approved, archived set we could use. Real-world accuracy is
+  therefore unknown.
 - **Thresholds are first guesses.** The image-similarity thresholds (0.78 "unrelated", 0.95 "same page")
   and the scam-rule points were tuned on test examples, not measured on approved real scam messages.
 - **Translations are first drafts.** The Pidgin, Hausa, Yoruba, Igbo, Fulfulde and Efik/Ibibio reply
   texts and keywords still need full native-speaker review; only two Hausa phrases are confirmed so far.
+  The Hausa and Efik/Ibibio reply sentences that were recorded were read aloud by native speakers as
+  written, without changes, but that was not a formal review.
 - **Some fakes need a hardcoded list.** A fake with no INEC wording at all (for example `gvly.xyz`) is
   only caught because it is on a known-bad list; page similarity should catch these on its own.
-- **The bot has not been tested on a live WhatsApp number yet.** It is tested against simulated Meta
-  webhook payloads. **TO FILL** after the live test.
+- **The bot has not been tested on a live WhatsApp number yet.** We could not get a Meta WhatsApp
+  test number before submission: the team has no registered business, and getting one through a
+  friend's developer account was still in progress. So the bot has never answered a real WhatsApp
+  message. Everything up to the Meta API call is tested with simulated, signed webhook payloads, and
+  sending replies is tested against a mock of Meta's API.
 - **Lookups are untested live.** Registration and hosting lookups for takedown packs are tested on
   synthetic records only, and the registrar and host contacts are not yet verified.
 - **One worker only.** The bot's rate limits are kept in memory, so it runs as a single instance.

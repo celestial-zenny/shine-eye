@@ -56,7 +56,8 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 - **The text rules understand negation and "anybody who... is a scammer" warnings, but miss rewording.** They still flag some warnings that describe a scam without calling it fake (5 of 22 held out) and miss scams worded outside the phrase lists, especially in Yoruba, Igbo and Hausa.
 - **Brand-free lookalike domains are mostly missed** by the domain score.
 - **Non-English rules, replies and test messages are AI-assisted drafts.** Only two Hausa phrases are
-  confirmed by a native speaker. Fulfulde and Efik/Ibibio are rough. Tiv and Kanuri are missing.
+  confirmed by a native speaker. The recorded Hausa and Efik/Ibibio reply sentences were read aloud by
+  native speakers as written, with no errors flagged, but not formally reviewed. Fulfulde and Efik/Ibibio are rough. Tiv and Kanuri are missing.
 - **The bot has never run on a live WhatsApp number.** It is tested on simulated Meta webhooks.
 - **Takedown contacts are unverified,** and live RDAP/WHOIS lookups have not been tested.
 - **Single instance:** rate limits and duplicate detection are in memory.
