@@ -30,7 +30,7 @@ class Bot:
                  translations: Translations | None = None, sender=None,
                  voices: VoiceNotes | None = None) -> None:
         self.config = config
-        self.store = BotStore(config.db)
+        self.store = BotStore(config.db, sender_days=config.sender_days, language_days=config.language_days)
         if checker is None:
             scanner = PageScanner(config.embedder, max_concurrent=config.max_scans) if config.scan else None
             checker = Checker(scanner=scanner, store=self.store)
