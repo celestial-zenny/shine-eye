@@ -785,6 +785,7 @@ Dockerfile    container image (roles: bot, hunter, sync, any command; see docker
 infra/        Azure Bicep: Container Apps, Files/Blob storage, Key Vault, Log Analytics, registry
 docs/         azure.md: deploying to Azure, privacy, costs, planned Azure features
 dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
+extension/    browser extension: warns before a fake INEC site opens (same score as scorer.py); see extension/README.md
 references/   genuine INEC screenshots (add your own)
 eval/         frozen synthetic test sets, run_eval.py and results (see eval/README.md)
 tests/
