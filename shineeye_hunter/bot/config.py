@@ -41,6 +41,8 @@ class BotConfig:
     max_scans: int = 2          # SHINEEYE_BOT_MAX_SCANS: pages scanned at once
     max_per_hour: int = 30      # SHINEEYE_BOT_MAX_PER_HOUR per sender, 0 = no limit
     reply_mode: str = "voice+text"  # SHINEEYE_BOT_REPLY: voice+text, voice or text
+    sender_days: int = 30       # SHINEEYE_BOT_SENDER_DAYS: keep daily sender hashes, then counts only
+    language_days: int = 90     # SHINEEYE_BOT_LANGUAGE_DAYS: forget an unused language choice
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
@@ -67,4 +69,6 @@ class BotConfig:
             max_scans=int(env.get("SHINEEYE_BOT_MAX_SCANS", "2")),
             max_per_hour=int(env.get("SHINEEYE_BOT_MAX_PER_HOUR", "30")),
             reply_mode=_reply_mode(env.get("SHINEEYE_BOT_REPLY", "voice+text")),
+            sender_days=max(1, int(env.get("SHINEEYE_BOT_SENDER_DAYS", "30"))),
+            language_days=max(1, int(env.get("SHINEEYE_BOT_LANGUAGE_DAYS", "90"))),
         )
