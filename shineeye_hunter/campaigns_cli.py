@@ -1,4 +1,4 @@
-"""`shineeye campaigns list` and `shineeye campaigns show <id>`."""
+"""`shineeye campaigns list`, `show <id>` and `enrich`."""
 
 from __future__ import annotations
 
@@ -26,6 +26,14 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     show.add_argument("id", help="campaign id, e.g. C3")
     show.add_argument("--db", default=DEFAULT_DB)
     show.add_argument("--json", action="store_true")
+    enrich = sub.add_parser(
+        "enrich",
+        help="look up hosting and registrar for scanned sites (rdap.org, WHOIS and DNS; "
+             "never the suspect site) so campaigns can use them",
+    )
+    enrich.add_argument("ids", nargs="*", type=int, help="site ids (default: suspect sites not looked up yet)")
+    enrich.add_argument("--refresh", action="store_true", help="look up again even if already done")
+    enrich.add_argument("--db", default=DEFAULT_DB)
     return parser
 
 
@@ -98,11 +106,39 @@ def render_show(c: Campaign, console: Console) -> None:
     console.print(links)
 
 
-def main(argv: list[str], prog: str = "shineeye") -> int:
+def enrich(store: FingerprintStore, ids: list[int], refresh: bool, console: Console, lookup=None) -> int:
+    """Look up infrastructure for suspect sites. ``lookup(host) -> Infra`` (tests pass a fake)."""
+    from shineeye_hunter.campaigns.infra import lookup as default_lookup
+
+    lookup = lookup or default_lookup
+    fps = [f for f in store.all() if not f.official]
+    if ids:
+        known = {f.id for f in fps}
+        missing = [i for i in ids if i not in known]
+        if missing:
+            console.print(f"[bold red]error:[/] no suspect site {', '.join(f'#{i}' for i in missing)}")
+            return 1
+        fps = [f for f in fps if f.id in ids]
+    elif not refresh:
+        fps = [f for f in fps if f.infra is None]
+    if not fps:
+        console.print("nothing to look up: every suspect site has hosting and registrar data")
+        return 0
+    for f in fps:
+        infra = lookup(f.host)
+        store.save_infra(f.id, infra)
+        where = infra.free_host or ", ".join(infra.ips) or "no IP"
+        console.print(f"#{f.id} {f.host}: {infra.registrar or 'registrar unknown'}; {where}")
+    return 0
+
+
+def main(argv: list[str], prog: str = "shineeye", lookup=None) -> int:
     args = build_parser(prog).parse_args(argv)
     console = Console()
     store = FingerprintStore(args.db)
     try:
+        if args.action == "enrich":
+            return enrich(store, args.ids, args.refresh, console, lookup)
         fingerprints = store.all()
     finally:
         store.close()

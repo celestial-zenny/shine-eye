@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
 
+from shineeye_hunter.campaigns.infra import parse_date  # noqa: F401 (used here and re-exported)
 from shineeye_hunter.scorer import FREE_HOSTS, normalize, split_domain
 
 RDAP_BASE = "https://rdap.org"
@@ -74,16 +75,6 @@ class Hosting:
     ips: list[str] = field(default_factory=list)
     networks: list[Network] = field(default_factory=list)
     error: str | None = None
-
-
-def parse_date(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def default_http_get(url: str) -> dict:

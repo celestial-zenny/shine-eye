@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warning: this may be a fake INEC website</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="warning">
+  <main>
+    <p class="eyebrow">ShineEye</p>
+    <h1>This website may be pretending to be INEC</h1>
+    <p class="address" id="address"></p>
+    <p>Its address looks like an INEC address, but it is not one of INEC's official websites.
+       Fake INEC sites ask for money, BVN, NIN or card details. INEC never charges for voter
+       registration, PVCs or recruitment.</p>
+    <h2>Why ShineEye stopped it</h2>
+    <ul id="reasons"></ul>
+    <p class="score">Risk score <strong id="score"></strong> out of 100</p>
+    <div class="actions">
+      <a class="primary" href="https://inecnigeria.org/">Go to the real INEC website</a>
+      <button id="back" type="button">Go back</button>
+    </div>
+    <details>
+      <summary>I understand the risk</summary>
+      <p>ShineEye only looks at the address, never the page, and it can be wrong.</p>
+      <button id="continue" type="button">Open it anyway</button>
+    </details>
+  </main>
+  <script type="module" src="warning.js"></script>
+</body>
+</html>

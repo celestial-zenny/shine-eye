@@ -250,6 +250,8 @@ def test_gather_confirmed(db):
     assert ev.registration.registrar == "Example Registrar Ltd (synthetic)"
     assert ev.screenshot == PNG and ev.scan["risk_score"] == 81
     assert ev.domain_score >= 40
+    saved = next(f for f in FingerprintStore(db).all() if f.id == 1).infra
+    assert saved.registrar == "Example Registrar Ltd (synthetic)" and saved.ips  # reused for campaigns
 
 
 def test_free_host_skips_registrar_lookup(db):

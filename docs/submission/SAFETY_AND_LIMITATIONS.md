@@ -45,7 +45,8 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 - **Nigeria Data Protection Act 2023:** we believe the bot processes personal data (phone numbers)
   only in transit, with nothing personal stored. We have **not** had a legal review. The
   hackathon's legal/data-protection mentor clinic has not been booked yet (we asked the organisers how).
-- **Retention gaps to fix:** hashed sender rows and language choices have no expiry.
+- **Retention:** hashed sender IDs are kept for 30 days, then replaced by a plain daily count; a picked
+  reply language is forgotten 90 days after it was last used. Both periods are settings.
 - Details and measured privacy metrics: [threat-model.md](threat-model.md) section 5.
 
 ## 4. Known limitations
