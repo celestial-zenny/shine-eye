@@ -231,7 +231,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `demo/` + `demo_cli.py` (offline demo), `eval/` (evaluation), `dashboard/` (Next.js),
 `Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
-- Screenshot checking (branch `claude/screenshot-ocr`, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
+- Screenshot checking (branch `feature/screenshot-ocr`, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
   Azure AI Document Intelligence `prebuilt-read` (REST 2024-11-30; AI Vision Image Analysis 4.0 is
   deprecated and not in South Africa North), polls, then DELETEs the analyze result so Azure drops the
   picture at once. Key only sent to the configured host. `WhatsAppClient.download_media` (Graph media ID ->
