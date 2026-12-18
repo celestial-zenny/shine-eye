@@ -136,8 +136,10 @@ param botCpu string = '0.5'
 param botMemory string = '1Gi'
 
 @description('CPU and memory for the hunter container. Hunter plus feed must add up to an allowed pair.')
-param hunterCpu string = '0.25'
-param hunterMemory string = '0.5Gi'
+// The public CT logs send about 3,500 certificates a second. On 0.25 vCPU the hunter fell behind and
+// the feed skipped hundreds of thousands of certificates for it ("client can't keep up").
+param hunterCpu string = '0.75'
+param hunterMemory string = '1.5Gi'
 // The feed reads every public CT log. On 0.25 vCPU it fell behind within minutes (growing queue,
 // DNS and HTTP timeouts, then the hunter's websocket handshake timed out), so it gets 0.75.
 param certstreamCpu string = '0.75'
