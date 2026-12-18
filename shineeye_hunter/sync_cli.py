@@ -47,7 +47,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     args = build_parser(prog).parse_args(argv)
     console = Console()
     try:
-        from shineeye_hunter.sync import SupabaseError, collect, push_day_stats, run_sync
+        from shineeye_hunter.sync import SupabaseError, apply_dismissals, collect, fetch_dismissals, push_day_stats, run_sync
     except ImportError as exc:
         console.print(f"[bold red]error:[/] sync needs extra packages ({exc.name} is missing): "
                       "pip install -r requirements-sync.txt")
@@ -62,13 +62,16 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     for warning in snap.warnings:
         console.print(f"[yellow]warning:[/] {warning}")
 
-    counts = snap.counts()
-    summary = ", ".join([
-        _n(counts["domains"], "flagged domain"), _n(counts["sites"], "scanned site"), _n(counts["campaigns"], "campaign"),
-        f"{_n(counts['confirmed'], 'confirmed fake')} ({counts['taken_down']} down)",
-        _n(counts["official_links"], "official link"), _n(len(snap.uploads), "file"),
-        _n(len(snap.hunter_days), "day") + " of hunter totals",
-    ] + ([f"{snap.dismissed} dismissed left out"] if snap.dismissed else []))
+    def summarize() -> str:
+        counts = snap.counts()
+        return ", ".join([
+            _n(counts["domains"], "flagged domain"), _n(counts["sites"], "scanned site"),
+            _n(counts["campaigns"], "campaign"), f"{_n(counts['confirmed'], 'confirmed fake')} ({counts['taken_down']} down)",
+            _n(counts["official_links"], "official link"), _n(len(snap.uploads), "file"),
+            _n(len(snap.hunter_days), "day") + " of hunter totals",
+        ] + ([f"{snap.dismissed} dismissed left out"] if snap.dismissed else []))
+
+    counts, summary = snap.counts(), summarize()
 
     if args.dry_run:
         if args.json:
@@ -97,6 +100,16 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     except ValueError as exc:
         console.print(f"[bold red]error:[/] {exc}")
         return 2
+    if any(d["source"] == "certstream" for d in snap.domains):
+        # Addresses a reviewer dismissed from another machine (`shineeye hits dismiss --remote`).
+        try:
+            apply_dismissals(snap, fetch_dismissals(client))
+        except Exception as exc:  # a missing table must not stop the sync
+            console.print(f"[yellow]warning:[/] could not read dismissals made elsewhere ({exc}). If the "
+                          "dismissals table is missing, apply the latest migration in dashboard/supabase/migrations")
+        counts, summary = snap.counts(), summarize()
+        stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty and not snap.dismissed
+
     try:
         if not stats_only:
             try:

@@ -56,9 +56,16 @@ class FakeSupabase:
                 row = json.loads(request.content)
                 table[row["id"]] = row
                 return httpx.Response(201)
-            if request.method == "DELETE":
+            if request.method == "GET":
+                return httpx.Response(200, json=list(table.values()))
+            if request.method == "DELETE" and "sync_id" in query:
                 keep = query["sync_id"][0].removeprefix("neq.")
                 for k in [k for k, r in table.items() if r["sync_id"] != keep]:
+                    del table[k]
+                return httpx.Response(204)
+            if request.method == "DELETE":
+                match = {col: vals[0].removeprefix("eq.") for col, vals in query.items()}
+                for k in [k for k, r in table.items() if all(str(r.get(c)) == v for c, v in match.items())]:
                     del table[k]
                 return httpx.Response(204)
         if path == "/storage/v1/object/list/evidence":
@@ -466,3 +473,60 @@ def test_hits_list_and_dismiss_messages(tmp_path, capsys, monkeypatch):
     capsys.readouterr()
     assert main(["hits", "list"]) == 0
     assert "inec-pvc-portal" in capsys.readouterr().out
+
+
+def test_dismissing_from_another_machine(tmp_path, cli_fake, capsys, monkeypatch):
+    # The hunter's machine: three flagged addresses, synced to the dashboard.
+    hunter_db = tmp_path / "hunter.db"
+    flag(hunter_db, "inec-pvc-portal.xyz", "lnecnigeria.org", "xn--nec-pvc-qog.com")
+    assert main(["sync", "--db", str(hunter_db)]) == 0
+    assert len(cli_fake.tables["domains"]) == 3
+
+    # A laptop with no copy of the hunter's database lists and dismisses from the dashboard.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("SHINEEYE_DB", raising=False)
+    monkeypatch.delenv("SHINEEYE_DATA", raising=False)
+    capsys.readouterr()
+    assert main(["hits", "list", "--remote", "--json"]) == 0
+    assert {r["domain"] for r in json.loads(capsys.readouterr().out)} == set(cli_fake.tables["domains"])
+    assert main(["hits", "dismiss", "--remote", "LNECNIGERIA.org", "xn--nec-pvc-qog.com",
+                 "--reviewer", REVIEWER, "--note", NOTE]) == 0
+    assert set(cli_fake.tables["domains"]) == {"inec-pvc-portal.xyz"}  # gone from the dashboard at once
+    assert len(cli_fake.tables["dismissals"]) == 2 and "lnecnigeria.org" in cli_fake.tables["dismissals"]
+    sent = json.dumps(cli_fake.tables["dismissals"], ensure_ascii=False)
+    assert REVIEWER not in sent and NOTE not in sent  # name and note stay on the laptop
+    assert (tmp_path / "shineeye_hits.db").is_file()
+
+    # The hunter's next sync doesn't put them back, though its own database never heard of the dismissal.
+    assert main(["sync", "--db", str(hunter_db)]) == 0
+    assert set(cli_fake.tables["domains"]) == {"inec-pvc-portal.xyz"}
+    assert "2 dismissed left out" in capsys.readouterr().out
+
+    # Restoring brings one back at the next sync.
+    assert main(["hits", "restore", "--remote", "lnecnigeria.org", "never.com"]) == 1
+    assert main(["sync", "--db", str(hunter_db)]) == 0
+    assert set(cli_fake.tables["domains"]) == {"inec-pvc-portal.xyz", "lnecnigeria.org"}
+
+
+def test_remote_dismissal_of_every_address_empties_the_list(tmp_path, cli_fake, capsys):
+    db = tmp_path / "hunter.db"
+    flag(db, "inec-pvc-portal.xyz")
+    assert main(["sync", "--db", str(db)]) == 0
+    assert main(["hits", "dismiss", "--remote", "inec-pvc-portal.xyz", "--db", str(tmp_path / "laptop.db"),
+                 "--reviewer", "R", "--note", "n"]) == 0
+    assert main(["sync", "--db", str(db)]) == 0
+    assert cli_fake.tables["domains"] == {}
+
+
+def test_sync_goes_on_without_the_dismissals_table(world, cli_fake, capsys):
+    cli_fake.fail_on = "GET /rest/v1/dismissals"
+    assert main(["sync", "--db", str(world["db"]), "--no-files"]) == 0
+    out = capsys.readouterr().out
+    assert "could not read dismissals" in out and "synced:" in out and KEY not in out
+
+
+def test_remote_needs_the_service_key(cli_fake, monkeypatch, capsys):
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY")
+    assert main(["hits", "list", "--remote"]) == 2
+    assert "SUPABASE_SERVICE_ROLE_KEY" in capsys.readouterr().out
+    assert cli_fake.requests == []
