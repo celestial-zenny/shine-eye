@@ -41,7 +41,21 @@ export default async function OverviewPage() {
         {newest ? (
           <Specimen domain={newest} official={official} />
         ) : (
-          latest.ok && <p className="hero-empty">No suspect address has been flagged yet.</p>
+          latest.ok && (
+            <div className="hero-empty" role="status">
+              <p className="hero-empty-title">No suspect address has been flagged yet.</p>
+              <p>
+                ShineEye reads the public logs of new HTTPS certificates and scores every new address for how closely
+                it copies INEC&apos;s. So far none has scored 40 or more out of 100, the level at which an address is
+                flagged for review.
+              </p>
+              <p>
+                Fake sites tend to appear when voter registration, PVC collection or INEC recruitment opens. If one is
+                set up, it shows here after the next sync, which runs every 10 minutes. Until then, the checks below
+                work on any link you&apos;re sent.
+              </p>
+            </div>
+          )
         )}
       </section>
 
@@ -96,7 +110,7 @@ export default async function OverviewPage() {
         {!latest.ok ? (
           <DataNotice reason={latest.reason} />
         ) : latest.data.length === 0 ? (
-          <p>Nothing flagged yet. New addresses appear here within a minute of the next sync.</p>
+          <p>Nothing flagged yet. A new address appears here within about 10 minutes of being flagged.</p>
         ) : (
           <ol className="register">
             {latest.data.map((d) => (
