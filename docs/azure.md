@@ -396,13 +396,13 @@ most of the time; the hunter never is, because it streams the certificate feed a
 | Item | Size | South Africa North | West Europe |
 | --- | --- | --- | --- |
 | Bot | 0.5 vCPU, 1 GiB, about 95% idle | ~$13 | ~$18 |
-| Hunter + certstream feed | 0.5 vCPU, 1 GiB in total, always active | ~$39 | ~$55 |
+| Hunter + certstream feed | 1 vCPU, 2 GiB in total (the feed needs 0.75), always active | ~$79 | ~$110 |
 | Dashboard | 0.25 vCPU, 0.5 GiB, about 95% idle | ~$7 | ~$9 |
 | Container Registry, Basic | $0.1666 per day | ~$5 | ~$5 |
 | Storage (Files share + Blob), a few GB | estimate | ~$1-3 | ~$1-3 |
 | Log Analytics | $2.30 per GB ingested; expect under 1 GB | ~$1-2 | ~$1-2 |
 | Key Vault | $0.03 per 10,000 operations | <$0.10 | <$0.10 |
-| **Total** | | **~$67** | **~$89** |
+| **Total** | | **~$107** | **~$144** |
 
 Microsoft's pricing page also lists a monthly free grant for Container Apps (180,000
 vCPU-seconds and 360,000 GiB-seconds per subscription). I haven't re-checked that today; if

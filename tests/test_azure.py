@@ -206,7 +206,7 @@ def test_secrets_come_from_key_vault_with_a_managed_identity():
     for name in ("whatsapp-access-token", "whatsapp-app-secret", "whatsapp-verify-token", "shineeye-hash-salt",
                  "supabase-service-role-key", "supabase-anon-key"):
         assert f"'{name}'" in BICEP
-    assert "value: '" not in re.sub(r"value: '(8000|3000|0\.0\.0\.0|ws://localhost:8080/domains-only)'", "", BICEP)
+    assert "value: '" not in re.sub(r"value: '(8000|3000|0\.0\.0\.0|ws://localhost:8080/domains-only|1)'", "", BICEP)
 
 
 def test_limited_rights_mode_needs_no_role_assignments():
@@ -316,3 +316,11 @@ def test_data_share_mount_lets_sqlite_open_its_databases():
     assert "nobrl" in BICEP
     # nobrl is only safe while each app writing SQLite runs a single replica.
     assert BICEP.count("maxReplicas: 1") >= 3
+
+
+def test_certstream_feed_has_room_to_keep_up():
+    # 0.25 vCPU fell behind the public CT logs on Azure; hunter + feed must be an allowed pair.
+    assert "param certstreamCpu string = '0.75'" in BICEP
+    assert "param certstreamMemory string = '1.5Gi'" in BICEP
+    assert "param hunterCpu string = '0.25'" in BICEP and "param hunterMemory string = '0.5Gi'" in BICEP
+    assert "GOMAXPROCS" in BICEP

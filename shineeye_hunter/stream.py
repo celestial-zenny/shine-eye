@@ -62,6 +62,9 @@ async def stream_domains(
                 async for message in ws:
                     for domain in extract_domains(message):
                         yield domain
+                    # While messages are queued, recv() never waits, so give the keepalive
+                    # task a turn; otherwise pings go unanswered on a slow CPU.
+                    await asyncio.sleep(0)
             if on_status:
                 on_status(f"stream closed by server; reconnecting in {backoff:.0f}s")
         except asyncio.CancelledError:
