@@ -136,7 +136,7 @@ listed and can be retried. A hit is an automatic score, not a confirmed fake: re
 ### Dismissing false positives: `shineeye hits`
 
 The scorer works on the address alone, so it also flags names that only look like INEC's, such as
-other countries' statistics offices (INEC is also the Spanish abbreviation for one) or words that
+statistics offices in Spanish-speaking countries, several of which are also called INEC, or words that
 contain "nec". A team member reviews each flagged address and dismisses the ones that are not fakes.
 The address stays in the local database and can be restored, but `shineeye sync` leaves it off
 the dashboard. The reviewer's name and note stay on the machine.
