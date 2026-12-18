@@ -132,7 +132,8 @@ Commit, push, and redeploy (the steps above). `voices/README.md` has the details
 7. Build the review page, so flags can be dismissed from a browser. It must sit behind a login,
    and it has to send dismissals to the hunter's sync (as `--remote` does), not only edit Supabase,
    or the next sync puts them back.
-8. Delete old branches on GitHub (Branches page, the bin icon) once their pull requests are merged.
+8. Feature briefs for what to build next are in `docs/briefs/`.
+9. Delete old branches on GitHub (Branches page, the bin icon) once their pull requests are merged.
 
 ## Rules the project keeps
 
