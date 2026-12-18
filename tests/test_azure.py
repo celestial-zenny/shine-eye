@@ -319,8 +319,9 @@ def test_data_share_mount_lets_sqlite_open_its_databases():
 
 
 def test_certstream_feed_has_room_to_keep_up():
-    # 0.25 vCPU fell behind the public CT logs on Azure; hunter + feed must be an allowed pair.
+    # 0.25 vCPU fell behind the public CT logs on Azure, for the feed and for the hunter.
+    # Together they must be an allowed pair (here 1.5 vCPU, 3 GiB).
     assert "param certstreamCpu string = '0.75'" in BICEP
     assert "param certstreamMemory string = '1.5Gi'" in BICEP
-    assert "param hunterCpu string = '0.25'" in BICEP and "param hunterMemory string = '0.5Gi'" in BICEP
+    assert "param hunterCpu string = '0.75'" in BICEP and "param hunterMemory string = '1.5Gi'" in BICEP
     assert "GOMAXPROCS" in BICEP
