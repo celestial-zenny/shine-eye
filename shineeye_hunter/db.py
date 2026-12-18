@@ -129,3 +129,74 @@ def read_day_stats(conn: sqlite3.Connection, days: int = 7) -> list[dict]:
         "SELECT day, checked, top_score, last_seen FROM hunter_days ORDER BY day DESC LIMIT ?", (days,)
     ).fetchall()
     return [{"day": d, "checked": c, "top_score": t, "last_seen": s} for d, c, t, s in rows]
+
+
+# ---- Dismissed hits: flagged addresses a team member reviewed and found not to be fakes ------
+# The hit itself stays in `hits` (so a restore is possible and the record is complete); sync
+# leaves dismissed addresses off the public dashboard. Reviewer names and notes stay local.
+
+DISMISS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS dismissed_hits (
+    domain        TEXT PRIMARY KEY,
+    reviewer      TEXT NOT NULL,
+    note          TEXT NOT NULL,
+    dismissed_at  TEXT NOT NULL
+)
+"""
+
+
+def canonical_domain(domain: str) -> str:
+    """Lower case, no trailing dot, and punycode (xn--) labels shown as Unicode, as the hunter stores them."""
+    domain = domain.strip().strip(".").lower()
+    if domain.isascii() and "xn--" in domain:
+        try:
+            return domain.encode("ascii").decode("idna")
+        except UnicodeError:
+            return domain
+    return domain
+
+
+def punycode(domain: str) -> str:
+    """ASCII form of ``domain`` for typing in a terminal; ``domain`` itself if it can't be encoded."""
+    try:
+        return domain.encode("idna").decode("ascii")
+    except UnicodeError:
+        return domain
+
+
+class Dismissals:
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.conn = conn
+        self.conn.execute(DISMISS_SCHEMA)
+        self.conn.commit()
+
+    def dismiss(self, domain: str, reviewer: str, note: str, at: datetime | None = None) -> str:
+        domain = canonical_domain(domain)
+        at = at or datetime.now(timezone.utc)
+        self.conn.execute(
+            """
+            INSERT INTO dismissed_hits (domain, reviewer, note, dismissed_at) VALUES (?, ?, ?, ?)
+            ON CONFLICT(domain) DO UPDATE SET
+                reviewer = excluded.reviewer, note = excluded.note, dismissed_at = excluded.dismissed_at
+            """,
+            (domain, reviewer.strip(), note.strip(), at.isoformat(timespec="seconds")),
+        )
+        self.conn.commit()
+        return domain
+
+    def restore(self, domain: str) -> bool:
+        cur = self.conn.execute("DELETE FROM dismissed_hits WHERE domain = ?", (canonical_domain(domain),))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def all(self) -> dict[str, dict]:
+        rows = self.conn.execute("SELECT domain, reviewer, note, dismissed_at FROM dismissed_hits").fetchall()
+        return {d: {"reviewer": r, "note": n, "dismissed_at": t} for d, r, n, t in rows}
+
+
+def read_dismissed(conn: sqlite3.Connection) -> set[str]:
+    """Dismissed domains; empty if nobody has dismissed one in this database."""
+    exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'dismissed_hits'").fetchone()
+    if not exists:
+        return set()
+    return {d for (d,) in conn.execute("SELECT domain FROM dismissed_hits")}

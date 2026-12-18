@@ -133,6 +133,29 @@ crt.sh is slow and often answers 502 or an empty page; both count as a failed se
 listed and can be retried. A hit is an automatic score, not a confirmed fake: review it with
 `shineeye takedown review` before calling it one.
 
+### Dismissing false positives: `shineeye hits`
+
+The scorer works on the address alone, so it also flags names that only look like INEC's, such as
+other countries' statistics offices (INEC is also the Spanish abbreviation for one) or words that
+contain "nec". A team member reviews each flagged address and dismisses the ones that are not fakes.
+The address stays in the local database and can be restored, but `shineeye sync` leaves it off
+the dashboard. The reviewer's name and note stay on the machine.
+
+```bash
+shineeye hits list                     # flagged addresses waiting for review, newest first
+shineeye hits dismiss lilnectarine-birthday.pages.dev --reviewer Zenny --note "birthday page; 'nectarine' contains 'nec'"
+shineeye hits restore lilnectarine-birthday.pages.dev
+```
+
+An address with accents is listed with an `xn--` form that can be typed instead. If a page scan of
+the address found a site, that site is reviewed with `shineeye takedown review` instead.
+
+On Azure, run them inside the hunter container, which finds its database by itself:
+
+```bash
+az containerapp exec -g "$RG" -n shineeye-hunter --container hunter --command "shineeye hits list"
+```
+
 ## Try it offline in one command: `shineeye demo`
 
 ```bash
