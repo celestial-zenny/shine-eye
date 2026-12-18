@@ -67,8 +67,8 @@ How to work in this repo from a cloud session (learned the hard way):
 - Submission needs: problem description, working prototype, technical notes, testing evidence
   with honest limitations, a privacy and safety note, and a 2-minute video.
 - Microsoft Azure is required: the organisers said on a call that every team must use it, and
-  they provide Azure credits. The credits are still pending, so the backend is prepared for Azure
-  (`Dockerfile`, `infra/`, `docs/azure.md`) but not deployed yet.
+  they provide Azure credits. Deployed on 18 Dec 2026 to `rg-ai4elections-team-ShineEye`
+  (South Africa North, Contributor only, `infra/limited.bicepparam`).
 
 ## Hard rules (never break these)
 
@@ -176,7 +176,7 @@ How to work in this repo from a cloud session (learned the hard way):
   its missing lines. Igala is chosen from the language menu only (no detection markers).
   Pidgin, Yoruba and Igbo have no clips (MMS voice). Only add clips from speakers who agreed in
   writing.
-- Azure readiness (not deployed; waiting for credits): one `Dockerfile` (Python 3.12, Chromium,
+- Azure (deployed 18 Dec 2026; WhatsApp not connected): one `Dockerfile` (Python 3.12, Chromium,
   ffmpeg, CPU CLIP; MMS packages only with `--build-arg INSTALL_VOICE=true`, no weights baked in)
   with roles from `docker/entrypoint.sh`: `bot`, `hunter` (runs `shineeye sync` every
   `SHINEEYE_SYNC_EVERY` s when Supabase secrets are set), `sync`, or any command. Working files on
@@ -332,9 +332,9 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 4. Dashboard (Next.js on Vercel, Supabase Postgres): overview, campaign view, takedown
    status, and the official INEC links registry. Deployed (Vercel + Supabase); waiting for the
    first real sync. No threat map (hosting locations would need IP lookups).
-5. Azure (required by the organisers; credits pending): deploy the bot and hunter to Azure
-   Container Apps with `infra/main.bicep` following `docs/azure.md`, keeping Vercel and
-   Supabase until we switch. Then, if time allows: AI Vision OCR so people can forward a
+5. Azure (required by the organisers; deployed 18 Dec 2026): the bot, hunter and dashboard run on Azure
+   Container Apps (`infra/main.bicep`, `docs/azure.md`); Vercel and Supabase stay. Still to do:
+   connect a WhatsApp number. Then, if time allows: AI Vision OCR so people can forward a
    screenshot of a scam message, and AI Speech `en-NG` as the English fallback voice (recorded
    clips first, MMS for the other languages).
 6. Stretch only if everything above works: voice-note input (branch `feature/voice-input`), browser
