@@ -88,7 +88,7 @@ Microsoft's compiler checks the template in CI.
 
 | Azure service | Role in ShineEye |
 | --- | --- |
-| Container Apps | Runs the WhatsApp bot (always on, public HTTPS, health probes) and the hunter (always on, no public access, with its certificate feed as a sidecar) |
+| Container Apps | Runs the WhatsApp bot (always on, public HTTPS, health probes), the hunter (always on, no public access, with its certificate feed as a sidecar) and the dashboard |
 | Container Registry | Stores the ShineEye image (one image, several roles) |
 | Azure Files and Blob Storage | Working data (SQLite, screenshots, packs) and a private evidence container |
 | Key Vault | Every secret (WhatsApp, Supabase, hashing salt), read by the apps through a managed identity |
@@ -97,11 +97,13 @@ Microsoft's compiler checks the template in CI.
 Step-by-step deployment, costs and the planned Azure AI features (Vision OCR for screenshots of scam
 messages, AI Speech `en-NG` voices) are in [`docs/azure.md`](../azure.md).
 
-**Deployment status:** not deployed. The organisers' Azure access had not arrived by 14 December
-2026, 02:00 WAT. The deployment is ready: CI compiles `infra/main.bicep` and builds both container
-images, and `docs/azure.md` covers accounts with full rights and Contributor-only accounts. Until then
-the dashboard runs on Vercel and the hunter runs on the team lead's laptop. The bot runs only in
-simulation, because we have no WhatsApp test number yet (see [testing](testing.md)).
+**Deployment status:** deployed on 18 December 2026 to the hackathon's Azure resource group in
+South Africa North, with Contributor rights only (`infra/limited.bicepparam`, see `docs/azure.md`
+section 2.9). The dashboard is at https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io. The hunter
+watches new certificates and syncs to Supabase every 10 minutes. The bot is deployed, but WhatsApp
+is not connected because we have no Meta number yet, so it is still tested only on simulated
+webhooks (see [testing](testing.md)). Screenshot reading and voice-note transcription are built but
+switched off. The Vercel copy of the dashboard stays up.
 
 ## Running it
 

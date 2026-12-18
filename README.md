@@ -4,7 +4,9 @@ ShineEye finds fake INEC websites soon after they go online, and lets voters che
 WhatsApp before they trust it. Built for the #AI4Elections Hackathon 2026, Track 4 (electoral
 cybersecurity), brief 4C.
 
-Live dashboard: https://shine-eye-ng.vercel.app
+Live dashboard on Microsoft Azure: https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
+
+Copy on Vercel: https://shine-eye-ng.vercel.app
 
 ## The problem
 

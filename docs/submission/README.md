@@ -22,8 +22,8 @@ sites, network off), `python eval/run_eval.py` (accuracy on the frozen test sets
 | | |
 | --- | --- |
 | Repository | https://github.com/celestial-zenny/shine-eye |
-| Azure deployment | Not deployed yet: the hackathon's Azure access had not arrived by 14 December 2026, 02:00 WAT. Everything is ready to deploy ([docs/azure.md](../azure.md)), and CI compiles the Azure templates and builds the container images on every change. |
-| Public dashboard (Vercel, until Azure access arrives) | https://shine-eye-ng.vercel.app |
+| Azure deployment (dashboard) | https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io |
+| Same dashboard on Vercel | https://shine-eye-ng.vercel.app |
 
 ## ShineEye in one paragraph
 

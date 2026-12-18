@@ -40,7 +40,7 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
   scan cache keyed by URL hash.
 - **Purpose limitation:** bot data is never read by the sync or published.
 - **Third parties:** Meta (WhatsApp Cloud API) processes every message. Supabase (London) and Vercel
-  host only website evidence. Azure will host the bot and hunter. No message goes to an outside AI
+  host only website evidence. Azure hosts the bot, the hunter and the dashboard. No message goes to an outside AI
   service.
 - **Nigeria Data Protection Act 2023:** we believe the bot processes personal data (phone numbers)
   only in transit, with nothing personal stored. We have **not** had a legal review. The
@@ -63,7 +63,8 @@ Likelihood and impact: Low / Medium / High, the team's judgement.
 - **Takedown contacts are unverified,** and live RDAP/WHOIS lookups have not been tested.
 - **Single instance:** rate limits and duplicate detection are in memory.
 - **The official links registry is our own** (INEC publishes none). `inec.gov.ng` could not be confirmed and was dropped from it on 11 Dec 2026.
-- **Not deployed on Azure yet** at the time of writing (credits pending).
+- **WhatsApp is not connected on Azure.** The bot is deployed there, but we have no Meta number yet, so it
+  answers no real messages.
 - **No outside security or legal review.**
 
 ## 5. Conditions for further testing
