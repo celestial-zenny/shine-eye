@@ -419,7 +419,7 @@ memory, raise it to 1 vCPU / 2 GiB (roughly +$13 in South Africa North).
 
 6.1 is built and tested offline; 6.2 is a plan only. Both need a working bot on Azure first.
 
-### 6.1 Check a screenshot of a scam message (Azure AI Document Intelligence): built, not yet live
+### 6.1 Check a screenshot of a scam message (Azure AI Document Intelligence): waiting for the organisers to register Microsoft.CognitiveServices
 
 People often forward a *screenshot* of a scam message, not the text. The bot can now read it
 (`bot/ocr.py`, `tests/test_ocr.py`); it is off until an OCR resource and its key are set.
