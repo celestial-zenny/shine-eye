@@ -94,9 +94,11 @@ The dashboard is laid out like an examiner's bench for forged web addresses.
 ### 1. Supabase
 
 1. Create a project (the free tier is enough).
-2. Apply the migration in `supabase/migrations/`: paste it into the SQL editor, or run
-   `supabase link` then `supabase db push` from this folder with the Supabase CLI. It creates the tables, two views, read-only RLS
+2. Apply the migrations in `supabase/migrations/`, oldest first: paste each into the SQL editor, or run
+   `supabase link` then `supabase db push` from this folder with the Supabase CLI. They create the tables, two views, read-only RLS
    policies and a public `evidence` storage bucket (PNG, WebP and PDF only, 20 MB max).
+   `20261218000000_hunter_daily.sql` adds the hunter's daily totals for the stats strip. Until it is applied,
+   the strip stays hidden and `shineeye sync` prints a warning but still syncs everything else.
 3. From Project Settings > API, note the project URL, the anon (publishable) key and the
    service_role (secret) key.
 

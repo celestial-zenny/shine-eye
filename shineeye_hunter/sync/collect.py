@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from shineeye_hunter.campaigns import FingerprintStore, cluster
+from shineeye_hunter.db import read_day_stats
 from shineeye_hunter.scorer import FLAG_THRESHOLD, is_whitelisted, score_domain
 from shineeye_hunter.takedown.cases import CaseStore
 
@@ -49,6 +50,8 @@ class Snapshot:
     sites: list[dict] = field(default_factory=list)
     campaigns: list[dict] = field(default_factory=list)
     official_links: list[dict] = field(default_factory=list)
+    # Daily totals from the hunter (counts only). Sent apart from the tables above and never pruned.
+    hunter_days: list[dict] = field(default_factory=list)
     uploads: list[Upload] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -215,6 +218,11 @@ def collect(db: str | Path, *, screenshots: str | Path = DEFAULT_SCREENSHOTS, re
         snap.sites.append(row)
 
     _collect_domains(snap, _read_hits(db), shown, rejected_hosts)
+    conn = sqlite3.connect(str(db))
+    try:
+        snap.hunter_days = read_day_stats(conn)
+    finally:
+        conn.close()
     snap.sites.sort(key=lambda s: s["id"])
     return snap
 

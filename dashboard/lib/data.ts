@@ -1,7 +1,7 @@
 // Reads the dashboard tables from Supabase's REST API on the server only.
 // The anon key never reaches the browser, and it can only SELECT (row level security).
 
-import { type DayCount, type Status, storageUrl } from "./format";
+import { type DayCount, type HunterDay, type Status, storageUrl } from "./format";
 
 export const REVALIDATE_SECONDS = 60;
 
@@ -131,4 +131,9 @@ export function getTakedowns() {
 
 export function getOfficialLinks() {
   return get<OfficialLink[]>("official_links?select=*&order=name");
+}
+
+/** The hunter's daily totals, newest first. A project without the hunter_daily table yet reads as unavailable. */
+export function getHunterDays() {
+  return get<HunterDay[]>("hunter_daily?select=day,checked,top_score,last_seen&order=day.desc&limit=8");
 }

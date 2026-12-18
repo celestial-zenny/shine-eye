@@ -21,7 +21,8 @@ from shineeye_hunter.sync.collect import Snapshot
 
 BUCKET = "evidence"
 CHUNK = 500
-CONFLICT_KEYS = {"campaigns": "id", "sites": "id", "domains": "domain", "official_links": "domain"}
+CONFLICT_KEYS = {"campaigns": "id", "sites": "id", "domains": "domain", "official_links": "domain",
+                 "hunter_daily": "day"}
 PRUNE_ORDER = ("domains", "sites", "campaigns", "official_links")  # sites go before the campaigns they point at
 FILE_PREFIXES = ("screenshots", "packs")
 
@@ -126,3 +127,15 @@ def run_sync(snapshot: Snapshot, client: SupabaseClient, *, sync_id: str | None 
     counts = {**snapshot.counts(), "files_uploaded": uploaded}
     client.insert("sync_runs", {"id": sync_id, "synced_at": now.isoformat(timespec="seconds"), "counts": counts})
     return {"sync_id": sync_id, **counts}
+
+
+def push_day_stats(snapshot: Snapshot, client: SupabaseClient) -> int:
+    """Upsert the hunter's daily totals. Returns how many days were sent.
+
+    Kept apart from ``run_sync`` so the totals still go out while nothing has
+    been flagged, and so a project without the hunter_daily table yet only
+    loses the stats strip, not the whole sync.
+    """
+    if snapshot.hunter_days:
+        client.upsert("hunter_daily", snapshot.hunter_days)
+    return len(snapshot.hunter_days)

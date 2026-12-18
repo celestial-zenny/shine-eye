@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from shineeye_hunter import __version__
-from shineeye_hunter.db import HitStore
+from shineeye_hunter.db import DayStats, HitStore
 from shineeye_hunter.scorer import FLAG_THRESHOLD, ScoreResult, score_domain
 from shineeye_hunter.stream import DEFAULT_URL, iterate, stream_domains
 
@@ -98,6 +98,8 @@ def run_test_mode(console: Console) -> int:
 
 async def hunt(args: argparse.Namespace, console: Console) -> None:
     store = HitStore(args.db)
+    # Daily totals for the dashboard, from the live feed only: a file of test domains is not "checked today".
+    stats = None if args.input else DayStats(store.conn)
     recent: OrderedDict[str, None] = OrderedDict()  # cert renewals repeat a lot
     processed = flagged = 0
 
@@ -126,6 +128,8 @@ async def hunt(args: argparse.Namespace, console: Console) -> None:
                     recent.popitem(last=False)
 
                 result = score_domain(domain)
+                if stats is not None:
+                    stats.add(result.score)
                 if result.score < args.min_score:
                     continue
                 new = store.save(result)
@@ -134,6 +138,8 @@ async def hunt(args: argparse.Namespace, console: Console) -> None:
                 if new or args.show_repeats:
                     console.print(render_hit(result, new))
         finally:
+            if stats is not None:
+                stats.flush()
             store.close()
     status(f"done: {processed:,} domains scanned, {flagged} new hits saved to {args.db}")
 

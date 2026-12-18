@@ -167,3 +167,41 @@ export function compareToOfficial(host: string, official: string[]): Comparison 
   }
   return { kind: "none", segments: [{ text: fake, mark: "same" }] };
 }
+
+// ---- Stats strip: the hunter's daily totals -------------------------------------------------
+
+export type HunterDay = { day: string; checked: number; top_score: number; last_seen: string };
+
+export type HunterSummary = {
+  latest: HunterDay;
+  isToday: boolean;
+  weekChecked: number;
+  lastSeen: string;
+  /** The hunter has not reported for longer than a couple of syncs. */
+  stale: boolean;
+};
+
+export const STALE_AFTER_MINUTES = 30;
+
+/** Totals for the strip, or null when the hunter has never reported. `rows` may come in any order. */
+export function summarizeHunter(rows: HunterDay[], now: Date): HunterSummary | null {
+  if (!rows.length) return null;
+  const sorted = [...rows].sort((a, b) => b.day.localeCompare(a.day));
+  const latest = sorted[0];
+  const lagosToday = new Intl.DateTimeFormat("en-CA", { timeZone: LAGOS }).format(now);
+  const weekStart = new Date(Date.parse(`${lagosToday}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
+  const lastSeen = sorted.map((r) => r.last_seen).reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b));
+  return {
+    latest,
+    isToday: latest.day === lagosToday,
+    weekChecked: sorted.filter((r) => r.day >= weekStart).reduce((sum, r) => sum + r.checked, 0),
+    lastSeen,
+    stale: now.getTime() - Date.parse(lastSeen) > STALE_AFTER_MINUTES * 60_000,
+  };
+}
+
+export function formatTime(iso: string): string {
+  const text = new Intl.DateTimeFormat("en-GB", { timeZone: LAGOS, hour: "2-digit", minute: "2-digit" })
+    .format(new Date(iso));
+  return `${text} WAT`;
+}

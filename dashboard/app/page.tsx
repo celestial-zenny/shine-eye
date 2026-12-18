@@ -5,8 +5,9 @@ import { DetectionsChart } from "@/components/DetectionsChart";
 import { Domain } from "@/components/Domain";
 import { Funnel } from "@/components/Funnel";
 import { Specimen } from "@/components/Specimen";
+import { StatsStrip } from "@/components/StatsStrip";
 import { ScoreMeter, StatusBadge } from "@/components/StatusBadge";
-import { getCounts, getDailyDetections, getLatestDomains, getOfficialLinks } from "@/lib/data";
+import { getCounts, getDailyDetections, getHunterDays, getLatestDomains, getOfficialLinks } from "@/lib/data";
 import { fillDays, formatDateTime } from "@/lib/format";
 
 export const revalidate = 60;
@@ -16,8 +17,8 @@ const FALLBACK_OFFICIAL = ["inecnigeria.org", "cvr.inecnigeria.org", "inecelecti
 
 export default async function OverviewPage() {
   const since = fillDays([], new Date())[0].day;
-  const [counts, latest, daily, links] = await Promise.all([
-    getCounts(), getLatestDomains(20), getDailyDetections(since), getOfficialLinks(),
+  const [counts, latest, daily, links, hunter] = await Promise.all([
+    getCounts(), getLatestDomains(20), getDailyDetections(since), getOfficialLinks(), getHunterDays(),
   ]);
   const official = links.ok && links.data.length
     ? [...links.data].sort((a, b) => Number(!a.last_checked) - Number(!b.last_checked)).map((l) => l.domain)
@@ -58,6 +59,8 @@ export default async function OverviewPage() {
           )
         )}
       </section>
+
+      {hunter.ok && <StatsStrip days={hunter.data} now={new Date()} />}
 
       <section className="checks" aria-labelledby="checks-title">
         <h2 id="checks-title">How to tell a real INEC website</h2>

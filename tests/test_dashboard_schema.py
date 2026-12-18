@@ -108,3 +108,15 @@ def test_deleting_a_campaign_keeps_its_sites(psql):
 def test_evidence_bucket_is_public(psql):
     assert psql("select public, allowed_mime_types from storage.buckets where id = 'evidence'").stdout.strip() \
         == "t|{image/png,image/webp,application/pdf}"
+
+
+def test_hunter_daily_is_public_to_read_and_upserted_by_sync(psql):
+    upsert = ("insert into hunter_daily values ('2026-12-18', {n}, 31, '2026-12-18T13:35Z') "
+              "on conflict (day) do update set checked = excluded.checked")
+    psql(upsert.format(n=100), role="service_role")
+    psql(upsert.format(n=250), role="service_role")
+    assert psql("select day, checked, top_score from hunter_daily", role="anon").stdout.strip() == "2026-12-18|250|31"
+    result = psql(upsert.format(n=1), role="anon", check=False)
+    assert result.returncode != 0 and "permission denied" in result.stderr
+    bad = psql("insert into hunter_daily values ('2026-12-19', 1, 101, now())", role="service_role", check=False)
+    assert bad.returncode != 0
