@@ -98,6 +98,7 @@ en:
     language_menu: "Send the name of a language to get replies in it: {languages}. Send auto to let me pick from your message."
     language_set: "OK, I will reply in {language}. Send language to change it."
     language_auto: "OK, I will reply in the language of your message. Send language to change it."
+    screenshot_read: "I read the text in your picture to check it. The picture was not kept."
   spoken:
     reasons:
       official_link: "The link is an official INEC website."
@@ -155,6 +156,7 @@ pcm:
     language_menu: "Send di name of di language wey you want make I dey take reply you: {languages}. Send auto make I pick am from your message."
     language_set: "Oya, I go dey reply you for {language}. Send language if you wan change am."
     language_auto: "Oya, I go dey reply for di language wey you take write. Send language if you wan change am."
+    screenshot_read: "I read di writing for your picture make I check am. I no keep di picture."
   spoken:
     reasons:
       official_link: "Di link na INEC official website."
@@ -176,7 +178,8 @@ ha:
     english_backup: false
     voice: "facebook/mms-tts-hau"
     untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
-                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
+                   messages.screenshot_read]
   verdict:
     SAFE: "✅ BABU MATSALA: mahaɗin INEC na hukuma ne"
     SUSPICIOUS: "⚠️ AKWAI SHAKKU: a yi hankali"
@@ -215,7 +218,8 @@ yo:
     english_backup: false
     voice: "facebook/mms-tts-yor"
     untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
-                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
+                   messages.screenshot_read]
   verdict:
     SAFE: "✅ Ó DÁA: ìjápọ̀ INEC tòótọ́ ni"
     SUSPICIOUS: "⚠️ Ẹ ṢỌ́RA: ó ní àmì ẹ̀tàn"
@@ -254,7 +258,8 @@ ig:
     english_backup: false
     voice: "facebook/mms-tts-ibo"
     untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
-                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
+                   messages.screenshot_read]
   verdict:
     SAFE: "✅ Ọ DỊ MMA: njikọ INEC n'ezie"
     SUSPICIOUS: "⚠️ Ọ DỊ ENYO: kpachara anya"
@@ -296,7 +301,8 @@ ff:
     english_backup: true
     voice: ""
     untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
-                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
+                   messages.screenshot_read]
   verdict:
     SAFE: "✅ ALAA BONE: jokkorde INEC laamu"
     SUSPICIOUS: "⚠️ ƁALDE SIKKE: reen hoore maa"
@@ -335,7 +341,8 @@ efi:
     english_backup: true
     voice: ""
     untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
-                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
+                   messages.screenshot_read]
   verdict:
     SAFE: "✅ IDỤHE MFỊNA: link INEC eke akpanikọ"
     SUSPICIOUS: "⚠️ KPEME IDEM: enyene ndịk"

@@ -94,9 +94,10 @@ class Bot:
             log.info("screenshot not read: %s", type(exc).__name__)
         return ""
 
-    def check(self, text: str, language: str | None = None) -> tuple[Verdict, str]:
-        """Check ``text``; ``language`` (a picked reply language) beats detection."""
-        verdict = self.checker.check(text)
+    def check(self, text: str, language: str | None = None, screenshot: bool = False) -> tuple[Verdict, str]:
+        """Check ``text``; ``language`` (a picked reply language) beats detection. ``screenshot``: the
+        text was read from a picture."""
+        verdict = self.checker.check(text, screenshot=screenshot)
         if language:
             verdict.language = language
         return verdict, self.translations.reply(verdict.language, verdict.verdict, verdict.reasons)
@@ -128,9 +129,11 @@ class Bot:
         if not self.limiter.allow(who):
             log.info("rate limited sender=%s", who)
             return plain(self.translations.message(language, "rate_limited"), key="rate_limited")
+        read_picture = False
         if message.kind == "image":
             # Check the caption and the text in the picture together.
             screenshot = self.read_image(message)
+            read_picture = bool(screenshot)
             if screenshot:
                 message = IncomingMessage(message.id, message.sender, message.kind,
                                           f"{message.text}\n{screenshot}".strip())
@@ -152,7 +155,7 @@ class Bot:
             self.store.record(who, "LANGUAGE", self.store.get_language(who) or "auto")
             log.info("language command sender=%s", who)
             return plain(command_reply, self.store.get_language(who) or language)
-        verdict, reply = self.check(message.text, chosen)
+        verdict, reply = self.check(message.text, chosen, screenshot=read_picture)
         self.store.record(who, verdict.verdict, verdict.language)
         log.info("checked sender=%s verdict=%s language=%s links=%d",
                  who, verdict.verdict, verdict.language, len(verdict.links))
@@ -169,6 +172,8 @@ class Bot:
             shown = heard if len(heard) <= 300 else heard[:297].rstrip() + "…"
             shown = _DOMAIN.sub(lambda m: m.group(0).replace(".", "[.]"), shown)  # never a tappable link
             reply = f"🎙️ “{shown}”\n\n{reply}"
+        if read_picture:  # say what happened to the picture, after the verdict (text reply only)
+            reply = f"{reply}\n🖼️ {self.translations.message(verdict.language, 'screenshot_read')}"
         return Reply(reply, speech, voice_language, clips)
 
     def reply_to(self, message: IncomingMessage) -> str:

@@ -13,3 +13,6 @@ param deployDashboard = true
 param imageTag = ''
 param enableSupabaseSync = true
 param syncEverySeconds = 600
+// Reads forwarded screenshots for the bot (Azure AI Document Intelligence, free F0 tier: one per
+// subscription; if the deploy says one exists, pass ocrSku=S0). See docs/azure.md, 6.1.
+param enableOcr = true

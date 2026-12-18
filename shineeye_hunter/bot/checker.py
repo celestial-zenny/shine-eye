@@ -287,7 +287,9 @@ class Checker:
             self.store.put_scan(url, link.scan)
         return link
 
-    def check(self, text: str) -> Verdict:
+    def check(self, text: str, screenshot: bool = False) -> Verdict:
+        """``screenshot``: ``text`` was read from a picture (the statement check then ignores the
+        phone's clock and date chips)."""
         links = [self.check_link(url) for url in extract_urls(text)]
         unofficial = [link for link in links if not link.official]
 
@@ -314,7 +316,7 @@ class Checker:
                 ranked.append((match.points, match.rule, {}))
 
         language = self.classifier.detect_language(text)
-        statement = self.statements.check(text) if self.statements and language in CHECK_LANGUAGES else None
+        statement = self.statements.check(text, screenshot) if self.statements and language in CHECK_LANGUAGES else None
         statement_level, info = 0, []  # info: shown only when nothing else is wrong
         if statement is not None:
             release = {"release": describe(statement.statement), "url": statement.statement.url} \
