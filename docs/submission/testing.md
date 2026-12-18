@@ -66,6 +66,35 @@ What these numbers hide:
   drafts, 14 to 16 per language. Treat the per-language figures as a smoke test.
 - **Clone detection is not measured** (page scanning was off).
 
+## First live run on Azure (18 December 2026)
+
+The test sets above are three-quarters lookalikes. The live certificate feed is the opposite: almost
+every new address is an ordinary website. So the real question is how many flags turn out to be fakes.
+
+In its first afternoon on Azure the hunter flagged **5 addresses** between 13:04 and 14:21 UTC.
+**None was a fake INEC site.** A team member judged 4 to be false alarms and 1 is still to be checked:
+
+| Address | Score | Why it was flagged | Review |
+| --- | --- | --- | --- |
+| `ftp.portál-inicio-lóginmx.com` | 45 | Spanish *inicio* is one letter from *inec*; accented letters; "portal" | Not INEC: a Spanish-language login page, judged from the name |
+| `www.ineckwara.org` | 40 | Contains *inec* | Not a fake: opened by a team member, an expired domain on a parking page with no INEC content |
+| `lilnectarine-birthday.pages.dev` | 50 | *nectarine* contains *nec*; free hosting | Not INEC: a birthday page, judged from the name |
+| `inecnacional.org` | 40 | Contains *inec* | **Not yet reviewed.** Probably a Latin American statistics office (several are called INEC) |
+| `linecycle.site` | 50 | *linecycle* contains *inec*; .site ending | Not INEC, judged from the name |
+
+- **Precision on the live feed so far: 0 of 5.** Five flags are far too few for a rate, but the
+  direction is clear. A 4% false-alarm rate on the test set becomes a stream of false flags when it
+  applies to over a million ordinary addresses a day, and real fakes are rare.
+- **Volume:** the hunter counted 1,090,745 new addresses on 18 December up to 14:28 UTC. Counting
+  started only when that version was deployed, part-way through the window above, so the two numbers
+  can't be divided into a per-address rate.
+- **What it means:** every flag is a lead for a person to check, never a verdict. The dashboard says
+  "Flagged (automatic, not reviewed)", and `shineeye hits dismiss` takes a false alarm off it. The
+  scorer was not changed to dodge these five; that would be tuning against the data we report.
+- **What would help:** a page scan of each flag before it is shown (a parked or unrelated page drops
+  out), and fewer points for *inec* inside a longer ordinary word (*nectarine*, *linecycle*). Neither
+  is built or measured yet.
+
 ## Offline end-to-end demo
 
 `shineeye demo` runs the whole pipeline in about 20 seconds with **no network**: 22 synthetic
