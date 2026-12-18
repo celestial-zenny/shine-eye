@@ -179,7 +179,17 @@ code, .hash { font-family: var(--mono); font-size: 0.875em; }
 }
 @media (min-width: 60rem) { .hero { padding-top: 3rem; padding-bottom: 3.25rem; gap: 2.25rem; } }
 .hero-intro { max-width: 46rem; }
-.hero-empty { color: var(--ink-muted); }
+.hero-empty {
+  max-width: var(--measure);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.25rem 1rem;
+  color: var(--ink-muted);
+}
+@media (min-width: 40rem) { .hero-empty { padding: 1.5rem 2rem 1.25rem; } }
+.hero-empty p { margin: 0 0 0.6rem; }
+.hero-empty .hero-empty-title { color: var(--ink); font-weight: 700; font-size: 1.15rem; }
 
 /* The specimen: one suspect address under examination. */
 .specimen {
