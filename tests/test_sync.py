@@ -21,7 +21,7 @@ pytest.importorskip("yaml")
 from shineeye_hunter import sync_cli
 from shineeye_hunter.campaigns import Fingerprint, FingerprintStore
 from shineeye_hunter.cli import main
-from shineeye_hunter.db import HitStore
+from shineeye_hunter.db import DayStats, HitStore
 from shineeye_hunter.scorer import score_domain
 from shineeye_hunter.sync import SupabaseClient, SupabaseError, collect, public_url, run_sync
 from shineeye_hunter.takedown.cases import CaseStore
@@ -368,3 +368,38 @@ def test_legacy_jwt_keys_also_go_in_authorization():
     client = SupabaseClient("https://x.supabase.co", "eyJlegacy", transport=httpx.MockTransport(handler))
     client.http.get("/rest/v1/sites")
     assert seen["authorization"] == "Bearer eyJlegacy"
+
+
+def add_day_stats(db, checked=3, top=31):
+    store = HitStore(db)
+    stats = DayStats(store.conn)
+    at = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+    for i in range(checked):
+        stats.add(top if i == 0 else 1, at)
+    stats.flush()
+    store.close()
+
+
+def test_cli_sends_hunter_totals_with_the_sync(world, cli_fake, capsys):
+    add_day_stats(world["db"])
+    assert main(["sync", "--db", str(world["db"]), "--no-files"]) == 0
+    assert cli_fake.tables["hunter_daily"] == {
+        "2026-12-18": {"day": "2026-12-18", "checked": 3, "top_score": 31, "last_seen": "2026-12-18T12:00:00+00:00"}}
+    assert "sync_id" not in cli_fake.tables["hunter_daily"]["2026-12-18"]  # never pruned
+
+
+def test_cli_sends_only_totals_while_nothing_is_flagged(tmp_path, cli_fake, capsys):
+    db = tmp_path / "quiet.db"
+    add_day_stats(db)
+    assert main(["sync", "--db", str(db)]) == 0
+    assert "left as is" in capsys.readouterr().out
+    assert set(cli_fake.tables) == {"hunter_daily"}  # flagged data on the dashboard untouched
+
+
+def test_missing_stats_table_does_not_fail_the_sync(world, cli_fake, capsys):
+    add_day_stats(world["db"])
+    cli_fake.fail_on = "POST /rest/v1/hunter_daily"
+    assert main(["sync", "--db", str(world["db"]), "--no-files"]) == 0
+    out = capsys.readouterr().out
+    assert "synced:" in out and "hunter totals not sent" in out and KEY not in out
+    assert len(cli_fake.tables["sites"]) == 5

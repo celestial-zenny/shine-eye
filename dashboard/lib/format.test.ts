@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compareToOfficial, fillDays, formatDate, formatDateTime, hostAndPath, plural, storageUrl, whatsappLink } from "./format.ts";
+import {
+  compareToOfficial, fillDays, formatDate, formatDateTime, formatTime, hostAndPath, plural, storageUrl, summarizeHunter, whatsappLink,
+} from "./format.ts";
 
 test("whatsappLink accepts international numbers only", () => {
   assert.equal(whatsappLink("+234 801 234 5678"), "https://wa.me/2348012345678");
@@ -95,4 +97,29 @@ test("compareToOfficial leaves unrelated and genuine domains unmarked", () => {
   assert.equal(compareToOfficial("gvly.xyz", OFFICIAL).kind, "none");
   assert.equal(compareToOfficial("example.com", []).kind, "none");
   assert.equal(compareToOfficial("inecnigeria.org", OFFICIAL).kind, "borrowed"); // never shown: official domains score 0
+});
+
+test("summarizeHunter totals the last 7 Lagos days and spots a silent hunter", () => {
+  const now = new Date("2026-12-18T13:40:00Z"); // 14:40 in Lagos
+  const rows = [
+    { day: "2026-12-11", checked: 1000, top_score: 50, last_seen: "2026-12-11T22:00:00Z" }, // 8 days ago: left out
+    { day: "2026-12-18", checked: 300, top_score: 31, last_seen: "2026-12-18T13:35:00Z" },
+    { day: "2026-12-12", checked: 20, top_score: 9, last_seen: "2026-12-12T23:00:00Z" },
+  ];
+  const s = summarizeHunter(rows, now)!;
+  assert.equal(s.latest.day, "2026-12-18");
+  assert.equal(s.isToday, true);
+  assert.equal(s.weekChecked, 320);
+  assert.equal(s.lastSeen, "2026-12-18T13:35:00Z");
+  assert.equal(s.stale, false);
+
+  const later = summarizeHunter(rows, new Date("2026-12-19T09:00:00Z"))!;
+  assert.equal(later.isToday, false);
+  assert.equal(later.stale, true);
+
+  assert.equal(summarizeHunter([], now), null);
+});
+
+test("formatTime shows Lagos time", () => {
+  assert.equal(formatTime("2026-12-18T13:35:00Z"), "14:35 WAT");
 });

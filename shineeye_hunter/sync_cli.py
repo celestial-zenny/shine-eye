@@ -47,7 +47,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     args = build_parser(prog).parse_args(argv)
     console = Console()
     try:
-        from shineeye_hunter.sync import SupabaseError, collect, run_sync
+        from shineeye_hunter.sync import SupabaseError, collect, push_day_stats, run_sync
     except ImportError as exc:
         console.print(f"[bold red]error:[/] sync needs extra packages ({exc.name} is missing): "
                       "pip install -r requirements-sync.txt")
@@ -67,18 +67,20 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         _n(counts["domains"], "flagged domain"), _n(counts["sites"], "scanned site"), _n(counts["campaigns"], "campaign"),
         f"{_n(counts['confirmed'], 'confirmed fake')} ({counts['taken_down']} down)",
         _n(counts["official_links"], "official link"), _n(len(snap.uploads), "file"),
+        _n(len(snap.hunter_days), "day") + " of hunter totals",
     ])
 
     if args.dry_run:
         if args.json:
-            data = {**snap.tables(), "files": [{"path": u.path, "content_type": u.content_type,
+            data = {**snap.tables(), "hunter_daily": snap.hunter_days, "files": [{"path": u.path, "content_type": u.content_type,
                                                 "bytes": len(u.data)} for u in snap.uploads]}
             print(json.dumps(data, indent=2))
         else:
             console.print(f"dry run, nothing sent: {summary}")
         return 0
 
-    if not counts["domains"] and not counts["sites"] and not args.allow_empty:
+    stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty
+    if stats_only and not snap.hunter_days:
         console.print(f"[bold red]error:[/] {args.db} has no flagged domains or scanned sites. Syncing it would "
                       "empty the dashboard; check --db, or pass --allow-empty if that is what you want")
         return 2
@@ -95,16 +97,27 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         console.print(f"[bold red]error:[/] {exc}")
         return 2
     try:
-        with console.status("syncing...") as status:
-            report = run_sync(snap, client, on_progress=lambda message: status.update(message))
-    except SupabaseError as exc:
-        console.print(f"[bold red]error:[/] {exc}")
-        console.print("[dim]Nothing was deleted; rows written before the error stay until the next sync.[/]")
-        return 1
-    except Exception as exc:  # network errors from httpx
-        console.print(f"[bold red]error:[/] {type(exc).__name__}: {exc}")
-        return 1
+        if not stats_only:
+            try:
+                with console.status("syncing...") as status:
+                    report = run_sync(snap, client, on_progress=lambda message: status.update(message))
+            except SupabaseError as exc:
+                console.print(f"[bold red]error:[/] {exc}")
+                console.print("[dim]Nothing was deleted; rows written before the error stay until the next sync.[/]")
+                return 1
+            except Exception as exc:  # network errors from httpx
+                console.print(f"[bold red]error:[/] {type(exc).__name__}: {exc}")
+                return 1
+            console.print(f"synced: {summary} ({report['files_uploaded']} new uploaded)")
+        try:
+            sent = push_day_stats(snap, client)
+        except Exception as exc:  # the stats strip is extra: never fail the sync over it
+            console.print(f"[yellow]warning:[/] hunter totals not sent ({exc}). If the hunter_daily table is "
+                          "missing, apply the latest migration in dashboard/supabase/migrations")
+            return 1 if stats_only else 0
     finally:
         client.close()
-    console.print(f"synced: {summary} ({report['files_uploaded']} new uploaded)")
+    if stats_only:
+        console.print(f"nothing flagged yet, so the dashboard's flagged data was left as is; "
+                      f"sent {_n(sent, 'day')} of hunter totals")
     return 0

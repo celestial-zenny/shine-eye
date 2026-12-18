@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from shineeye_hunter.scorer import ScoreResult
@@ -56,3 +56,76 @@ class HitStore:
 
     def close(self) -> None:
         self.conn.close()
+
+
+# ---- Daily totals for the dashboard's stats strip -------------------------------------------
+# Only counts are kept: how many addresses were checked and the highest score each day.
+# Addresses below the flag threshold are not stored, so nothing here names a website.
+
+WAT = timezone(timedelta(hours=1))  # Nigeria has no daylight saving time
+
+STATS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS hunter_days (
+    day        TEXT PRIMARY KEY,   -- YYYY-MM-DD in West Africa Time
+    checked    INTEGER NOT NULL,
+    top_score  INTEGER NOT NULL,
+    last_seen  TEXT NOT NULL       -- UTC ISO time of the newest address counted
+)
+"""
+
+
+class DayStats:
+    """Counts checked addresses in memory and adds them to SQLite now and then.
+
+    Writing once a minute instead of once per address keeps the load off the
+    network share the database lives on in Azure.
+    """
+
+    def __init__(self, conn: sqlite3.Connection, flush_every: float = 60.0) -> None:
+        self.conn = conn
+        self.conn.execute(STATS_SCHEMA)
+        self.conn.commit()
+        self.flush_every = flush_every
+        self._pending: dict[str, list] = {}  # day -> [checked, top_score, last_seen]
+        self._last_flush: datetime | None = None
+
+    def add(self, score: int, at: datetime | None = None) -> None:
+        at = at or datetime.now(timezone.utc)
+        day = at.astimezone(WAT).date().isoformat()
+        entry = self._pending.setdefault(day, [0, 0, at])
+        entry[0] += 1
+        entry[1] = max(entry[1], score)
+        entry[2] = max(entry[2], at)
+        if self._last_flush is None:
+            self._last_flush = at
+        elif (at - self._last_flush).total_seconds() >= self.flush_every:
+            self.flush(at)
+
+    def flush(self, at: datetime | None = None) -> None:
+        self._last_flush = at or datetime.now(timezone.utc)
+        if not self._pending:
+            return
+        self.conn.executemany(
+            """
+            INSERT INTO hunter_days (day, checked, top_score, last_seen) VALUES (?, ?, ?, ?)
+            ON CONFLICT(day) DO UPDATE SET
+                checked = hunter_days.checked + excluded.checked,
+                top_score = MAX(hunter_days.top_score, excluded.top_score),
+                last_seen = MAX(hunter_days.last_seen, excluded.last_seen)
+            """,
+            [(day, n, top, seen.astimezone(timezone.utc).isoformat(timespec="seconds"))
+             for day, (n, top, seen) in self._pending.items()],
+        )
+        self.conn.commit()
+        self._pending.clear()
+
+
+def read_day_stats(conn: sqlite3.Connection, days: int = 7) -> list[dict]:
+    """The newest ``days`` rows of hunter_days, newest first; empty if the hunter never ran here."""
+    exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hunter_days'").fetchone()
+    if not exists:
+        return []
+    rows = conn.execute(
+        "SELECT day, checked, top_score, last_seen FROM hunter_days ORDER BY day DESC LIMIT ?", (days,)
+    ).fetchall()
+    return [{"day": d, "checked": c, "top_score": t, "last_seen": s} for d, c, t, s in rows]
