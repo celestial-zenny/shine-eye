@@ -466,8 +466,10 @@ Limits, said plainly:
 **Screenshots.** With `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT` and `AZURE_DOCUMENT_INTELLIGENCE_KEY`
 set, the bot reads the text in a forwarded picture (JPEG/PNG, up to 4 MB) with Azure AI Document
 Intelligence, asks Azure to delete the picture right away, and checks the caption and the picture's
-text together. `shineeye bot --simulate-image shot.png --no-scan` does the same for a local file.
-See `docs/azure.md` section 6.1.
+text together. The reply ends by saying the picture was read and not kept. Times and "today" dates
+from the phone's screen are not treated as changed details by the INEC statement check.
+`shineeye bot --simulate-image shot.png --no-scan` does the same for a local file. This has not yet
+been tested against the real Azure service. See `docs/azure.md` section 6.1.
 
 **Voice notes.** With `AZURE_SPEECH_ENDPOINT` and `AZURE_SPEECH_KEY` set, the bot transcribes a
 forwarded voice note (up to 2 MB, about 4 minutes) with Azure AI Speech (LLM Speech: English, Hausa,

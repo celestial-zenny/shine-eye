@@ -449,6 +449,9 @@ az deployment group create --resource-group "$RG" --name shineeye \
   --template-file infra/main.bicep --parameters infra/main.bicepparam \
   --parameters location="$LOCATION" deployApps=true enableOcr=true ocrSku=F0
 ```
+`infra/limited.bicepparam` (the hackathon's Contributor-only setup) has `enableOcr = true`, so the
+usual deploy command turns it on. The subscription needs the `Microsoft.CognitiveServices` provider
+registered; check with `az provider show -n Microsoft.CognitiveServices --query registrationState -o tsv`.
 The template creates the Document Intelligence account and passes its endpoint and key to the bot
 (the key goes from the account straight into a Container App secret). Only one free (F0) account is
 allowed per subscription; if the deploy says one exists, use `ocrSku=S0`. Output: `ocrEndpoint`.
@@ -465,8 +468,11 @@ shineeye bot --simulate-image scam-screenshot.png --no-scan
   REST API. Do one real run with `--simulate-image` before calling it working.
 - OCR mistakes, especially on dotted letters (ẹ ọ ṣ ƙ ɓ ɗ) in low-resolution screenshots, can stop
   Hausa, Yoruba and Igbo keywords from matching. Not measured yet.
-- The reply doesn't yet say "I read the text in your picture and didn't keep it": that sentence needs
-  translating into every reply language first.
+- The reply ends with "I read the text in your picture to check it. The picture was not kept." in
+  English and Pidgin; the other languages get the English line until it is translated.
+- Text read from a phone screenshot includes the phone's clock, message times and "today" date
+  chips. The INEC statement check ignores times and the last two days' dates in screenshot text, so
+  they are never reported as a changed detail. A fake that only changes a time is missed that way.
 
 **Cost:** Read is billed per page; one image is one page. S0 in South Africa North: $1.50 per 1,000
 pages (Azure retail price list). F0: free, 500 pages a month. At 1,000-3,000 screenshots a month:

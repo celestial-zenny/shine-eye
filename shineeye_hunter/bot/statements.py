@@ -212,9 +212,20 @@ def _describe_date(day: int, month: int) -> str:
     return f"{day} {date(2000, month, 1):%B}"
 
 
-def changed_details(message: str, statement: Statement) -> list[str]:
-    """Dates, times and amounts in ``message`` that ``statement`` does not contain."""
+def changed_details(message: str, statement: Statement, screenshot: bool = False,
+                    today: date | None = None) -> list[str]:
+    """Dates, times and amounts in ``message`` that ``statement`` does not contain.
+
+    ``screenshot``: the text was read from a picture of a phone screen, which also shows the clock,
+    message times and "today"/"yesterday" date chips. Times and the last two days' dates are then
+    left out, so the phone's own clock never reads as a changed detail.
+    """
     said = details(message)
+    if screenshot:
+        today = today or datetime.now(timezone.utc).date()
+        recent = {(d.day, d.month) for d in (today, date.fromordinal(today.toordinal() - 1))}
+        said["dates"] -= recent
+        said["times"] = set()
     real = details(f"{statement.title}\n{statement.text}")
     if statement.date:
         published = date.fromisoformat(statement.date)
@@ -294,9 +305,10 @@ class StatementLibrary:
         return max(dated) if dated else ""
 
     # -- checking
-    def check(self, text: str) -> StatementCheck | None:
+    def check(self, text: str, screenshot: bool = False) -> StatementCheck | None:
         """Compare ``text`` with the releases; None when it does not claim to be an INEC announcement,
-        is too short to compare, or there are no releases."""
+        is too short to compare, or there are no releases. ``screenshot``: ``text`` was read from a
+        picture (see ``changed_details``)."""
         if not self.statements:
             return None
         cue = statement_cue(text)
@@ -320,7 +332,7 @@ class StatementLibrary:
         if len(content_words(best.text)) < MIN_TEXT_WORDS:
             # Published as a picture or a PDF: only the title could be compared, so the details can't be checked.
             return StatementCheck("related", best, score, [], checked_to, formal)
-        changed = changed_details(text, best)
+        changed = changed_details(text, best, screenshot=screenshot)
         if changed:
             return StatementCheck("changed", best, score, changed, checked_to, formal)
         status = "matched" if score >= MATCH_AT else "related"

@@ -264,3 +264,34 @@ def test_ocr_settings_come_from_the_environment(monkeypatch):
     config = BotConfig.from_env()
     assert (config.ocr_endpoint, config.ocr_key) == (ENDPOINT, KEY)
     assert KEY not in repr(config) and "ocr=True" in repr(config)
+
+
+def test_screenshot_reply_says_the_picture_was_not_kept(tmp_path):
+    reply = make_bot(tmp_path, FakeReader(SCAM)).reply_to(image())
+    assert reply.splitlines()[-1] == "🖼️ I read the text in your picture to check it. The picture was not kept."
+    typed = make_bot(tmp_path).reply_to(IncomingMessage("wamid.1", "2348099988877", "text", SCAM))
+    assert "🖼️" not in typed
+
+
+def test_screenshot_of_a_real_inec_notice_ignores_the_phone_clock(tmp_path):
+    from datetime import date
+
+    from shineeye_hunter.bot.checker import Checker
+    from shineeye_hunter.bot.statements import Statement, StatementLibrary, changed_details
+
+    notice = Statement("INEC SETS 28TH NOVEMBER, 2026 FOR NATIONWIDE MOCK ACCREDITATION EXERCISE",
+                       "https://inecnigeria.org/press/mock", "2026-11-17",
+                       "The Commission will conduct a nationwide mock accreditation exercise on Saturday, 28th "
+                       "November, 2026 in selected polling units across the country to test the devices.")
+    # What OCR reads off a phone: the status-bar clock, today's date chip, then the forwarded notice.
+    today = date.today()
+    shot = (f"16:45\n{today.day} {today:%B} {today.year}\nINEC sets 28th November 2026 for nationwide mock "
+            "accreditation exercise in selected polling units\n9:41 pm")
+    assert changed_details(shot, notice, screenshot=True) == []
+    assert changed_details(shot, notice)  # typed text keeps every detail
+    assert changed_details("INEC sets 5th December 2026 for mock accreditation", notice, screenshot=True,
+                           today=date(2026, 12, 18)) == ["5 December"]
+
+    bot = make_bot(tmp_path, FakeReader(shot))
+    bot.checker = Checker(statements=StatementLibrary([notice]))
+    assert bot.reply_to(image()).startswith("*✅ Matches an INEC press release*")

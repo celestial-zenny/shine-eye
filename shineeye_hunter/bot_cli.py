@@ -173,7 +173,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         if not text:
             return 1
     with console.status("checking..."):
-        verdict, reply = bot.check(text, args.language)
+        verdict, reply = bot.check(text, args.language, screenshot=bool(args.simulate_image))
     speech = bot.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
     clips = bot.translations.speech_clips(verdict.verdict, verdict.reasons)
     if args.json:
