@@ -403,3 +403,66 @@ def test_missing_stats_table_does_not_fail_the_sync(world, cli_fake, capsys):
     out = capsys.readouterr().out
     assert "synced:" in out and "hunter totals not sent" in out and KEY not in out
     assert len(cli_fake.tables["sites"]) == 5
+
+
+def flag(db, *domains):
+    store = HitStore(db)
+    for d in domains:
+        store.save(score_domain(d))
+    store.close()
+
+
+def test_dismissed_hits_are_left_off_the_dashboard(tmp_path, cli_fake, capsys):
+    db = tmp_path / "hits.db"
+    flag(db, "inec-pvc-portal.xyz", "lnecnigeria.org", "xn--nec-pvc-qog.com")
+    assert main(["sync", "--db", str(db)]) == 0
+    assert len(cli_fake.tables["domains"]) == 3
+
+    assert main(["hits", "dismiss", "LNECNIGERIA.org.", "xn--nec-pvc-qog.com", "--db", str(db),
+                 "--reviewer", REVIEWER, "--note", NOTE]) == 0
+    assert "dismissed lnecnigeria.org" in capsys.readouterr().out
+    snap = collect(db)
+    assert [d["domain"] for d in snap.domains] == ["inec-pvc-portal.xyz"] and snap.dismissed == 2
+    assert REVIEWER not in json.dumps(snap.tables()) and NOTE not in json.dumps(snap.tables())
+
+    assert main(["sync", "--db", str(db)]) == 0
+    assert set(cli_fake.tables["domains"]) == {"inec-pvc-portal.xyz"}
+
+    # Dismissing the last one empties the list instead of tripping the wrong-database guard.
+    assert main(["hits", "dismiss", "inec-pvc-portal.xyz", "--db", str(db), "--reviewer", "R", "--note", "n"]) == 0
+    assert main(["sync", "--db", str(db)]) == 0
+    assert cli_fake.tables["domains"] == {}
+
+    assert main(["hits", "restore", "inec-pvc-portal.xyz", "--db", str(db)]) == 0
+    assert main(["sync", "--db", str(db)]) == 0
+    assert set(cli_fake.tables["domains"]) == {"inec-pvc-portal.xyz"}
+
+
+def test_hits_list_and_dismiss_messages(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("SHINEEYE_DB", raising=False)
+    db = tmp_path / "shineeye_hits.db"
+    flag(db, "inec-pvc-portal.xyz", "ftp.portál-inicio-lóginmx.com")
+    capsys.readouterr()
+    assert main(["hits", "list", "--json", "--db", str(db)]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    accented = next(r for r in rows if not r["domain"].isascii())
+    assert accented["ascii"] == "ftp.xn--portl-inicio-lginmx-tub20b.com"
+
+    # The xn-- form typed in a terminal dismisses the stored Unicode address.
+    assert main(["hits", "dismiss", accented["ascii"], "--db", str(db), "--reviewer", "R", "--note", "not INEC"]) == 0
+    assert main(["hits", "dismiss", "never-flagged.com", "--db", str(db), "--reviewer", "R", "--note", "n"]) == 0
+    assert "has not been flagged" in capsys.readouterr().out
+    assert main(["hits", "list", "--json", "--db", str(db)]) == 0
+    assert [r["domain"] for r in json.loads(capsys.readouterr().out)] == ["inec-pvc-portal.xyz"]
+    assert main(["hits", "list", "--all", "--json", "--db", str(db)]) == 0
+    assert len(json.loads(capsys.readouterr().out)) == 2
+
+    assert main(["hits", "restore", "nothing.com", "--db", str(db)]) == 1
+    assert main(["hits", "dismiss", "a.com", "--db", str(db), "--reviewer", " ", "--note", "n"]) == 2
+    assert main(["hits", "list", "--db", str(tmp_path / "missing.db")]) == 2
+
+    # In the Docker image the database is found through $SHINEEYE_DATA.
+    monkeypatch.setenv("SHINEEYE_DATA", str(tmp_path))
+    capsys.readouterr()
+    assert main(["hits", "list"]) == 0
+    assert "inec-pvc-portal" in capsys.readouterr().out

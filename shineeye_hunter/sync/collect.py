@@ -5,6 +5,8 @@ Only the hunter's ``hits``, the scanner's ``fingerprints`` and the
 touched. What goes out describes websites only:
 
 * Sites a reviewer rejected are left out, and so is their domain.
+* Flagged addresses a reviewer dismissed (`shineeye hits dismiss`) are left out, unless a scan
+  of that address found a site, which has its own review.
 * Official INEC domains are left out of flagged domains and sites.
 * URLs keep scheme, host and path. Query strings, fragments and user info are
   dropped, and runs of 7+ digits in the path (phone, NIN or BVN numbers in a
@@ -25,7 +27,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from shineeye_hunter.campaigns import FingerprintStore, cluster
-from shineeye_hunter.db import read_day_stats
+from shineeye_hunter.db import canonical_domain, read_day_stats, read_dismissed
 from shineeye_hunter.scorer import FLAG_THRESHOLD, is_whitelisted, score_domain
 from shineeye_hunter.takedown.cases import CaseStore
 
@@ -52,6 +54,7 @@ class Snapshot:
     official_links: list[dict] = field(default_factory=list)
     # Daily totals from the hunter (counts only). Sent apart from the tables above and never pruned.
     hunter_days: list[dict] = field(default_factory=list)
+    dismissed: int = 0  # flagged addresses a reviewer dismissed, left out of `domains`
     uploads: list[Upload] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -217,12 +220,15 @@ def collect(db: str | Path, *, screenshots: str | Path = DEFAULT_SCREENSHOTS, re
             _attach_files(row, f.id, case, screenshots, snap)
         snap.sites.append(row)
 
-    _collect_domains(snap, _read_hits(db), shown, rejected_hosts)
     conn = sqlite3.connect(str(db))
     try:
         snap.hunter_days = read_day_stats(conn)
+        dismissed = read_dismissed(conn)
     finally:
         conn.close()
+    hits = _read_hits(db)
+    snap.dismissed = sum(canonical_domain(d) in dismissed for d, *_ in hits)
+    _collect_domains(snap, [h for h in hits if canonical_domain(h[0]) not in dismissed], shown, rejected_hosts)
     snap.sites.sort(key=lambda s: s["id"])
     return snap
 

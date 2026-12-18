@@ -68,7 +68,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         f"{_n(counts['confirmed'], 'confirmed fake')} ({counts['taken_down']} down)",
         _n(counts["official_links"], "official link"), _n(len(snap.uploads), "file"),
         _n(len(snap.hunter_days), "day") + " of hunter totals",
-    ])
+    ] + ([f"{snap.dismissed} dismissed left out"] if snap.dismissed else []))
 
     if args.dry_run:
         if args.json:
@@ -79,7 +79,8 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
             console.print(f"dry run, nothing sent: {summary}")
         return 0
 
-    stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty
+    # Dismissing every flagged address is a reason to empty the list, not a sign of the wrong --db.
+    stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty and not snap.dismissed
     if stats_only and not snap.hunter_days:
         console.print(f"[bold red]error:[/] {args.db} has no flagged domains or scanned sites. Syncing it would "
                       "empty the dashboard; check --db, or pass --allow-empty if that is what you want")
