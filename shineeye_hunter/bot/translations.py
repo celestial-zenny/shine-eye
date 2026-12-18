@@ -88,11 +88,14 @@ class Translations:
         for lang, sections in self.data.items():
             # Recorded voice notes only, no written text yet: every text line falls back to English.
             text_in_english = lang != DEFAULT_LANGUAGE and self.about(lang).get("text_language") == DEFAULT_LANGUAGE
+            pending = set(self.about(lang).get("untranslated") or [])
             for section in SECTIONS:
                 if text_in_english:
                     break
                 for key, template in base.get(section, {}).items():
                     other = (sections or {}).get(section, {}).get(key)
+                    if not other and f"{section}.{key}" in pending:
+                        continue  # declared untranslated: goes out in English for now
                     if not other:
                         issues.append(f"{lang}: missing {section}.{key}")
                     elif placeholders(str(other)) != placeholders(str(template)):
@@ -103,6 +106,13 @@ class Translations:
             if lang in self.data and not self.voice(lang):
                 issues.append(f"{lang}: missing about.voice (voice notes are required for this language)")
         return issues
+
+    def untranslated(self, lang: str, verdict: str, reasons: list[tuple[str, dict]]) -> bool:
+        """True if a line of this reply is on ``lang``'s untranslated list (so it goes out in English)."""
+        pending = set(self.about(lang).get("untranslated") or [])
+        keys = [f"verdict.{verdict}", f"tips.{verdict}", *(f"reasons.{key}" for key, _ in reasons[:MAX_REASONS])]
+        return any(key in pending and not (self.data.get(lang) or {}).get(key.split(".")[0], {}).get(key.split(".")[1])
+                   for key in keys)
 
     def reply(self, lang: str, verdict: str, reasons: list[tuple[str, dict]]) -> str:
         lines = [f"*{self.text(lang, 'verdict', verdict)}*"]

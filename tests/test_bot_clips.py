@@ -160,7 +160,7 @@ def test_clips_check_flags_quiet_and_unknown_files(tmp_path, capsys, monkeypatch
     tone(tmp_path / "en" / "hello.wav")
     assert bot_main(["--clips-check", "--voices", str(tmp_path)]) == 1
     out = capsys.readouterr().out
-    assert "2/25" in out
+    assert f"2/{len(Translations().clip_script('en'))}" in out
     assert "too quiet" in out
     assert "unknown file name" in out
 
@@ -171,5 +171,5 @@ def test_clips_script_writes_markdown_and_csv(tmp_path):
     assert "verdict_DANGEROUS" in md and "How to record" in md
     lines = (tmp_path / "yo.csv").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "file,clip_id,text,translate"
-    assert len(lines) == 26
+    assert len(lines) == 1 + len(Translations().clip_script("yo"))
     assert bot_main(["--clips-script", "xx", "--out", str(tmp_path)]) == 2

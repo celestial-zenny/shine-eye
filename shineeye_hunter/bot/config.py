@@ -48,6 +48,15 @@ class BotConfig:
     scanner_url: str = ""       # SHINEEYE_SCANNER_URL: scan pages in a separate `shineeye scanner` service
     sender_days: int = 30       # SHINEEYE_BOT_SENDER_DAYS: keep daily sender hashes, then counts only
     language_days: int = 90     # SHINEEYE_BOT_LANGUAGE_DAYS: forget an unused language choice
+    statements: bool = True     # SHINEEYE_STATEMENTS=0 turns the INEC press release check off
+    statements_file: str = ""   # SHINEEYE_STATEMENTS_FILE: refreshed releases; default next to the bot database
+    statements_refresh_hours: float = 6.0  # SHINEEYE_STATEMENTS_REFRESH_HOURS: re-read inecnigeria.org/press; 0 = never
+
+    @property
+    def statements_path(self) -> str:
+        from pathlib import Path
+
+        return self.statements_file or str(Path(self.db).parent / "inec_statements.json")
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
@@ -84,4 +93,7 @@ class BotConfig:
             scanner_url=env.get("SHINEEYE_SCANNER_URL", "").strip(),
             sender_days=max(1, int(env.get("SHINEEYE_BOT_SENDER_DAYS", "30"))),
             language_days=max(1, int(env.get("SHINEEYE_BOT_LANGUAGE_DAYS", "90"))),
+            statements=_flag("SHINEEYE_STATEMENTS", True),
+            statements_file=env.get("SHINEEYE_STATEMENTS_FILE", "").strip(),
+            statements_refresh_hours=max(0.0, float(env.get("SHINEEYE_STATEMENTS_REFRESH_HOURS", "6"))),
         )

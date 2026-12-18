@@ -59,6 +59,10 @@ def create_app(config: BotConfig | None = None, bot: Bot | None = None) -> FastA
         else:
             log.warning("WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID not set; replies will not be sent")
         bot = Bot(config, sender=sender)
+    if bot.checker.statements is not None:
+        from shineeye_hunter.bot.statements import start_refresher
+
+        start_refresher(bot.checker.statements, config.statements_path, config.statements_refresh_hours)
     if not config.app_secret:
         log.warning("WHATSAPP_APP_SECRET not set; every POST /webhook will be rejected")
 
