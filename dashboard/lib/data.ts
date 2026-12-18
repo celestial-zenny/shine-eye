@@ -1,6 +1,8 @@
 // Reads the dashboard tables from Supabase's REST API on the server only.
 // The anon key never reaches the browser, and it can only SELECT (row level security).
 
+import { connection } from "next/server";
+
 import { type DayCount, type HunterDay, type Status, storageUrl } from "./format";
 
 export const REVALIDATE_SECONDS = 60;
@@ -67,7 +69,14 @@ function config() {
 
 async function get<T>(query: string): Promise<Load<T>> {
   const cfg = config();
-  if (!cfg) return { ok: false, reason: "unconfigured" };
+  if (!cfg) {
+    // The Docker image is built without the anon key, which only arrives at run time. Without this,
+    // `next build` would save every page as "not configured" and serve that to the first visitor
+    // after each deploy. Waiting for a request makes the page render with the run-time settings.
+    await connection();
+    if (!config()) return { ok: false, reason: "unconfigured" };
+    return get(query);
+  }
   try {
     const response = await fetch(`${cfg.url}/rest/v1/${query}`, {
       // New sb_publishable_ keys are not JWTs and go in the apikey header only.
