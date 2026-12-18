@@ -309,3 +309,10 @@ def test_separate_scanner_holds_no_secrets():
     assert "{ name: 'SHINEEYE_SCANNER_URL', value: scannerInternalUrl }" in BICEP
     bot = next(b for s, _, b in _resource_blocks() if s == "bot")
     assert "botScannerEnv" in bot
+
+
+def test_data_share_mount_lets_sqlite_open_its_databases():
+    # Without nobrl, SQLite on an Azure Files (SMB) mount fails with "database is locked".
+    assert "nobrl" in BICEP
+    # nobrl is only safe while each app writing SQLite runs a single replica.
+    assert BICEP.count("maxReplicas: 1") >= 3

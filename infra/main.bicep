@@ -511,7 +511,9 @@ var dataVolume = {
   storageType: 'AzureFile'
   storageName: environmentShare.name
   // The image runs as uid 10001; SMB mounts otherwise belong to root.
-  mountOptions: 'uid=10001,gid=10001,dir_mode=0750,file_mode=0640'
+  // nobrl: SQLite's byte-range locks fail on SMB ("database is locked"). Each database file has one
+  // writer (one replica per app), so local locks are enough.
+  mountOptions: 'uid=10001,gid=10001,dir_mode=0750,file_mode=0640,nobrl'
 }
 var dataMount = [
   {
