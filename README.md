@@ -150,10 +150,23 @@ shineeye hits restore lilnectarine-birthday.pages.dev
 An address with accents is listed with an `xn--` form that can be typed instead. If a page scan of
 the address found a site, that site is reviewed with `shineeye takedown review` instead.
 
-On Azure, run them inside the hunter container, which finds its database by itself:
+From a laptop, add `--remote` to work on the live dashboard instead of a local database. It needs
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the environment, as `shineeye sync` does. A remote
+dismissal takes the address off the dashboard at once and records it in a private `dismissals`
+table, which the hunter's sync reads so it doesn't put the address back. Only the address and the
+time go to Supabase; the reviewer's name and note are kept in the laptop's own `shineeye_hits.db`.
 
 ```bash
-az containerapp exec -g "$RG" -n shineeye-hunter --container hunter --command "shineeye hits list"
+read -rs SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL=https://<ref>.supabase.co
+shineeye hits list --remote
+shineeye hits dismiss --remote newsletter.inec.cat --reviewer Zenny --note "Catalan site, not INEC"
+```
+
+The hunter container can also be reached directly, but `az containerapp exec` connections drop
+easily and can leave the terminal unresponsive (`stty sane` fixes it):
+
+```bash
+az containerapp exec -g "$RG" -n shineeye-hunter --container hunter --command "shineeye hits list"; stty sane
 ```
 
 ## Try it offline in one command: `shineeye demo`

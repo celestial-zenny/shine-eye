@@ -262,6 +262,15 @@ def _attach_files(row: dict, site_id: int, case, screenshots: Path, snap: Snapsh
         snap.uploads.append(Upload(row["pack_path"], "application/pdf", data))
 
 
+def apply_dismissals(snap: Snapshot, dismissed: set[str]) -> int:
+    """Leave out flagged addresses dismissed elsewhere (see `fetch_dismissals`). Returns how many."""
+    keep = [d for d in snap.domains if d["source"] != "certstream" or canonical_domain(d["domain"]) not in dismissed]
+    removed = len(snap.domains) - len(keep)
+    snap.domains = keep
+    snap.dismissed += removed
+    return removed
+
+
 def _collect_domains(snap: Snapshot, hits, sites: list, rejected_hosts: set[str]) -> None:
     rows: dict[str, dict] = {}
     for domain, score, reasons, first_seen in hits:

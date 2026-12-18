@@ -120,3 +120,11 @@ def test_hunter_daily_is_public_to_read_and_upserted_by_sync(psql):
     assert result.returncode != 0 and "permission denied" in result.stderr
     bad = psql("insert into hunter_daily values ('2026-12-19', 1, 101, now())", role="service_role", check=False)
     assert bad.returncode != 0
+
+
+def test_dismissals_are_private(psql):
+    psql("insert into dismissals values ('lnecnigeria.org', now())", role="service_role")
+    assert psql("select count(*) from dismissals", role="service_role").stdout.strip() == "1"
+    for sql in ("select count(*) from dismissals", "insert into dismissals values ('x.com', now())"):
+        result = psql(sql, role="anon", check=False)
+        assert result.returncode != 0 and "permission denied" in result.stderr

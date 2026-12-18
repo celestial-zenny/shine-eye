@@ -22,7 +22,7 @@ from shineeye_hunter.sync.collect import Snapshot
 BUCKET = "evidence"
 CHUNK = 500
 CONFLICT_KEYS = {"campaigns": "id", "sites": "id", "domains": "domain", "official_links": "domain",
-                 "hunter_daily": "day"}
+                 "hunter_daily": "day", "dismissals": "domain"}
 PRUNE_ORDER = ("domains", "sites", "campaigns", "official_links")  # sites go before the campaigns they point at
 FILE_PREFIXES = ("screenshots", "packs")
 
@@ -74,6 +74,16 @@ class SupabaseClient:
     def delete_stale(self, table: str, sync_id: str) -> None:
         self._check(self.http.delete(f"/rest/v1/{table}", params={"sync_id": f"neq.{sync_id}"},
                                      headers={"Prefer": "return=minimal"}), f"prune {table}")
+
+    def select(self, table: str, columns: str = "*", **filters: str) -> list[dict]:
+        """Rows of ``table``; ``filters`` are PostgREST filters such as ``order="first_seen.desc"``."""
+        return self._check(self.http.get(f"/rest/v1/{table}", params={"select": columns, **filters}),
+                           f"read {table}").json()
+
+    def delete_rows(self, table: str, column: str, values: list[str]) -> None:
+        for value in values:
+            self._check(self.http.delete(f"/rest/v1/{table}", params={column: f"eq.{value}"},
+                                         headers={"Prefer": "return=minimal"}), f"delete from {table}")
 
     def list_files(self, prefix: str) -> set[str]:
         names: set[str] = set()
@@ -139,3 +149,29 @@ def push_day_stats(snapshot: Snapshot, client: SupabaseClient) -> int:
     if snapshot.hunter_days:
         client.upsert("hunter_daily", snapshot.hunter_days)
     return len(snapshot.hunter_days)
+
+
+# ---- Dismissals made from another machine ----------------------------------------------------
+# `shineeye hits dismiss --remote` records the address in the private `dismissals` table and
+# removes it from `domains` at once; the hunter's own sync reads the table so it doesn't put the
+# address back. Only the address and the time are stored there: names and notes stay local.
+
+def fetch_dismissals(client: SupabaseClient) -> set[str]:
+    return {row["domain"] for row in client.select("dismissals", "domain")}
+
+
+def dismiss_remote(client: SupabaseClient, domains: list[str], *, now: datetime | None = None) -> None:
+    at = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+    client.upsert("dismissals", [{"domain": d, "dismissed_at": at} for d in domains])
+    # Only addresses flagged from the certificate feed: a scanned site has its own review.
+    for d in domains:
+        client._check(client.http.delete("/rest/v1/domains", params={"domain": f"eq.{d}", "source": "eq.certstream"},
+                                         headers={"Prefer": "return=minimal"}), "delete from domains")
+
+
+def restore_remote(client: SupabaseClient, domains: list[str]) -> list[str]:
+    """Remove dismissals; returns the ones that existed. The address comes back at the next sync."""
+    existing = fetch_dismissals(client)
+    found = [d for d in domains if d in existing]
+    client.delete_rows("dismissals", "domain", found)
+    return found
