@@ -71,8 +71,8 @@ What these numbers hide:
 The test sets above are three-quarters lookalikes. The live certificate feed is the opposite: almost
 every new address is an ordinary website. So the real question is how many flags turn out to be fakes.
 
-In its first afternoon on Azure the hunter flagged **5 addresses** between 13:04 and 14:21 UTC.
-**None was a fake INEC site.** A team member judged 4 to be false alarms and 1 is still to be checked:
+In its first afternoon on Azure the hunter flagged **6 addresses** between 13:04 and 14:32 UTC.
+**None was a fake INEC site.** A team member dismissed 5 as false alarms and 1 is still to be checked:
 
 | Address | Score | Why it was flagged | Review |
 | --- | --- | --- | --- |
@@ -81,16 +81,17 @@ In its first afternoon on Azure the hunter flagged **5 addresses** between 13:04
 | `lilnectarine-birthday.pages.dev` | 50 | *nectarine* contains *nec*; free hosting | Not INEC: a birthday page, judged from the name |
 | `inecnacional.org` | 40 | Contains *inec* | **Not yet reviewed.** Probably a Latin American statistics office (several are called INEC) |
 | `linecycle.site` | 50 | *linecycle* contains *inec*; .site ending | Not INEC, judged from the name |
+| `newsletter.inec.cat` | 40 | Contains *inec* | Not INEC: a Catalan (.cat) site, judged from the name |
 
-- **Precision on the live feed so far: 0 of 5.** Five flags are far too few for a rate, but the
+- **Precision on the live feed so far: 0 of 6.** Six flags are far too few for a rate, but the
   direction is clear. A 4% false-alarm rate on the test set becomes a stream of false flags when it
   applies to over a million ordinary addresses a day, and real fakes are rare.
-- **Volume:** the hunter counted 1,090,745 new addresses on 18 December up to 14:28 UTC. Counting
+- **Volume:** the hunter counted 1,692,207 new addresses on 18 December up to 14:38 UTC. Counting
   started only when that version was deployed, part-way through the window above, so the two numbers
   can't be divided into a per-address rate.
 - **What it means:** every flag is a lead for a person to check, never a verdict. The dashboard says
   "Flagged (automatic, not reviewed)", and `shineeye hits dismiss` takes a false alarm off it. The
-  scorer was not changed to dodge these five; that would be tuning against the data we report.
+  scorer was not changed to dodge these six; that would be tuning against the data we report.
 - **What would help:** a page scan of each flag before it is shown (a parked or unrelated page drops
   out), and fewer points for *inec* inside a longer ordinary word (*nectarine*, *linecycle*). Neither
   is built or measured yet.
