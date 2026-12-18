@@ -138,8 +138,10 @@ param botMemory string = '1Gi'
 @description('CPU and memory for the hunter container. Hunter plus feed must add up to an allowed pair.')
 param hunterCpu string = '0.25'
 param hunterMemory string = '0.5Gi'
-param certstreamCpu string = '0.25'
-param certstreamMemory string = '0.5Gi'
+// The feed reads every public CT log. On 0.25 vCPU it fell behind within minutes (growing queue,
+// DNS and HTTP timeouts, then the hunter's websocket handshake timed out), so it gets 0.75.
+param certstreamCpu string = '0.75'
+param certstreamMemory string = '1.5Gi'
 
 @description('CPU and memory for the dashboard.')
 param dashboardCpu string = '0.25'
@@ -725,6 +727,10 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             cpu: json(certstreamCpu)
             memory: certstreamMemory
           }
+          env: [
+            // Match Go's thread count to the CPU share, so the runtime isn't throttled in bursts.
+            { name: 'GOMAXPROCS', value: '1' }
+          ]
         }
       ]
       // One hunter: two would write the same SQLite file.
