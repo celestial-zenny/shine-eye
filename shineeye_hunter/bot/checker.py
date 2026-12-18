@@ -10,10 +10,13 @@ Steps, in order:
    when no scan ran. 70+ is dangerous, 40+ suspicious, as in ``shineeye scan``.
 4. The text is classified with the rules in ``data/scam_rules.yaml``; a
    message that names INEC but links elsewhere gets extra points.
-5. The verdict is the worst of the link and text levels. SAFE needs at least
-   one link, every link official and no text warning. With no warning and no
-   official link the answer is NO_SIGNS: we found nothing, but cannot vouch
-   for it.
+5. A message that presents itself as an INEC announcement is compared with
+   INEC's press releases (``statements.py``). A changed date or added fee, or a
+   formal "INEC announces ..." that no release matches, is SUSPICIOUS.
+6. The verdict is the worst of the link, text and statement levels. SAFE needs
+   at least one link, every link official and no text warning. MATCHES_INEC
+   needs a matching release and no warning. With no warning otherwise the
+   answer is NO_SIGNS: we found nothing, but cannot vouch for it.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from typing import Callable
 
 from shineeye_hunter.bot.classifier import Classifier, TextResult
 from shineeye_hunter.bot.registry import OfficialLink, Registry
+from shineeye_hunter.bot.statements import CHECK_LANGUAGES, StatementCheck, StatementLibrary, describe, describe_day
 from shineeye_hunter.bot.store import BotStore
 from shineeye_hunter.bot.urls import defang, extract_urls, host_of
 from shineeye_hunter.scorer import is_whitelisted, score_domain
@@ -93,9 +97,11 @@ class Verdict:
     reasons: list[tuple[str, dict]]  # (translation key, placeholders), most important first
     links: list[LinkCheck]
     text: TextResult
+    statement: StatementCheck | None = None
 
     def as_dict(self) -> dict:
         return {
+            "statement": self.statement.as_dict() if self.statement else None,
             "verdict": self.verdict,
             "language": self.language,
             "reasons": [key for key, _ in self.reasons],
@@ -243,11 +249,13 @@ class Checker:
         registry: Registry | None = None,
         scanner: Scanner | None = None,
         store: BotStore | None = None,
+        statements: StatementLibrary | None = None,
     ) -> None:
         self.classifier = classifier or Classifier()
         self.registry = registry or Registry()
         self.scanner = scanner
         self.store = store
+        self.statements = statements  # INEC press releases; None = no statement check
 
     def check_link(self, url: str) -> LinkCheck:
         host = host_of(url)
@@ -305,14 +313,38 @@ class Checker:
             if match.points:
                 ranked.append((match.points, match.rule, {}))
 
-        level = max([link.level for link in links] + [text_result.level])
+        language = self.classifier.detect_language(text)
+        statement = self.statements.check(text) if self.statements and language in CHECK_LANGUAGES else None
+        statement_level, info = 0, []  # info: shown only when nothing else is wrong
+        if statement is not None:
+            release = {"release": describe(statement.statement), "url": statement.statement.url} \
+                if statement.statement else {}
+            if statement.status == "changed":
+                statement_level = 1
+                ranked.append((95, "statement_changed", {**release, "details": ", ".join(statement.changed)}))
+            elif statement.status == "not_found":
+                day = {"day": describe_day(statement.checked_to)}
+                if statement.formal:
+                    statement_level = 1
+                    ranked.append((75, "statement_not_found", day))
+                else:
+                    info.append(("statement_unconfirmed", day))
+            elif statement.status == "related":
+                ranked.append((20, "statement_related", release))
+                info.append(("statement_related", release))
+            else:
+                info.append(("statement_matched", release))
+
+        level = max([link.level for link in links] + [text_result.level, statement_level])
         if level == 0 and links and not unofficial:
             verdict = "SAFE"
             official = links[0].official
-            reasons = [("official_link", {"domain": links[0].host, "name": official.name})]
+            reasons = [("official_link", {"domain": links[0].host, "name": official.name})] + info
+        elif level == 0 and statement is not None and statement.status == "matched":
+            verdict, reasons = "MATCHES_INEC", info
         else:
             verdict = VERDICTS[level]
             ranked.sort(key=lambda r: -r[0])
-            reasons = [(key, params) for _, key, params in ranked] if level else []
+            reasons = [(key, params) for _, key, params in ranked] if level else info
 
-        return Verdict(verdict, self.classifier.detect_language(text), reasons, links, text_result)
+        return Verdict(verdict, language, reasons, links, text_result, statement)

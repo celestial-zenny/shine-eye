@@ -148,7 +148,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="shineeye-hunter",
         description="Watch Certificate Transparency for INEC lookalike domains.",
-        epilog="page scanning: shineeye scan URL  |  shineeye references add URL  |  shineeye campaigns list/show  |  shineeye bot --simulate MESSAGE  |  shineeye hits list/dismiss  |  shineeye takedown list/review/pack  |  shineeye sync  |  shineeye demo (offline end-to-end run)  (see --help on each)",
+        epilog="page scanning: shineeye scan URL  |  shineeye references add URL  |  shineeye campaigns list/show  |  shineeye bot --simulate MESSAGE  |  shineeye statements list/fetch/check  |  shineeye hits list/dismiss  |  shineeye takedown list/review/pack  |  shineeye sync  |  shineeye demo (offline end-to-end run)  (see --help on each)",
     )
     parser.add_argument("--test", action="store_true", help="score built-in fake/real domains and print a pass/fail table")
     parser.add_argument("--score", nargs="+", metavar="DOMAIN", help="score the given domains and exit")
@@ -186,6 +186,10 @@ def main(argv: list[str] | None = None) -> int:
         from shineeye_hunter import hits_cli
 
         return hits_cli.main(argv[1:])
+    if argv and argv[0] == "statements":
+        from shineeye_hunter import statements_cli
+
+        return statements_cli.main(argv[1:])
     if argv and argv[0] == "takedown":
         from shineeye_hunter import takedown_cli
 

@@ -27,7 +27,7 @@ packages = ["shineeye_hunter", "shineeye_hunter.clone", "shineeye_hunter.campaig
             "shineeye_hunter.takedown", "shineeye_hunter.sync", "shineeye_hunter.demo"]
 
 [tool.setuptools.package-data]
-"shineeye_hunter.bot" = ["data/*.yaml"]
+"shineeye_hunter.bot" = ["data/*.yaml", "data/*.json"]
 "shineeye_hunter.takedown" = ["data/*.yaml", "data/*.css"]
 "shineeye_hunter.demo" = ["data/*", "sites/**/*"]
 

@@ -72,6 +72,14 @@ def render_simulation(verdict, reply: str, console: Console) -> None:
     matches = "\n".join(f"+{m.points} {m.rule}" + (f" ('{m.matched}')" if m.matched else "")
                         for m in verdict.text.matches) or "-"
     table.add_row("message text", Text(str(verdict.text.score), style=score_style(verdict.text.score)), matches)
+    if verdict.statement is not None:
+        st = verdict.statement
+        lines = [f"{st.status} (topic {st.topic:.2f}{', formal announcement' if st.formal else ''})"]
+        if st.statement:
+            lines.append(st.statement.title)
+        if st.changed:
+            lines.append(f"not in the release: {', '.join(st.changed)}")
+        table.add_row("INEC press releases", "", "\n".join(lines))
     table.add_row("reply language", "", verdict.language)
     console.print(table)
 
@@ -139,15 +147,20 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
 
     from shineeye_hunter.bot.checker import Checker, PageScanner
     from shineeye_hunter.bot.service import Bot
+    from shineeye_hunter.bot.statements import BUNDLED as BUNDLED_STATEMENTS
+    from shineeye_hunter.bot.statements import StatementLibrary
 
     # Simulation records no counts, so it needs no salt or WhatsApp credentials.
     config = BotConfig(
         db=os.environ.get("SHINEEYE_BOT_DB", "shineeye_bot.db"),
         embedder=os.environ.get("SHINEEYE_BOT_EMBEDDER", "clip"),
+        statements=os.environ.get("SHINEEYE_STATEMENTS", "1").strip().lower() not in {"0", "false", "no", "off"},
+        statements_file=os.environ.get("SHINEEYE_STATEMENTS_FILE", "").strip(),
     )
     store = BotStore(config.db)
     scanner = None if args.no_scan else PageScanner(config.embedder)
-    bot = Bot(config, checker=Checker(scanner=scanner, store=store))
+    statements = StatementLibrary.load(BUNDLED_STATEMENTS, config.statements_path) if config.statements else None
+    bot = Bot(config, checker=Checker(scanner=scanner, store=store, statements=statements))
     if args.language and args.language not in bot.translations.languages:
         console.print(f"[bold red]error:[/] unknown language {args.language!r}; "
                       f"choose from {', '.join(bot.translations.languages)}")

@@ -27,7 +27,8 @@ written to public Certificate Transparency logs. ShineEye watches those logs.
    personal data. It never clicks, types or submits anything.
 3. Campaigns group sites that were built from the same phishing kit.
 4. The WhatsApp bot checks a forwarded link or message, and with Azure AI services turned on, a
-   screenshot or a voice note. It replies in English, Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
+   screenshot or a voice note. A message that claims to be an INEC announcement is compared with
+   INEC's own press releases, so a changed date or an added fee is caught. It replies in English, Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
    Efik/Ibibio, with a voice note. The English, Hausa, Efik/Ibibio and Igala voice notes were
    recorded by native speakers.
 5. Takedown packs collect the evidence a registrar or host needs. A pack is made only after a person
@@ -414,6 +415,53 @@ shineeye bot --simulate "Pay N2,000 for your PVC" --no-scan --language ha --voic
 
 `--simulate` prints the exact reply plus a table of every signal behind it.
 Links in it are scanned for real unless you pass `--no-scan`.
+
+**Did INEC really say this?** Fake INEC announcements spread every election: "INEC postpones the
+election", "PVC collection extended to January", a real notice with a fee added. When a message
+names INEC and reads like an announcement, the bot compares it with INEC's own press releases from
+[inecnigeria.org/press](https://inecnigeria.org/press):
+
+```
+*⚠️ SUSPICIOUS: be careful*
+• INEC did publish “DEVOLUTION OF PERMANENT VOTER CARD (PVC) COLLECTION TO REGISTRATION AREAS
+  (WARDS) NATIONW…” (6 December 2026), but this message is different: 31 January is not in INEC's
+  release. Read the real one: https://inecnigeria.org/press/devolution-of-permanent-voter-card-pvc-collection-to-registration-areas-wards-na
+```
+
+| What the bot finds | Verdict |
+| --- | --- |
+| Same topic as a release, and every date, time and naira amount in the message is in it | ✅ MATCHES_INEC, with the link to the release |
+| Same topic, but a date, time or amount is not in the release | ⚠️ SUSPICIOUS: shows what differs and links the real one |
+| Nothing like it, and it calls itself a press release, notice, postponement, extension ... | ⚠️ SUSPICIOUS: "I can't find this ... It may be fake, or too new for me to know" |
+| Nothing like it, softer wording ("INEC says ...") | a note only, no warning |
+| A similar release, or one published as a picture (only its title can be compared) | a note with the link, so people can compare |
+
+```bash
+shineeye statements list                 # the releases the bot has
+shineeye statements fetch                # re-read inecnigeria.org/press now
+shineeye statements check "INEC sets 5th December 2026 for nationwide mock accreditation exercise"
+shineeye bot --simulate "BREAKING: INEC has postponed the 2027 presidential election" --no-scan
+```
+
+A copy of the releases ships with ShineEye (`shineeye_hunter/bot/data/inec_statements.json`). The
+running bot re-reads the press page every 6 hours (`SHINEEYE_STATEMENTS_REFRESH_HOURS`, 0 = never),
+reading only the press index and new release pages, two seconds apart, and saves them next to its
+database (`SHINEEYE_STATEMENTS_FILE`). `SHINEEYE_STATEMENTS=0` turns the check off. The CVR portal,
+IReV and other live INEC systems are never opened.
+
+Limits, said plainly:
+- "Not found" does not prove a message is fake. INEC also announces things on its social media
+  accounts and at briefings, which the bot does not read. The reply says so.
+- 13 of the 25 releases read on 18 December 2026 are published as pictures or PDF attachments. For
+  those only the title is compared, so the bot never calls them a match, only "related".
+- Only English and Pidgin messages are compared. A Hausa, Yoruba or Igbo message would rarely match
+  English releases word for word, so it gets the usual checks only.
+- The new reply lines are written in English and Pidgin. In Hausa, Yoruba, Igbo, Fulfulde and
+  Efik/Ibibio they go out in English (listed under `untranslated` in `translations.yaml`), with an
+  English voice note, until a speaker translates and records them. `shineeye bot --clips-script yo`
+  marks them `translate: yes`.
+- The matching was tested on the examples in `tests/test_statements.py`, not on real forwarded
+  messages, so there is no accuracy figure for it yet.
 
 **Screenshots.** With `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT` and `AZURE_DOCUMENT_INTELLIGENCE_KEY`
 set, the bot reads the text in a forwarded picture (JPEG/PNG, up to 4 MB) with Azure AI Document

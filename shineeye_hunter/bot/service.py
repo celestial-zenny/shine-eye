@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from shineeye_hunter.bot.checker import Checker, PageScanner, RemoteScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.ocr import MAX_IMAGE_BYTES, DocumentReader, OcrUnavailable
+from shineeye_hunter.bot.statements import BUNDLED as BUNDLED_STATEMENTS
+from shineeye_hunter.bot.statements import StatementLibrary
 from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
 from shineeye_hunter.bot.transcribe import MAX_AUDIO_BYTES, SpeechTranscriber, TranscriptionUnavailable
 from shineeye_hunter.bot.translations import Translations
@@ -41,7 +43,10 @@ class Bot:
             if config.scan:
                 scanner = (RemoteScanner(config.scanner_url) if config.scanner_url
                            else PageScanner(config.embedder, max_concurrent=config.max_scans))
-            checker = Checker(scanner=scanner, store=self.store)
+            statements = None
+            if config.statements:
+                statements = StatementLibrary.load(BUNDLED_STATEMENTS, config.statements_path)
+            checker = Checker(scanner=scanner, store=self.store, statements=statements)
         self.checker = checker
         self.translations = translations or Translations()
         self.limiter = RateLimiter(config.max_per_hour)
@@ -151,13 +156,20 @@ class Bot:
         self.store.record(who, verdict.verdict, verdict.language)
         log.info("checked sender=%s verdict=%s language=%s links=%d",
                  who, verdict.verdict, verdict.language, len(verdict.links))
-        speech = self.translations.speech(verdict.language, verdict.verdict, verdict.reasons)
+        # A line not yet translated would be read out in English by this language's voice, which is hard
+        # to follow, so such a reply's voice note is spoken in English. Recorded clips still win when
+        # every clip exists in the user's language.
+        voice_language = verdict.language
         clips = self.translations.speech_clips(verdict.verdict, verdict.reasons)
+        if (self.translations.untranslated(voice_language, verdict.verdict, verdict.reasons)
+                and not (self.voices and self.voices.recorded(voice_language, clips))):
+            voice_language = "en"
+        speech = self.translations.speech(voice_language, verdict.verdict, verdict.reasons)
         if heard:  # show what was checked, so a mis-heard voice note is easy to spot
             shown = heard if len(heard) <= 300 else heard[:297].rstrip() + "…"
             shown = _DOMAIN.sub(lambda m: m.group(0).replace(".", "[.]"), shown)  # never a tappable link
             reply = f"🎙️ “{shown}”\n\n{reply}"
-        return Reply(reply, speech, verdict.language, clips)
+        return Reply(reply, speech, voice_language, clips)
 
     def reply_to(self, message: IncomingMessage) -> str:
         """The reply text."""

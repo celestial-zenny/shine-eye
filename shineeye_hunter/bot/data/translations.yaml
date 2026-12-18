@@ -26,6 +26,8 @@
 #   from huggingface.co, run on our own server). Voice notes are a core
 #   feature: en, pcm, ha, yo and ig must each have one (a test checks).
 #   Leave it "" and that language gets text replies only.
+# - untranslated: lines that language does not have yet (section.key). They go out in English
+#   until a speaker translates them; then add the lines and remove them from this list.
 # - text_language: en means the language has recorded voice notes but no
 #   written text yet, so its text replies are in English (Igala). Fulfulde and
 #   Efik/Ibibio stay empty while english_backup is true, because a voice
@@ -49,7 +51,9 @@
 #
 # Placeholders: {domain} web address, {name} official INEC site name,
 # {fields} what a page asks for (BVN, NIN, card details, PIN, password),
-# {languages} the list of language names, {language} one language name.
+# {languages} the list of language names, {language} one language name,
+# {release} an INEC press release ("TITLE" (6 December 2026)), {url} its link on inecnigeria.org,
+# {details} dates or amounts in a message that the release does not have, {day} a date.
 
 en:
   about:
@@ -62,6 +66,7 @@ en:
     SUSPICIOUS: "⚠️ SUSPICIOUS: be careful"
     DANGEROUS: "🛑 DANGEROUS: likely scam"
     NO_SIGNS: "ℹ️ No scam signs found"
+    MATCHES_INEC: "✅ Matches an INEC press release"
   reasons:
     official_link: "{domain} is the {name}."
     known_bad: "{domain} is a known scam website."
@@ -75,11 +80,17 @@ en:
     personal_data: "It asks for your BVN, PIN, OTP or password. Never share these."
     cash_reward: "It promises money or gifts, a common scam trick."
     urgency: "It uses a fake deadline or threat to rush you."
+    statement_matched: "It matches what INEC published in {release}. Read it on INEC's website: {url}"
+    statement_changed: "INEC did publish {release}, but this message is different: {details} is not in INEC's release. Read the real one: {url}"
+    statement_related: "INEC published {release} on a similar topic. Compare the two before you act: {url}"
+    statement_not_found: "I can't find this in INEC's press releases up to {day}. It may be fake, or too new for me to know. Don't forward it until INEC confirms it."
+    statement_unconfirmed: "I can't find this in INEC's press releases up to {day}. Check inecnigeria.org/press before you share it."
   tips:
     SAFE: "If unsure, type inecnigeria.org yourself. INEC never asks you to pay."
     SUSPICIOUS: "Don't enter your details. Check news only on inecnigeria.org or INEC's verified pages."
     DANGEROUS: "Don't open the link, pay or forward it. Warn the person who sent it."
     NO_SIGNS: "I can't confirm it is from INEC. Official information is on inecnigeria.org. Send me any election link or message to check it."
+    MATCHES_INEC: "Act only on what INEC's own website says. INEC never asks you to pay."
   messages:
     unsupported: "I can check text messages and links. Please send the link or paste the message text."
     rate_limited: "You have sent many checks. Please try again in an hour."
@@ -93,6 +104,11 @@ en:
       known_bad: "The link is a known scam website."
       lookalike_domain: "The link looks like INEC but is not an official INEC website."
       asks_personal_data: "The page asks for your private details."
+      statement_matched: "This matches a press release on INEC's website. The link is in the text message."
+      statement_changed: "INEC published something on this, but the dates or amounts in this message are different. The real release is in the text message."
+      statement_related: "INEC published something on a similar topic. Compare them before you act. The link is in the text message."
+      statement_not_found: "I can't find this in INEC's press releases. It may be fake, or too new for me to know. Don't forward it until INEC confirms it."
+      statement_unconfirmed: "I can't find this in INEC's press releases. Check INEC's website before you share it."
     messages:
       language_set: "OK, I will reply in this language. Send language to change it."
 
@@ -107,6 +123,7 @@ pcm:
     SUSPICIOUS: "⚠️ E NO CLEAR: shine your eye"
     DANGEROUS: "🛑 DANGER: e be like scam"
     NO_SIGNS: "ℹ️ I no see any scam sign"
+    MATCHES_INEC: "✅ E match INEC press release"
   reasons:
     official_link: "{domain} na di {name}."
     known_bad: "{domain} na scam website wey we don know before."
@@ -120,11 +137,17 @@ pcm:
     personal_data: "E dey ask for your BVN, PIN, OTP or password. No give anybody."
     cash_reward: "E dey promise money or gift. Na old scam trick be dat."
     urgency: "E dey use fake deadline or threat make you rush."
+    statement_matched: "E match wetin INEC publish for {release}. Read am for INEC website: {url}"
+    statement_changed: "INEC publish {release}, but dis message different: {details} no dey inside wetin INEC publish. Read di real one: {url}"
+    statement_related: "INEC publish {release} about similar matter. Compare di two before you do anything: {url}"
+    statement_not_found: "I no see dis one for INEC press releases reach {day}. E fit be fake, or e too new for me to know. No forward am until INEC confirm am."
+    statement_unconfirmed: "I no see dis one for INEC press releases reach {day}. Check inecnigeria.org/press before you share am."
   tips:
     SAFE: "If you no sure, type inecnigeria.org by yourself. INEC no dey collect money."
     SUSPICIOUS: "No put your details. Check news only for inecnigeria.org or INEC verified pages."
     DANGEROUS: "No open di link, no pay anything, no forward am. Warn di person wey send am."
     NO_SIGNS: "I no fit confirm say e come from INEC. Correct info dey for inecnigeria.org. Send me any election link or message make I check am."
+    MATCHES_INEC: "Na only wetin dey INEC own website you go follow. INEC no dey collect money."
   messages:
     unsupported: "I fit check text message and link. Abeg send di link or paste di message."
     rate_limited: "You don send plenty checks. Abeg try again after one hour."
@@ -138,6 +161,11 @@ pcm:
       known_bad: "Di link na scam website wey we don know before."
       lookalike_domain: "Di link dey form like INEC but e no be INEC official website."
       asks_personal_data: "Di page dey ask for your private details."
+      statement_matched: "E match one press release for INEC website. Di link dey for di text message."
+      statement_changed: "INEC publish something about dis matter, but di date or money for dis message different. Di real one dey for di text message."
+      statement_related: "INEC publish something about similar matter. Compare dem before you do anything. Di link dey for di text message."
+      statement_not_found: "I no see dis one for INEC press releases. E fit be fake, or e too new for me to know. No forward am until INEC confirm am."
+      statement_unconfirmed: "I no see dis one for INEC press releases. Check INEC website before you share am."
     messages:
       language_set: "Oya, I go dey reply you for dis language. Send language if you wan change am."
 
@@ -147,6 +175,8 @@ ha:
     aliases: [hausa, harshen hausa]
     english_backup: false
     voice: "facebook/mms-tts-hau"
+    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
   verdict:
     SAFE: "✅ BABU MATSALA: mahaɗin INEC na hukuma ne"
     SUSPICIOUS: "⚠️ AKWAI SHAKKU: a yi hankali"
@@ -184,6 +214,8 @@ yo:
     aliases: [yoruba, ede yoruba]
     english_backup: false
     voice: "facebook/mms-tts-yor"
+    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
   verdict:
     SAFE: "✅ Ó DÁA: ìjápọ̀ INEC tòótọ́ ni"
     SUSPICIOUS: "⚠️ Ẹ ṢỌ́RA: ó ní àmì ẹ̀tàn"
@@ -221,6 +253,8 @@ ig:
     aliases: [igbo, asusu igbo]
     english_backup: false
     voice: "facebook/mms-tts-ibo"
+    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
   verdict:
     SAFE: "✅ Ọ DỊ MMA: njikọ INEC n'ezie"
     SUSPICIOUS: "⚠️ Ọ DỊ ENYO: kpachara anya"
@@ -261,6 +295,8 @@ ff:
     aliases: [fulfulde, fulfude, fulani, fula, fulbe]
     english_backup: true
     voice: ""
+    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
   verdict:
     SAFE: "✅ ALAA BONE: jokkorde INEC laamu"
     SUSPICIOUS: "⚠️ ƁALDE SIKKE: reen hoore maa"
@@ -298,6 +334,8 @@ efi:
     aliases: [efik, ibibio, efik ibibio, efik/ibibio]
     english_backup: true
     voice: ""
+    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+                   reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed]
   verdict:
     SAFE: "✅ IDỤHE MFỊNA: link INEC eke akpanikọ"
     SUSPICIOUS: "⚠️ KPEME IDEM: enyene ndịk"
