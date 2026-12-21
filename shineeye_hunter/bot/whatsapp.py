@@ -17,6 +17,7 @@ class IncomingMessage:
     text: str  # body, or caption for media; "" if none
     media_id: str = ""   # images and audio: WhatsApp media ID, to download the file
     mime_type: str = ""  # images and audio, e.g. "image/jpeg" or "audio/ogg; codecs=opus"
+    channel: str = "whatsapp"  # or "telegram": picks the client that replies and keeps the two id spaces apart
 
     def __repr__(self) -> str:  # never print the sender or text by accident
         return f"IncomingMessage(id={self.id!r}, kind={self.kind!r})"

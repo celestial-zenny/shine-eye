@@ -44,6 +44,12 @@ export function whatsappLink(number: string | undefined): string | null {
   return /^[1-9]\d{7,14}$/.test(digits) ? `https://wa.me/${digits}` : null;
 }
 
+/** t.me link for a Telegram bot username ("@ShineEyeBot" or "ShineEyeBot"); null unless it is a valid bot name. */
+export function telegramLink(username: string | undefined): string | null {
+  const name = (username ?? "").trim().replace(/^@/, "");
+  return /^[A-Za-z][A-Za-z0-9_]{3,30}bot$/i.test(name) ? `https://t.me/${name}` : null;
+}
+
 export function storageUrl(base: string, path: string): string {
   return `${base.replace(/\/+$/, "")}/storage/v1/object/public/evidence/${path.split("/").map(encodeURIComponent).join("/")}`;
 }

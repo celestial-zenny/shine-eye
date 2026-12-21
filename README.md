@@ -401,8 +401,8 @@ campaigns.
 
 ## WhatsApp bot: `shineeye bot`
 
-People forward a link or a message to the ShineEye WhatsApp number and get a
-verdict back in English, Nigerian Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
+People forward a link or a message to the ShineEye WhatsApp number (or, optionally, the Telegram
+bot) and get a verdict back in English, Nigerian Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
 Efik/Ibibio:
 
 ```
@@ -664,6 +664,26 @@ these environment variables (credentials are read from env vars only):
 | `SHINEEYE_BOT_SENDER_DAYS` | Days to keep per-day hashed sender IDs before keeping only the count (default 30) |
 | `SHINEEYE_BOT_LANGUAGE_DAYS` | Days after last use before a picked reply language is forgotten (default 90) |
 | `SHINEEYE_BOT_REPLY` | `voice+text` (default), `voice` or `text`; see voice-note replies above |
+
+**Connecting Telegram (optional).** The same bot answers on Telegram at `POST /telegram`, with the same
+checks, voice notes, languages and rate limits. Create a bot with @BotFather, then:
+
+```bash
+read -rs TELEGRAM_BOT_TOKEN && export TELEGRAM_BOT_TOKEN
+export TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 32)
+shineeye bot --set-telegram-webhook https://<your-host>/telegram   # prints the bot's username, never the token
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | From @BotFather. Empty: no Telegram channel. Bicep `enableTelegram` (default `false`), Key Vault `shineeye-telegram-bot-token` |
+| `TELEGRAM_WEBHOOK_SECRET` | Telegram sends it with every update in `X-Telegram-Bot-Api-Secret-Token`; it is compared in constant time and anything else gets 401. Key Vault `shineeye-telegram-webhook-secret` |
+| `SHINEEYE_TELEGRAM_USERNAME` | Dashboard only: the bot's username, to show a "Check on Telegram" button. Bicep `telegramUsername` |
+
+Only private chats are answered; groups, edits and other bots are ignored. The chat id is hashed with
+the salt (prefixed so it never shares a hash with a phone number), and usernames, names and message
+text are never stored. `/start` and `/help` give a privacy and age notice, `/stop` forgets the chosen
+language, and the bot never messages anyone first.
 
 The webhook answers 200 straight away and replies from a background task,
 because a page scan can take longer than Meta waits before re-delivering. A

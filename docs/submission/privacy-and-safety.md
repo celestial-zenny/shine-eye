@@ -23,6 +23,7 @@ built into the code and covered by tests.
 | Activity | Whose data | What is kept | Lawful basis | Kept for |
 | --- | --- | --- | --- | --- |
 | Checking a forwarded message or link (bot) | The person who asks | Keyed hash of the sender per day, daily verdict counts, chosen language | Legitimate interest in protecting voters from fraud; the person starts the check | Hashes 30 days, language 90 days after last use |
+| Checking a message on Telegram (bot) | The person who asks | The same as on WhatsApp: a keyed hash of the chat id (prefixed `tg:`), daily counts, chosen language. Usernames, names and text are never stored | Legitimate interest in protecting voters from fraud; the person starts the check. `/start` shows a privacy and age notice; `/stop` forgets the language | As on WhatsApp |
 | Rate limiting and duplicate detection (bot) | The person who asks | The same keyed sender hash with the time of each message; a SHA-256 of the platform's message id | Legitimate interest in keeping the service up for everyone | Message times 1 day at most (1 hour used), message-id hashes 2 days |
 | Hunting lookalike domains | None (public certificate logs) | Domain names, scores | Not personal data | Until dismissed or taken down |
 | Human review of flags | Team reviewers | Pseudonym (`R1`), decision, note; the name map stays on the reviewer's machine | Legitimate interest; reviewers agree when they join | Life of the project |

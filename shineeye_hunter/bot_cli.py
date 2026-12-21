@@ -28,6 +28,9 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
                            "the reply (needs AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT and _KEY)")
     mode.add_argument("--serve", action="store_true", help="run the webhook server (uvicorn)")
     mode.add_argument("--stats", action="store_true", help="print anonymous verdict counts")
+    mode.add_argument("--set-telegram-webhook", metavar="URL",
+                      help="point Telegram at URL (https://.../telegram) with $TELEGRAM_WEBHOOK_SECRET; "
+                           "needs $TELEGRAM_BOT_TOKEN")
     mode.add_argument("--check-translations", action="store_true", help="list missing or broken reply templates")
     mode.add_argument("--clips-script", metavar="CODE",
                       help="write the recording script for a language (every sentence a speaker records)")
@@ -86,6 +89,37 @@ def render_simulation(verdict, reply: str, console: Console) -> None:
     console.print(table)
 
 
+def set_telegram_webhook(url: str, console, http=None) -> int:
+    """setWebhook with the secret from the environment. Never prints the token or the secret."""
+    from shineeye_hunter.bot import telegram as tg
+
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+    if not tg.valid_token(token):
+        console.print("[bold red]error:[/] set TELEGRAM_BOT_TOKEN first (read -rs TELEGRAM_BOT_TOKEN; export it)")
+        return 2
+    if not tg.valid_secret(secret):
+        console.print("[bold red]error:[/] TELEGRAM_WEBHOOK_SECRET must be 16 to 256 of A-Z, a-z, 0-9, _ and - "
+                      "(for example: openssl rand -hex 32)")
+        return 2
+    if not url.rstrip("/").endswith("/telegram"):
+        console.print("[bold red]error:[/] the URL must end in /telegram, for example https://<bot host>/telegram")
+        return 2
+    try:
+        client = tg.TelegramClient(token, http=http)
+        client.set_webhook(url.rstrip("/"), secret)
+        me = client.get_me()
+    except ValueError as exc:
+        console.print(f"[bold red]error:[/] {exc}")
+        return 2
+    except Exception as exc:  # the exception text can hold the URL, which holds the token
+        console.print(f"[bold red]error:[/] Telegram refused the request ({type(exc).__name__})")
+        return 1
+    console.print(f"[green]Telegram webhook set.[/] Bot username: @{me.get('username')}. "
+                  "Set SHINEEYE_TELEGRAM_USERNAME to that name on the dashboard to show its button.")
+    return 0
+
+
 def main(argv: list[str], prog: str = "shineeye") -> int:
     args = build_parser(prog).parse_args(argv)
     console = Console()
@@ -118,6 +152,9 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
             console.print(f"[yellow]{problem}[/]")
         console.print("[green]translations OK[/]" if not problems else f"{len(problems)} problem(s)")
         return 1 if problems else 0
+
+    if args.set_telegram_webhook:
+        return set_telegram_webhook(args.set_telegram_webhook, console)
 
     if args.stats:
         stats = BotStore(os.environ.get("SHINEEYE_BOT_DB", "shineeye_bot.db")).stats()

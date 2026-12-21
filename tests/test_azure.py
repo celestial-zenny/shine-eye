@@ -190,7 +190,7 @@ def test_no_secrets_in_infra():
     # Secure parameters exist only for appSecrets mode and the optional outside registry, all empty by
     # default, and the parameter files set none of them.
     secure = re.findall(r"@secure\(\)\nparam (\w+) string = ''", BICEP)
-    assert BICEP.count("@secure()") == len(secure) == 10
+    assert BICEP.count("@secure()") == len(secure) == 12
     for name in secure:
         assert f"param {name}" not in BICEPPARAM + LIMITEDPARAM
 
@@ -345,3 +345,15 @@ def test_bot_queue_and_notice_are_parameters():
     assert "param botMaxQueue int = 200" in BICEP and "param botNotice string = ''" in BICEP
     assert "{ name: 'SHINEEYE_BOT_MAX_QUEUE', value: string(botMaxQueue) }" in BICEP
     assert "{ name: 'SHINEEYE_NOTICE', value: botNotice }" in BICEP
+
+
+def test_telegram_is_off_by_default_and_only_the_bot_gets_its_secrets():
+    assert "param enableTelegram bool = false" in BICEP
+    assert "keyVaultUrl: '${vaultUri}secrets/shineeye-telegram-bot-token'" in BICEP
+    assert "keyVaultUrl: '${vaultUri}secrets/shineeye-telegram-webhook-secret'" in BICEP
+    bot = next(b for s, _, b in _resource_blocks() if s == "bot")
+    assert "telegramSecrets" in bot and "botTelegramEnv" in bot
+    others = [b for s, t, b in _resource_blocks() if t.startswith("Microsoft.App/containerApps") and s != "bot"]
+    assert others and not any("telegramSecrets" in b or "TELEGRAM_BOT_TOKEN" in b for b in others)
+    dashboard = next(b for s, _, b in _resource_blocks() if s == "dashboard")
+    assert "{ name: 'SHINEEYE_TELEGRAM_USERNAME', value: telegramUsername }" in dashboard

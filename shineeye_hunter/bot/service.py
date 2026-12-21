@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from shineeye_hunter.bot.checker import Checker, PageScanner, RemoteScanner, Verdict
@@ -33,6 +33,17 @@ class Reply:
     clips: tuple[str, ...] = ()  # recorded clips that make up the voice note, in order
 
 
+_COMMAND = re.compile(r"^/([a-z]+)(?:@\w+)?\s*$", re.IGNORECASE)
+
+
+def telegram_command(message: IncomingMessage) -> str | None:
+    """"start", "help", "stop" or "quiz" for a Telegram command message (``/start``, ``/start@SomeBot``)."""
+    if message.channel != "telegram":
+        return None
+    match = _COMMAND.match(message.text.strip())
+    return match.group(1).lower() if match else None
+
+
 TRENDS_EVERY = 60.0  # seconds between rewrites of the weekly trends file
 
 
@@ -45,7 +56,7 @@ class Bot:
     def __init__(self, config: BotConfig, checker: Checker | None = None,
                  translations: Translations | None = None, sender=None,
                  voices: VoiceNotes | None = None, reader: DocumentReader | None = None,
-                 transcriber: SpeechTranscriber | None = None) -> None:
+                 transcriber: SpeechTranscriber | None = None, telegram=None) -> None:
         self.config = config
         self.store = BotStore(config.db, sender_days=config.sender_days, language_days=config.language_days)
         if checker is None:
@@ -61,6 +72,7 @@ class Bot:
         self.translations = translations or Translations()
         self.limiter = PersistentRateLimiter(self.store, config.max_per_hour)
         self.sender = sender  # WhatsAppClient or anything with send_text() and send_voice()
+        self.telegram = telegram  # TelegramClient, same methods; replies to messages from the Telegram channel
         if voices is None and config.reply_mode != "text":
             voices = VoiceNotes({code: self.translations.voice(code) for code in self.translations.languages},
                                 clips=ClipLibrary())
@@ -73,13 +85,23 @@ class Bot:
         self.transcriber = transcriber  # voice notes -> text; None = voice notes get "send text or a link"
         self._trends_written = float("-inf")
 
+    def client(self, message: IncomingMessage):
+        """The client that replies on the message's channel (None: no replies are sent)."""
+        return self.telegram if message.channel == "telegram" else self.sender
+
+    def who(self, message: IncomingMessage) -> str:
+        """Keyed hash of the sender. Telegram chat ids are prefixed so they never share a hash with a phone number."""
+        ident = f"tg:{message.sender}" if message.channel == "telegram" else message.sender
+        return hash_sender(ident, self.config.hash_salt)
+
     def transcribe(self, message: IncomingMessage, language: str | None) -> str:
         """Words in a received voice note; "" when it can't be transcribed. In memory only, never logged."""
+        client = self.client(message)
         if (message.kind != "audio" or not message.media_id or self.transcriber is None
-                or not hasattr(self.sender, "download_media")):
+                or not hasattr(client, "download_media")):
             return ""
         try:
-            data, mime_type = self.sender.download_media(message.media_id, MAX_AUDIO_BYTES)
+            data, mime_type = client.download_media(message.media_id, MAX_AUDIO_BYTES)
             return self.transcriber.transcribe(data, mime_type or message.mime_type, language)
         except TranscriptionUnavailable as exc:
             log.info("voice note not transcribed: %s", exc)
@@ -93,11 +115,12 @@ class Bot:
         The picture is downloaded into memory, read, and dropped. Nothing about it is logged except
         that reading failed and why (never its content).
         """
+        client = self.client(message)
         if (message.kind != "image" or not message.media_id or self.reader is None
-                or not hasattr(self.sender, "download_media")):
+                or not hasattr(client, "download_media")):
             return ""
         try:
-            data, mime_type = self.sender.download_media(message.media_id, MAX_IMAGE_BYTES)
+            data, mime_type = client.download_media(message.media_id, MAX_IMAGE_BYTES)
             return self.reader.read(data, mime_type or message.mime_type)
         except OcrUnavailable as exc:
             log.info("screenshot not read: %s", exc)
@@ -130,7 +153,7 @@ class Bot:
 
     def respond(self, message: IncomingMessage) -> Reply:
         """Build the reply and record anonymous counts."""
-        who = hash_sender(message.sender, self.config.hash_salt)
+        who = self.who(message)
         chosen = self.store.get_language(who)
         language = chosen or (self.checker.classifier.detect_language(message.text) if message.text else "en")
 
@@ -140,21 +163,30 @@ class Bot:
         if not self.limiter.allow(who):
             log.info("rate limited sender=%s", who)
             return plain(self.translations.message(language, "rate_limited"), key="rate_limited")
+        command = telegram_command(message)
+        if command is not None and command != "stop":  # /start, /help, and any command not known yet
+            self.store.record(who, "LANGUAGE", chosen or "auto")
+            log.info("welcome sender=%s", who)
+            return plain(self.translations.message(language, "welcome"))
+        if command == "stop":
+            self.store.set_language(who, None)
+            self.store.record(who, "LANGUAGE", "auto")
+            log.info("stop sender=%s", who)
+            return plain(self.translations.message(language, "stopped"))
         read_picture = False
         if message.kind == "image":
             # Check the caption and the text in the picture together.
             screenshot = self.read_image(message)
             read_picture = bool(screenshot)
             if screenshot:
-                message = IncomingMessage(message.id, message.sender, message.kind,
-                                          f"{message.text}\n{screenshot}".strip())
+                message = replace(message, text=f"{message.text}\n{screenshot}".strip())
                 if not chosen:
                     language = self.checker.classifier.detect_language(message.text)
         heard = ""
         if message.kind == "audio":
             heard = self.transcribe(message, chosen)
             if heard:
-                message = IncomingMessage(message.id, message.sender, "text", heard)
+                message = replace(message, kind="text", text=heard, media_id="", mime_type="")
                 if not chosen:
                     language = self.checker.classifier.detect_language(heard)
         if message.kind not in CHECKABLE or not message.text.strip():
@@ -210,11 +242,12 @@ class Bot:
     def busy(self, message: IncomingMessage) -> None:
         """Over SHINEEYE_BOT_MAX_QUEUE: a short text-only reply instead of a silent drop. No check, no voice."""
         try:
-            language = (self.store.get_language(hash_sender(message.sender, self.config.hash_salt))
+            language = (self.store.get_language(self.who(message))
                         or (self.checker.classifier.detect_language(message.text) if message.text else "en"))
             log.warning("busy: queue full, sent the busy reply")
-            if self.sender is not None:
-                self.sender.send_text(message.sender, self.translations.message(language, "busy"), reply_to=message.id)
+            client = self.client(message)
+            if client is not None:
+                client.send_text(message.sender, self.translations.message(language, "busy"), reply_to=message.id)
         except Exception as exc:
             log.error("failed to send busy reply %s: %s", message.id, type(exc).__name__)
 
@@ -234,22 +267,23 @@ class Bot:
             return None
 
     def handle(self, message: IncomingMessage) -> None:
-        """Reply over WhatsApp: a voice note, then the text. Errors are logged without message content."""
+        """Reply on the message's channel: a voice note, then the text. Errors are logged without message content."""
         try:
             reply = self.with_notice(self.respond(message))
-            if self.sender is None:
+            client = self.client(message)
+            if client is None:
                 return
             sent_voice = False
             audio = self.voice_note(reply)
             if audio is not None:
                 try:
-                    self.sender.send_voice(message.sender, audio, reply_to=message.id)
+                    client.send_voice(message.sender, audio, reply_to=message.id)
                     sent_voice = True
                 except Exception as exc:
                     log.error("failed to send voice note %s: %s", message.id, type(exc).__name__)
             # Text goes too unless voice-only was asked for and worked: it carries the
             # English backup line, can be read in a noisy place and by deaf users.
             if not (sent_voice and self.config.reply_mode == "voice"):
-                self.sender.send_text(message.sender, reply.text, reply_to=message.id)
+                client.send_text(message.sender, reply.text, reply_to=message.id)
         except Exception as exc:  # a background task has nobody to raise to
             log.error("failed to handle message %s: %s", message.id, type(exc).__name__)

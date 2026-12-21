@@ -283,6 +283,29 @@ its database; sites already reported or taken down keep their status. The change
    data.
 4. Optional: `python eval/privacy_metrics.py` rewrites `eval/privacy_metrics.md` (offline, seconds).
 
+### C4: Telegram channel (optional, off by default)
+
+1. On your phone, open Telegram, message @BotFather, send `/newbot`, and pick a username ending in `bot`.
+   Keep the token it gives you out of chat and screenshots.
+2. Put the two secrets in Key Vault (the token typed, never pasted into a file):
+
+   ```bash
+   read -rs TG_TOKEN
+   az keyvault secret set --vault-name "$KV" -n shineeye-telegram-bot-token --value "$TG_TOKEN" -o none
+   az keyvault secret set --vault-name "$KV" -n shineeye-telegram-webhook-secret --value "$(openssl rand -hex 32)" -o none
+   unset TG_TOKEN
+   ```
+3. Deploy with `enableTelegram=true telegramUsername=<the bot username>` added to the usual deploy command.
+4. Point Telegram at the bot (once). On the laptop:
+
+   ```bash
+   read -rs TELEGRAM_BOT_TOKEN && export TELEGRAM_BOT_TOKEN
+   export TELEGRAM_WEBHOOK_SECRET=$(az keyvault secret show --vault-name "$KV" -n shineeye-telegram-webhook-secret --query value -o tsv)
+   shineeye bot --set-telegram-webhook "https://$(az containerapp show -g "$RG" -n shineeye-bot --query properties.configuration.ingress.fqdn -o tsv)/telegram"
+   unset TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET
+   ```
+5. Send the bot `/start`, then a fabricated scam message. You should get a voice note and a text reply.
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).
