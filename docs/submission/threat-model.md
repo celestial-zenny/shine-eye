@@ -52,7 +52,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
 | A phishing page injects content into its own takedown pack (HTML/JS in its title or field names) | M / H | Everything from the page is HTML-escaped. The PDF is printed from our own HTML with JavaScript off and every request aborted (`takedown/pack.py`, `tests/test_takedown.py`). | Low. |
-| Someone changes the evidence after it was captured | L / H | The pack records the screenshot's SHA-256 and the PDF's SHA-256. The review decision is stored with name and time (`takedown/cases.py`). The sync skips a pack whose hash changed. | The hashes live in the same database an attacker with server access could edit. No external timestamping. |
+| Someone changes the evidence after it was captured | L / H | The pack records the screenshot's SHA-256 and the PDF's SHA-256. Every flag, review, pack and status change goes into a hash-chained ledger; the newest entry is signed with an Ed25519 key every 6 hours and published, and a daily GitHub workflow commits the newest signature to git (`shineeye_hunter/ledger/`, `tests/test_ledger.py`). | Someone with the server and the signing key could rebuild the chain and re-sign it, but only for entries since the last git anchor (at most a day). |
 | Changes to scoring rules, the registry or translations sneak in | L / H | All of them are YAML in the repo, changed by pull request, with CI and secret scanning. | One developer reviews their own changes. |
 | A forwarded message is crafted to push the classifier to a wrong verdict | H / M | Rules are simple and published. A message that names INEC but links elsewhere gets extra points. | **Open.** Scammers can avoid the listed phrases. The [evaluation](../../eval/README.md) shows scams with few keywords and no link getting NO_SIGNS. |
 
@@ -60,7 +60,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
-| "Nobody confirmed this site; ShineEye accused us automatically" | M / M | A pack cannot be built until a named reviewer confirms the site (`takedown pack` refuses, `tests/test_takedown.py`). The pack shows who confirmed it and when. Nothing is sent automatically. | Reviewer names appear in public pack PDFs: see Information disclosure. |
+| "Nobody confirmed this site; ShineEye accused us automatically" | M / M | A pack cannot be built until a named reviewer confirms the site (`takedown pack` refuses, `tests/test_takedown.py`). The pack shows which reviewer (by pseudonym) confirmed it and when, and the ledger proves the order of events. Nothing is sent automatically. | Low. |
 | A scammer claims the evidence was faked | L / M | Fresh screenshot with capture time and SHA-256, plus registry data with its source (RDAP or WHOIS). | No third-party attestation of capture time. |
 
 ### Information disclosure
@@ -71,7 +71,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | Hashed sender IDs are linked across days | L / M | Keyed hash, so it cannot be reversed without the salt. Salt from Key Vault. | Sender hashes use the same salt every day, so someone holding the database can link one person's activity across up to 30 days. After that a day's hashes are replaced by a plain count, and a picked language is deleted 90 days after last use. |
 | **Scanning a forwarded link tells the scammer it was opened.** A link with a per-victim token (`?id=...`) gets a request from our server | M / M | The scanner sends no cookies, never submits forms, and answers every non-GET with an empty 204 inside the browser. Results are cached for 6 h by URL hash, so repeats are not re-fetched. | **Open.** The page GET itself still reaches the scammer, with the full URL. This confirms that *someone* checked that link, though not who. Planned: let users ask for a "domain-only" check that never opens the page. |
 | Personal data found on scam pages ends up on the public dashboard | M / M | Sync strips query strings, fragments and runs of 7+ digits from URLs. Registrant data is never collected. Rejected sites and reviewer notes are never published (`sync/collect.py`, `tests/test_sync.py`). | Screenshots of a page could show personal data a scammer typed into it. Low likelihood, but nothing blurs them. |
-| Reviewer names are published | M / L | Names appear only in pack PDFs, not in the dashboard rows. | **Open:** pack PDFs are in a public bucket and name the reviewer, who could then be targeted by the scammers. Planned: role names ("ShineEye reviewer 1") in public packs. |
+| Reviewer names are published | M / L | Reviewers are stored, ledgered and printed in packs as pseudonyms (`R1`, `R2`). The name-to-pseudonym map stays in `reviewers.local.json` on the reviewer's machine (`ledger/reviewers.py`, `tests/test_ledger.py`). | Low. Someone who knows who is on the team can guess. |
 | Credentials leak | L / H | Environment variables or Key Vault only, through a managed identity. `BotConfig` hides secrets from `repr`. GitGuardian scans every PR. The dashboard holds only the read-only anon key, server-side. | Laptop compromise of the developer would expose the Supabase service key. |
 
 ### Denial of service

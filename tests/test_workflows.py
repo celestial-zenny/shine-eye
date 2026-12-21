@@ -72,3 +72,12 @@ def test_licence_files_are_present():
     assert "CC-BY-NC 4.0" in notice and "voices/" in notice
     assert "written permission" in (ROOT / "voices" / "LICENSE").read_text()
     assert "Report a vulnerability" in (ROOT / "SECURITY.md").read_text()
+
+
+def test_anchor_workflow_parses_and_never_holds_the_signing_key():
+    path = Path(__file__).parent.parent / ".github" / "workflows" / "ledger-anchor.yml"
+    text = path.read_text()
+    data = yaml.safe_load(text)
+    assert "schedule" in data[True] and data["permissions"] == {"contents": "write"}
+    assert "SIGNING_KEY" not in text and "SERVICE_ROLE" not in text
+    assert "ledger/checkpoints" in text and "ledger_checkpoints?select=" in text

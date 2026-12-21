@@ -75,7 +75,7 @@ def db(tmp_path):
     return path
 
 
-def confirm(db, site_id, reviewer="Zenny"):
+def confirm(db, site_id, reviewer="R1"):
     cases = CaseStore(db)
     cases.review(site_id, True, reviewer, "PVC lure")
     cases.close()
@@ -230,10 +230,10 @@ def test_case_rules(db):
         cases.review(1, True, "  ")
     with pytest.raises(ValueError, match="not been confirmed"):
         cases.set_status(1, "reported")
-    cases.review(1, False, "Zenny")
+    cases.review(1, False, "R1")
     with pytest.raises(ValueError, match="not been confirmed"):
         cases.set_status(1, "down")
-    cases.review(1, True, "Zenny")
+    cases.review(1, True, "R1")
     assert cases.set_status(1, "reported").status == "reported"
     assert cases.set_status(1, "down", "registrar suspended it").note == "registrar suspended it"
     cases.close()
@@ -245,7 +245,7 @@ def test_gather_confirmed(db):
     confirm(db, 1)
     ev = gather(1, db, **GATHER)
     assert ev.pack_id.startswith("SE-0001-")
-    assert ev.case.reviewer == "Zenny"
+    assert ev.case.reviewer == "R1"
     assert ev.campaign is not None and {m.host for m in ev.campaign.members} >= {"inec-adhoc.netlify.app"}
     assert ev.registration.registrar == "Example Registrar Ltd (synthetic)"
     assert ev.screenshot == PNG and ev.scan["risk_score"] == 81
@@ -301,7 +301,7 @@ def test_write_pack_html(db, tmp_path):
     meta = json.loads(result.json.read_text())
     assert meta["screenshot"]["sha256"] == hashlib.sha256(PNG).hexdigest()
     assert result.screenshot.read_bytes() == PNG
-    assert meta["review"]["reviewer"] == "Zenny"
+    assert meta["review"]["reviewer"] == "R1"
 
 
 # --- PDF (needs headless Chromium) ----------------------------------------------
@@ -343,8 +343,8 @@ def test_cli_flow(db, tmp_path, capsys):
                  "--out", str(tmp_path / "p")]) == 1
     assert "not reviewed" in capsys.readouterr().out
 
-    assert main(["takedown", "review", "1", "--confirm", "--reviewer", "Zenny", "--db", str(db)]) == 0
-    assert main(["takedown", "review", "3", "--confirm", "--reviewer", "Zenny", "--db", str(db)]) == 1
+    assert main(["takedown", "review", "1", "--confirm", "--reviewer", "R1", "--db", str(db)]) == 0
+    assert main(["takedown", "review", "3", "--confirm", "--reviewer", "R1", "--db", str(db)]) == 1
     assert main(["takedown", "mark", "4", "reported", "--db", str(db)]) == 1
     assert main(["takedown", "mark", "1", "reported", "--db", str(db)]) == 0
     capsys.readouterr()

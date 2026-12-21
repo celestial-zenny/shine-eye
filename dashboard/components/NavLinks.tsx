@@ -8,6 +8,7 @@ const PAGES = [
   { href: "/campaigns", label: "Campaigns" },
   { href: "/takedowns", label: "Takedowns" },
   { href: "/official-links", label: "Official INEC websites" },
+  { href: "/verify", label: "Verify" },
 ];
 
 // No prefetching: on a slow mobile connection, loading every page in the background costs real data.

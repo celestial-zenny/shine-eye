@@ -18,6 +18,15 @@ built into the code and covered by tests.
   sync step never reads the bot's data. It strips query strings and long numbers (which could be phone,
   NIN or BVN numbers) from URLs, and keeps reviewer notes private.
 
+## Lawful basis for each processing activity (NDPA 2023)
+
+| Activity | Whose data | What is kept | Lawful basis | Kept for |
+| --- | --- | --- | --- | --- |
+| Checking a forwarded message or link (bot) | The person who asks | Keyed hash of the sender per day, daily verdict counts, chosen language | Legitimate interest in protecting voters from fraud; the person starts the check | Hashes 30 days, language 90 days after last use |
+| Hunting lookalike domains | None (public certificate logs) | Domain names, scores | Not personal data | Until dismissed or taken down |
+| Human review of flags | Team reviewers | Pseudonym (`R1`), decision, note; the name map stays on the reviewer's machine | Legitimate interest; reviewers agree when they join | Life of the project |
+| Evidence ledger | Team reviewers (pseudonyms only) | Hash-chained entries with pseudonyms, hashes, scores; signed checkpoints | Legitimate interest in proving evidence was not changed | Life of the project; checkpoints are public |
+
 ## Safe by design
 
 - **Strictly defensive and non-partisan.** ShineEye checks links and messages that claim to be from

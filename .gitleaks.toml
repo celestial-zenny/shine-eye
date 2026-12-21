@@ -8,7 +8,12 @@ description = "Known false positives"
 # AcrPull 7f951dda-4ed3-4680-a7ca-43fe172d538d, Key Vault Secrets User 4633458b-17de-408a-b874-0445c86b69e6
 # (https://learn.microsoft.com/azure/role-based-access-control/built-in-roles). Reviewed 2026-12-21;
 # re-check if this list grows.
+# Made-up Telegram test values in tests/test_telegram.py (a webhook secret and a bot token that
+# say "Fake"); they are in branch history, so they are listed here rather than only changed.
 regexes = [
   '''7f951dda-4ed3-4680-a7ca-43fe172d538d''',
   '''4633458b-17de-408a-b874-0445c86b69e6''',
+  '''tg-secret-0123456789abcdef''',
+  '''wrong-secret-0123456789''',
+  '''123456789:AAFakeFakeFakeFakeFakeFakeFakeFake12''',
 ]

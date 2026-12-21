@@ -43,6 +43,54 @@ def make_client(url: str, key: str):
     return SupabaseClient(url, key)
 
 
+def update_ledger(db, snap, remote_dismissed, client, console) -> str:
+    """Ledger what sync learned, sign a checkpoint every 6 hours, publish the checkpoints. Never fails the sync."""
+    import base64
+
+    from shineeye_hunter.db import read_dismissed
+    from shineeye_hunter.ledger import Ledger, public_raw, signing_key_from_env
+    from shineeye_hunter.ledger.hooks import reconcile_dismissals, record_registry
+    from shineeye_hunter.sync.supabase import push_checkpoints
+
+    try:
+        ledger = Ledger.open(db)
+    except Exception as exc:
+        return f"[yellow]warning:[/] ledger not updated ({type(exc).__name__})"
+    try:
+        notes = []
+        if remote_dismissed is not None:  # only when the remote list was read: a failed read is not a restore
+            added = reconcile_dismissals(ledger, set(remote_dismissed) | read_dismissed(ledger.conn))
+            if added:
+                notes.append(f"{added} dismissal change(s)")
+        if record_registry(ledger, snap.official_links):
+            notes.append("official list changed")
+        try:
+            key = signing_key_from_env()
+        except ValueError as exc:
+            key = None
+            console.print(f"[yellow]warning:[/] {exc}")
+        public = {}
+        if key is not None:
+            cp = ledger.checkpoint_if_due(key)
+            if cp:
+                notes.append(f"signed checkpoint at entry {cp.seq}")
+            raw = public_raw(key)
+            from shineeye_hunter.ledger import key_id_of
+            public[key_id_of(raw)] = base64.b64encode(raw).decode()
+        try:
+            sent = push_checkpoints(client, ledger.checkpoints(), public)
+            if sent:
+                notes.append(f"{sent} checkpoint(s) published")
+        except Exception as exc:
+            console.print(f"[yellow]warning:[/] ledger checkpoints not published ({exc}). If the "
+                          "ledger_checkpoints table is missing, apply the latest migration in dashboard/supabase/migrations")
+        return ("ledger: " + ", ".join(notes)) if notes else ""
+    except Exception as exc:
+        return f"[yellow]warning:[/] ledger not updated ({type(exc).__name__}: {exc})"
+    finally:
+        ledger.close()
+
+
 def main(argv: list[str], prog: str = "shineeye") -> int:
     args = build_parser(prog).parse_args(argv)
     console = Console()
@@ -100,15 +148,21 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     except ValueError as exc:
         console.print(f"[bold red]error:[/] {exc}")
         return 2
+    remote_dismissed = None
     if any(d["source"] == "certstream" for d in snap.domains):
         # Addresses a reviewer dismissed from another machine (`shineeye hits dismiss --remote`).
         try:
-            apply_dismissals(snap, fetch_dismissals(client))
+            remote_dismissed = fetch_dismissals(client)
+            apply_dismissals(snap, remote_dismissed)
         except Exception as exc:  # a missing table must not stop the sync
             console.print(f"[yellow]warning:[/] could not read dismissals made elsewhere ({exc}). If the "
                           "dismissals table is missing, apply the latest migration in dashboard/supabase/migrations")
         counts, summary = snap.counts(), summarize()
         stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty and not snap.dismissed
+
+    ledger_note = update_ledger(args.db, snap, remote_dismissed, client, console)
+    if ledger_note:
+        console.print(ledger_note)
 
     try:
         if not stats_only:

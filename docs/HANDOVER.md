@@ -190,6 +190,41 @@ the only match was a public Azure role ID, allowlisted in `.gitleaks.toml`). CI 
    differently, `az containerapp show -g "$RG" -n shineeye-hunter --query "properties.template.containers[].name"`
    lists the names.)
 
+### B1: evidence ledger
+
+The hunter now keeps a hash-chained ledger of every flag, review, pack and status change in its own
+SQLite file. It works with no setup; these steps add the signatures.
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221010000_ledger_checkpoints.sql`.
+2. On the laptop, make the signing key (it prints only the public key id):
+
+   ```bash
+   shineeye ledger keygen --private-out ~/shineeye-ledger.key
+   ```
+
+   This writes `ledger/keys/<key_id>.pub`. Commit that file (`git add ledger/keys && git commit -m
+   "Ledger: public key" && git push`, or through a pull request).
+3. Put the private key in Key Vault, then keep the laptop copy somewhere offline (a USB stick), not in
+   the repo folder:
+
+   ```bash
+   export KV=$(az deployment group show -g "$RG" -n shineeye --query properties.outputs.keyVaultName.value -o tsv)
+   ```
+   ```bash
+   az keyvault secret set --vault-name "$KV" --name shineeye-ledger-signing-key --file ~/shineeye-ledger.key --output none
+   ```
+4. Deploy with `signLedger=true` added to the `az deployment group create` line in "Updating Azure
+   after a change". Check after the next sync (10 minutes) that the dashboard's `/verify` page shows a
+   checkpoint.
+5. The `ledger-anchor` workflow runs daily at 07:41 Lagos time with the `SUPABASE_URL` and
+   `SUPABASE_ANON_KEY` repository secrets the keep-alive workflow already uses. To try it now:
+   **Actions**, **ledger-anchor**, **Run workflow**. A new file appears in `ledger/checkpoints/`.
+6. Reviewers: from now on pass `--reviewer R1` (or your name, which is turned into `R1` and kept only
+   in `reviewers.local.json` next to the database). Keep that file private.
+
+Rotating the key: run step 2 again with a new file name, commit the new `.pub`, replace the Key Vault
+secret, redeploy. Keep the old `.pub` file: old checkpoints are checked with it.
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).
