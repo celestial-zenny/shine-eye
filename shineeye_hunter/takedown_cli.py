@@ -29,7 +29,7 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     decision = review.add_mutually_exclusive_group(required=True)
     decision.add_argument("--confirm", action="store_true", help="it is a fake: allow a takedown pack")
     decision.add_argument("--reject", action="store_true", help="it is not a fake")
-    review.add_argument("--reviewer", required=True, help="name of the team member deciding")
+    review.add_argument("--reviewer", required=True, help="your pseudonym (R1, R2) or name (turned into a pseudonym, kept local); confirming needs two different reviewers")
     review.add_argument("--note", default="", help="why (kept in the pack)")
     review.add_argument("--db", default=DEFAULT_DB)
 
@@ -71,6 +71,7 @@ def cmd_list(args, console: Console) -> int:
         print(json.dumps([{"id": f.id, "host": f.host, "final_url": f.final_url, "risk_score": f.risk_score,
                            "campaign": campaign.get(f.id),
                            "status": by_id[f.id].status if f.id in by_id else "unreviewed",
+                           "confirmations": by_id[f.id].confirmations if f.id in by_id else 0,
                            "pack": by_id[f.id].pack_path if f.id in by_id else None} for f in rows], indent=2))
         return 0
     if not rows:
@@ -81,7 +82,7 @@ def cmd_list(args, console: Console) -> int:
         table.add_column(col, overflow="fold")
     for f in rows:
         case = by_id.get(f.id)
-        status = case.status if case else "unreviewed"
+        status = case.progress if case else "unreviewed"
         style = {"confirmed": "bold red", "reported": "yellow", "down": "green", "rejected": "dim"}.get(status, "cyan")
         table.add_row(str(f.id), f.host, Text(str(f.risk_score), style=score_style(f.risk_score or 0)),
                       campaign.get(f.id, "-"), Text(status, style=style), case.reviewer if case else "-",
@@ -174,7 +175,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
                 case = cases.set_status(args.id, args.status, args.note)
         finally:
             cases.close()
-        console.print(f"site #{args.id} {fp.host}: [bold]{case.status}[/] ({case.reviewer})")
+        console.print(f"site #{args.id} {fp.host}: [bold]{case.progress}[/] ({case.reviewer})")
         return 0
     except ValueError as exc:
         console.print(f"[bold red]error:[/] {exc}")

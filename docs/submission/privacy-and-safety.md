@@ -25,6 +25,7 @@ built into the code and covered by tests.
 | Checking a forwarded message or link (bot) | The person who asks | Keyed hash of the sender per day, daily verdict counts, chosen language | Legitimate interest in protecting voters from fraud; the person starts the check | Hashes 30 days, language 90 days after last use |
 | Hunting lookalike domains | None (public certificate logs) | Domain names, scores | Not personal data | Until dismissed or taken down |
 | Human review of flags | Team reviewers | Pseudonym (`R1`), decision, note; the name map stays on the reviewer's machine | Legitimate interest; reviewers agree when they join | Life of the project |
+| Review page sign-in | Team reviewers | Email in Supabase Auth and in `reviewers` with a pseudonym and role; a one-hour session cookie | Legitimate interest; reviewers are invited and agree | Until removed from the team |
 | Evidence ledger | Team reviewers (pseudonyms only) | Hash-chained entries with pseudonyms, hashes, scores; signed checkpoints | Legitimate interest in proving evidence was not changed | Life of the project; checkpoints are public |
 
 ## Safe by design
@@ -44,8 +45,8 @@ built into the code and covered by tests.
 
 ## Human in the loop
 
-- **No takedown request is ever sent automatically.** A named team member must confirm a site is fake
-  before an evidence pack can be built, and a person files each report.
+- **No takedown request is ever sent automatically.** Two different team members must confirm a site
+  is fake before it is shown as one or an evidence pack can be built, and a person files each report.
 - **The bot never calls an unknown link "safe".** Only links on the checked official registry get SAFE.
   Otherwise the best answer is "No signs found", plus a tip to check INEC's official site.
 - **Verdicts are explainable.** Every verdict comes with its reasons: points from simple, published

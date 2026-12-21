@@ -57,7 +57,17 @@ class FakeSupabase:
                 table[row["id"]] = row
                 return httpx.Response(201)
             if request.method == "GET":
-                return httpx.Response(200, json=list(table.values()))
+                rows = list(table.values())
+                for col, vals in query.items():
+                    if vals[0] == "is.null":
+                        rows = [r for r in rows if r.get(col) is None]
+                return httpx.Response(200, json=rows)
+            if request.method == "PATCH":
+                match = {col: vals[0].removeprefix("eq.") for col, vals in query.items()}
+                for r in table.values():
+                    if all(str(r.get(c)) == v for c, v in match.items()):
+                        r.update(json.loads(request.content))
+                return httpx.Response(204)
             if request.method == "DELETE" and "sync_id" in query:
                 keep = query["sync_id"][0].removeprefix("neq.")
                 for k in [k for k, r in table.items() if r["sync_id"] != keep]:
@@ -132,8 +142,9 @@ def world(tmp_path):
     (pack_dir / "screenshot.png").write_bytes(png((200, 0, 0)))
 
     cases = CaseStore(db)
-    cases.review(ids["kit_a"], True, REVIEWER, NOTE)
-    cases.review(ids["down"], True, REVIEWER, NOTE)
+    for reviewer in (REVIEWER, "R2"):  # two-person rule
+        cases.review(ids["kit_a"], True, reviewer, NOTE)
+        cases.review(ids["down"], True, reviewer, NOTE)
     cases.set_pack(ids["down"], str(pdf), hashlib.sha256(pdf.read_bytes()).hexdigest())
     cases.set_status(ids["down"], "down")
     cases.review(ids["rejected"], False, REVIEWER, "not a fake: " + NOTE)
@@ -403,7 +414,7 @@ def test_cli_sends_only_totals_while_nothing_is_flagged(tmp_path, cli_fake, caps
     add_day_stats(db)
     assert main(["sync", "--db", str(db)]) == 0
     assert "left as is" in capsys.readouterr().out
-    assert set(cli_fake.tables) == {"hunter_daily"}  # flagged data on the dashboard untouched
+    assert {t for t, rows in cli_fake.tables.items() if rows} == {"hunter_daily"}  # flagged data untouched
 
 
 def test_missing_stats_table_does_not_fail_the_sync(world, cli_fake, capsys):
@@ -533,3 +544,37 @@ def test_remote_needs_the_service_key(cli_fake, monkeypatch, capsys):
     assert main(["hits", "list", "--remote"]) == 2
     assert "SUPABASE_SERVICE_ROLE_KEY" in capsys.readouterr().out
     assert cli_fake.requests == []
+
+
+def test_review_page_actions_are_applied_by_the_sync_and_ledgered(world, cli_fake, capsys):
+    from shineeye_hunter.ledger import Ledger, verify
+
+    site = world["ids"]["kit_b"]
+    official = next(f.id for f in FingerprintStore(world["db"]).all() if f.official)
+    cli_fake.tables["review_actions"] = {
+        1: {"id": 1, "site_id": site, "action": "confirm", "reviewer": "R5", "applied_at": None},
+        2: {"id": 2, "site_id": site, "action": "confirm", "reviewer": "R5", "applied_at": None},  # same person again
+        3: {"id": 3, "site_id": 9999, "action": "confirm", "reviewer": "R6", "applied_at": None},
+        4: {"id": 4, "site_id": official, "action": "confirm", "reviewer": "R6", "applied_at": None},
+    }
+    assert main(["sync", "--db", str(world["db"]), "--screenshots", str(world["shots"])]) == 0
+    actions = cli_fake.tables["review_actions"]
+    assert [actions[i]["result"] for i in (1, 3, 4)] == ["applied", "unknown site", "official INEC domain: never confirmed"]
+    assert "already confirmed" in actions[2]["result"]
+    assert all(a["applied_at"] for a in actions.values())
+    row = cli_fake.tables["sites"][site]
+    assert row["status"] == "flagged" and row["confirmations"] == 1  # 1 of 2: not public yet
+
+    cli_fake.tables["review_actions"][5] = {"id": 5, "site_id": site, "action": "confirm", "reviewer": "R6",
+                                            "applied_at": None}
+    assert main(["sync", "--db", str(world["db"]), "--screenshots", str(world["shots"])]) == 0
+    row = cli_fake.tables["sites"][site]
+    assert row["status"] == "confirmed" and row["confirmations"] == 2
+    ledger = Ledger.open(world["db"])
+    confirms = [e for e in ledger.entries() if e.kind == "review_confirm" and e.subject == f"site:{site}"]
+    assert [json.loads(e.payload)["reviewer"] for e in confirms] == ["R5", "R6"]
+    assert verify(ledger.entries()) == []
+    # Nothing is applied twice.
+    assert main(["sync", "--db", str(world["db"]), "--screenshots", str(world["shots"])]) == 0
+    assert len([e for e in Ledger.open(world["db"]).entries() if e.kind == "review_confirm"]) == len(
+        [e for e in ledger.entries() if e.kind == "review_confirm"])

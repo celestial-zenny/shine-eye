@@ -736,7 +736,11 @@ shineeye takedown pack --all-confirmed       # every confirmed site without a pa
 shineeye takedown mark 7 reported            # after reporting; later: mark 7 down
 ```
 
-**Human review comes first.** `pack` refuses a site no reviewer has confirmed,
+**Human review comes first, by two people.** A site is a confirmed fake only after two
+different reviewers confirm it (`--reviewer R1`, then `--reviewer R2`); until then `list` shows
+"1 of 2". The same reviewer can't confirm twice, and any one reviewer can reject. Reviewers can also
+decide on the dashboard's private `/review` page (below). `pack` refuses a site not yet confirmed by two
+reviewers,
 and a site a reviewer rejected. `--draft` makes a review copy of an unconfirmed
 site instead. It is saved as `DRAFT_pack.pdf` with a red "do not send" banner
 and isn't recorded against the case. Official INEC domains are always refused,
@@ -878,6 +882,18 @@ job. Run it after hunting, scanning or reviewing; a cron job every few minutes w
 
 Limits: sync mirrors the whole database on every run, which is fine at hackathon scale (thousands of
 rows), not at millions. Old files in the storage bucket are not deleted.
+
+### The review page: `/review`
+
+A private page on the dashboard where reviewers confirm, reject and dismiss from any browser. Sign-in
+is a one-time code emailed by Supabase Auth to invited accounts only; the session is an httpOnly
+cookie for one hour. The dashboard never holds the service key: every request runs with the
+reviewer's own token, and row level security (`20261221020000_review.sql`) decides. People in the
+`reviewers` table (email, pseudonym, role) read the full hostnames; only a `lead` adds reviewers.
+Confirm and reject go into a `review_actions` queue that the hunter's sync applies to its own
+database, writing the ledger entries. A suspect page is never a plain link: the reviewer opens a
+warning first. The page is not in the sitemap, is blocked in `robots.txt`, sends `noindex` and
+`no-store`, and is the only page whose security policy allows a form.
 
 ## Running on Azure
 

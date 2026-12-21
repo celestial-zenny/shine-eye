@@ -16,7 +16,7 @@ from shineeye_hunter.demo import FEED, MESSAGES, REFERENCE_URL, SITES
 
 MARKER = ".shineeye-demo"
 DB_NAME = "shineeye_demo.db"
-REVIEWER = "Demo reviewer"
+REVIEWERS = ("R1", "R2")
 
 # Fabricated hosting addresses, from the IP ranges reserved for documentation (RFC 5737).
 DEMO_IPS = {
@@ -265,16 +265,17 @@ def _run(out: Path, embedder_kind: str, pdf: bool, log) -> DemoResult:
                 log(f"        | {line}")
 
     # 6. Human review, then takedown packs. Unreviewed sites are refused.
-    log("5. Takedown: a human confirms, then the evidence pack is built (nothing is sent)")
+    log("5. Takedown: two different reviewers confirm, then the evidence pack is built (nothing is sent)")
     by_host = {s["domain"]: s for s in result.scans}
     cases = CaseStore(db)
     try:
         for host in ("inec-pvc-verify.xyz", "inec-voter-grant.top"):
             if host in by_host:
-                cases.review(by_host[host]["fingerprint_id"], True, REVIEWER,
-                             "Demo: fabricated site, confirmed against the demo reference")
-                result.reviews.append({"domain": host, "status": "confirmed", "reviewer": REVIEWER})
-                log(f"   {REVIEWER} confirmed {host}")
+                for reviewer in REVIEWERS:  # two-person rule: two different reviewers confirm
+                    case = cases.review(by_host[host]["fingerprint_id"], True, reviewer,
+                                        "Demo: fabricated site, confirmed against the demo reference")
+                    log(f"   {reviewer} confirmed {host} ({case.progress})")
+                result.reviews.append({"domain": host, "status": case.status, "reviewer": " and ".join(REVIEWERS)})
     finally:
         cases.close()
 

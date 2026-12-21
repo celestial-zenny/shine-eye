@@ -9,11 +9,14 @@ button for that, and there is no link-checking form on the web.
 | `/` Overview | Flagged domains, confirmed fakes, campaigns and sites taken down; newest flagged domains; new flagged domains per day (last 30 days, Nigerian time) |
 | `/campaigns` | Groups of sites built from one phishing kit, with confidence and shared signals |
 | `/campaigns/C<id>` | Member sites with screenshot, status, risk and kit fingerprint; the links between them |
-| `/takedowns` | Sites a team member confirmed as fake: confirmed / reported / taken down, and the evidence pack PDF |
+| `/takedowns` | Sites two team members confirmed as fake: confirmed / reported / taken down, and the evidence pack PDF |
 | `/official-links` | The official INEC links registry the bot trusts, including whether each has been confirmed on INEC's site yet |
+| `/verify` | The newest signed checkpoint of the evidence ledger, and how to check a pack against it |
+| `/review` | Private, reviewers only (email code sign-in): confirm, reject and dismiss. Not in the sitemap, blocked in robots.txt |
 
 Data comes from Supabase Postgres, which `shineeye sync` fills from the local SQLite database (see the
-main README). The dashboard only reads.
+main README). Public pages only read. `/review` writes, with the signed-in reviewer's own token and
+row level security, into queues the hunter's sync applies (see the main README).
 
 ## Privacy and safety
 
