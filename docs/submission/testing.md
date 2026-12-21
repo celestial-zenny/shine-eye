@@ -38,8 +38,8 @@ changed afterwards. Method, data and every error: [`eval/README.md`](../../eval/
 
 | Detector | Test set | Precision (95% CI) | Recall (95% CI) | False alarms | Naive baseline ("contains inec") |
 | --- | --- | --- | --- | --- | --- |
-| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 100% (98–100); 98.7% before C3 | 94.3% (91–97) |
-| Domain score, held out for C3 | 57 domains (`live_fp.csv`): 30 lookalikes, 27 benign | 100% (88–100); 67.5% before C3 | 90.0% (74–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
+| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 100% (98–100); 98.7% before C3 | 94.3% (91–97) | 0 of 74 (3 of 74 before C3; this set was not held out for C3) | precision 91.4%, recall 78.4%, 24.3% false alarms |
+| Domain score, held out for C3 | 57 domains (`live_fp.csv`): 30 lookalikes, 27 benign | 100% (88–100); 67.5% before C3 | 90.0% (74–97) | 0 of 27 (13 of 27 before C3) | precision 52.8%, recall 93.3%, 92.6% false alarms |
 | WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 95.3% (85–99) | 91.1% (79–96) | 2 of 43 (4.7%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
 
 What these numbers hide:

@@ -24,8 +24,8 @@ Azure portal, open `shineeye-hunter` or `shineeye-bot`, then **Log stream** for 
 
 - **shineeye-hunter** (Azure): reads new HTTPS certificates, scores each address against INEC's
   name, keeps the ones scoring 40 or more, and copies them to Supabase every 10 minutes.
-- **shineeye-bot** (Azure): the WhatsApp checker. Not connected to WhatsApp yet, because the Meta
-  test number hasn't been set up.
+- **shineeye-bot** (Azure): the WhatsApp and Telegram checker. It answers on WhatsApp once the Meta
+  test number's secrets are in Key Vault ("WhatsApp: connect the Meta test number" below).
 - **shineeye-dashboard** (Azure, plus the Vercel copy): the public page. It reads Supabase.
 - **Supabase**: holds what the dashboard shows. The free plan pauses after a week without use;
   the keep-alive GitHub Action stops that.
@@ -446,6 +446,38 @@ delete the picture and the result as soon as the text is read, instead of after 
    Once WhatsApp or Telegram is connected, send the same picture to the live bot: the reply should
    be the same. The bot logs nothing about a picture it read; if reading fails, the log says
 `screenshot not read:` and why (never the text).
+
+## WhatsApp: connect the Meta test number
+
+Meta's test number can message 5 phones you add yourself, free. That is enough for the demo and for
+judges you add by number.
+
+1. developers.facebook.com, **My Apps**, the ShineEye app (create it with the WhatsApp "Connect with
+   customers" use case if it isn't there), then **WhatsApp**, **API Setup**. Meta makes the test number
+   for you. Write down the **Phone number ID** (not the phone number itself).
+2. On the same page, **To**, **Manage phone number list**: add up to 5 numbers (yours, teammates',
+   judges'). Each gets a WhatsApp code to confirm.
+3. A token that doesn't expire: **business.facebook.com**, **Settings**, **Users**, **System users**,
+   **Add** (admin), then **Add assets**, the ShineEye app, full control. **Generate new token**, pick the
+   app, tick `whatsapp_business_messaging` and `whatsapp_business_management`. (The token on the API
+   Setup page expires in about a day; use it only for a quick test.) The **App secret** is under
+   **App settings**, **Basic**.
+4. Put the four values in Key Vault. Paste each one when the prompt waits, then press Enter:
+
+   ```bash
+   read -rs T && az keyvault secret set --vault-name "$KV" -n whatsapp-access-token --value "$T" -o none; unset T
+   read -rs T && az keyvault secret set --vault-name "$KV" -n whatsapp-phone-number-id --value "$T" -o none; unset T
+   read -rs T && az keyvault secret set --vault-name "$KV" -n whatsapp-app-secret --value "$T" -o none; unset T
+   az keyvault secret set --vault-name "$KV" -n whatsapp-verify-token --value "$(openssl rand -hex 16)" -o none
+   ```
+5. Deploy ("Deploy everything merged on 21 December, in order" below), then in Meta: **WhatsApp**, **Configuration**, **Edit**. Callback URL
+   `https://<bot address>/webhook`. Verify token: the value from
+   `az keyvault secret show --vault-name "$KV" -n whatsapp-verify-token --query value -o tsv`.
+   **Verify and save**, then under **Webhook fields** subscribe to **messages**.
+6. Check: from one of the 5 phones, send the test number "hi", then a made-up scam such as
+   "Pay N2,000 make dem release your PVC. Share to 5 groups". Expected: a voice note, then the text,
+   "DANGEROUS: likely scam". Then add `whatsappNumber=<the test number, digits only>` to the deploy
+   command so the dashboard shows the WhatsApp button.
 
 ## Deploy everything merged on 21 December, in order
 
