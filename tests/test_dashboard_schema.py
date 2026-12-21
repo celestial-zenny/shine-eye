@@ -286,3 +286,36 @@ def test_official_cert_alerts_are_for_reviewers_only(psql):
     bad = psql("insert into official_cert_alerts values (2, 'x.inecnigeria.org', 'other', null, null, now())",
                role="service_role", check=False)
     assert bad.returncode != 0
+
+
+def _accuracy(psql, confirmed_extra, dismissed):
+    """accuracy_counts as anon after adding confirmed domains and dismissals, all rolled back."""
+    rows = ",\n".join(f"('acc-c{i}.example', 70, 80, '[]', 'certstream', 'confirmed', now(), 's1')"
+                      for i in range(confirmed_extra))
+    sql = "begin;\ndelete from dismissals;\n"
+    if rows:
+        sql += f"insert into domains values {rows};\n"
+    if dismissed:
+        sql += "insert into dismissals values " + ", ".join(
+            f"('acc-d{i}.example', now())" for i in range(dismissed)) + ";\n"
+    sql += "set role anon;\nselect confirmed, dismissed, reviewed, precision_k from accuracy_counts;\nreset role;\nrollback;"
+    return psql(sql).stdout.strip()
+
+
+def test_accuracy_counts_hide_small_numbers(psql):
+    # The sample has 2 confirmed addresses (one confirmed, one down).
+    assert _accuracy(psql, 0, 0) == "|||"
+    assert _accuracy(psql, 0, 7) == "|||"           # 9 reviewed: nothing at all
+    assert _accuracy(psql, 0, 8) == "||10|2"        # 10 reviewed: total and precision, both parts under 10
+    assert _accuracy(psql, 10, 15) == "12|15|27|12"
+
+
+def test_accuracy_counts_are_read_only_and_name_no_address(psql):
+    cols = psql("select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns "
+                "where table_name = 'accuracy_counts'").stdout.strip()
+    assert cols == "confirmed,dismissed,reviewed,precision_k"
+    result = psql("delete from accuracy_counts", role="anon", check=False)
+    assert result.returncode != 0
+    # Anon still can't read the dismissals the view counts.
+    denied = psql("select count(*) from dismissals", role="anon", check=False)
+    assert denied.returncode != 0 and "permission denied" in denied.stderr

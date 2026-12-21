@@ -178,3 +178,8 @@ export type TrainerResult = { lesson_id: string; answered: number | null; percen
 export function getTrainerResults() {
   return get<TrainerResult[]>("trainer_results?select=lesson_id,answered,percent_right");
 }
+
+/** Reviewed-flag counts for /accuracy; every count under 10 comes back null. */
+export async function getAccuracyCounts() {
+  return map(await get<import("./accuracy").AccuracyCounts[]>("accuracy_counts?select=*"), (rows) => rows[0] ?? null);
+}

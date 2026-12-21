@@ -375,6 +375,26 @@ build: the hunter and bot image, the dashboard image (`/check`) and the browser 
    On Azure, run it in the hunter's console (Azure portal, `shineeye-hunter`, Console). Each name it
    lists still needs a person to review it, like any other flag.
 
+### C6: honest accuracy page `/accuracy`
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261222000000_accuracy_counts.sql`.
+   Check it in the same editor:
+
+   ```sql
+   set role anon; select * from accuracy_counts; reset role;
+   ```
+   Expect one row. While fewer than 10 flags have been reviewed every column is empty (null); that is
+   correct, not a fault.
+2. Build the dashboard image and deploy it as in "Updating Azure after a change". Nothing to set.
+3. Open `/accuracy` on the dashboard. Check: the frozen table lists six test sets, the live part says
+   "Fewer than 10 flags have been reviewed so far" (until reviewers get through 10), and no address
+   appears anywhere on the page.
+4. After any scorer change, run `python eval/run_eval.py`: it rewrites `dashboard/lib/accuracy.json`
+   along with `eval/results.*`. Commit all three, then redeploy the dashboard.
+
+Known gap, said on the page: a site reviewers reject stays in the hunter's database and is not synced,
+so the live figure doesn't count rejections as false alarms.
+
 ### Screenshot reading (OCR): unblocked on 21 December
 
 The organisers registered `Microsoft.CognitiveServices` on our subscription (confirmed in Slack,
