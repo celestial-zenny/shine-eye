@@ -2,50 +2,44 @@
 
 AI shield against fake INEC portals and election impersonation scams, built for the
 #AI4Elections Hackathon 2026 (Rise Networks with INEC, Google, Microsoft, Meta).
-Team lead and sole developer: Zenny. Team: Nerissa (content/socials), Maryrose (writer),
-Prince (designer).
+Team lead and developer: Ekuma Kelechi Azubuike (GitHub `celestial-zenny`). Team: Nerissa
+(content/socials), Maryrose (writer), Prince (designer).
 
-## Handoff (2026-12-10, 21:40 WAT): read this first
+## Status (2026-12-21): read this first
 
-**Deadline: Monday 14 Dec 2026, 12:00 noon WAT.** Submit the **repo URL plus an Azure deployment
-URL**; where to submit is still to be announced by the organisers. The 2-minute video is only for
-winners (Grand Finale, 19 Dec). Docs to submit: `docs/submission/` (four places marked TO FILL).
+**Today's plan and its status table: [`docs/SPRINT_PLAN.md`](SPRINT_PLAN.md).** It lists every item
+built on 21 Dec, what was cut and why. `docs/HANDOVER.md` has the deploy order and the steps only
+Ekuma can do.
 
-Waiting on:
-- **Azure invite:** organisers said on 10 Dec that each team lead gets an invitation link to the
-  hackathon's Azure "with necessary cloud resources"; on 11 Dec still "exercise a little patience".
-  It is access to their Azure, not credits, and teams already hosted elsewhere must rehost there, so
-  the submitted URL must be the Azure one (the dashboard Container App, `dashboardUrl`). If role
-  assignments are not allowed, deploy with `infra/limited.bicepparam` (docs/azure.md 2.9); if
-  `az acr build` is refused, use the GHCR images from `.github/workflows/images.yml` (2.10). Then fill
-  the TO FILLs.
-- **Supabase** (`shine-eye`, ref icpjoacrzfjwtedtzwjp): it had paused (free plan) and was restored on
-  10 Dec. The keep-alive workflow (#20) is merged, and the repo secrets `SUPABASE_URL` and
-  `SUPABASE_ANON_KEY` are set. Run it once by hand (Actions, keep-alive) to confirm. The last
-  successful sync is still 22 Nov: Zenny must run `shineeye sync --allow-empty` with `SUPABASE_URL`
-  and `SUPABASE_SERVICE_ROLE_KEY` exported in the same terminal, so the dashboard shows the
-  confirmed official links.
-- **Efik voice clips:** 6 must-have (tips_SAFE/SUSPICIOUS/DANGEROUS/NO_SIGNS, messages_footer,
-  verdict_NO_SIGNS) plus 3 nice-to-have (reasons_unofficial_link, reasons_fake_portal,
-  reasons_lookalike_domain, which needs translating from English). The list was sent to the speaker.
-- **Meta WhatsApp test number:** not obtained yet, so the bot has never run live.
-- **Dashboard data:** on 11 Dec Zenny loaded the official links by SQL (`sync_runs` id
-  `manual-sql-2026-12-11`); flagged sites still need `shineeye sync` from the laptop.
-- **Slack questions unanswered:** whether RDAP/WHOIS lookups are OK, and how to book the
-  legal/data-protection mentor clinic. Answered: teams submit their own repo, no fork needed.
+Dates (WAT):
 
-Zenny's laptop (Parrot, `~/shine-eye`, `.venv`):
-- The hunter runs against self-hosted certstream-server-go in Docker
-  (`--url ws://localhost:8080/domains-only`).
-- Bot tests passed there: 22/22 self-test, English and Hausa recorded voice notes play, the Pidgin
-  chain message is DANGEROUS, the CVR link is SAFE.
-- The scanner deps (playwright, about 54 MB) were not installed: the café Wi-Fi was too slow.
+| Date | What |
+|---|---|
+| Tue 22 Dec | Organisers assign mentors |
+| Thu 7 Jan | Policy roundtable in Abuja; aim to submit by 18:00 |
+| **Fri 8 Jan** | **Final solutions due**: repo URL + Azure deployment URL (time not announced) |
+| 11 to 15 Jan | Preliminary judging: judges read the code and try the prototype |
+| **Sat 16 Jan** | **Presidential and National Assembly elections** |
+| 18 to 19 Jan | Live judging, virtual |
+| Wed 20 Jan | Winners notified |
+| Wed 27 Jan | Grand Finale, Lagos (winners) |
+| Sat 6 Feb | Governorship and State Assembly elections |
+
+Where things run:
+- Everything runs on Azure (deployed 18 Dec 2026, resource group `rg-ai4elections-team-ShineEye`,
+  South Africa North, `infra/limited.bicepparam`): the hunter with its certstream-server-go sidecar,
+  the bot and the dashboard. The hunter no longer runs on a laptop. Supabase holds the dashboard data;
+  the Vercel copy of the dashboard still works.
+- The browser extension (#39), screenshot reading and voice-note input (#42) are merged on `main`.
+- Still waiting on: the Meta WhatsApp test number (the bot has never run live on WhatsApp), answers
+  from the organisers about live certificate-log monitoring and RDAP, `Microsoft.CognitiveServices`
+  registration on the hackathon subscription, and the remaining Efik voice clips.
 
 How to work in this repo from a cloud session (learned the hard way):
 - **GitHub:** the MCP GitHub tools are retired; use `gh api` REST. `gh` porcelain and the Actions
   secrets API are blocked.
 - **PR descriptions:** the server appends an automated footer to every body written
-  through the API. Zenny deletes it by hand. Merge with
+  through the API. Ekuma deletes it by hand. Merge with
   `gh api -X PUT .../pulls/N/merge -f merge_method=squash` and an explicit commit title and message,
   so no footer lands on `main`.
 - **Git identity:** each fresh container resets it. Run `git config --local user.name
@@ -53,7 +47,7 @@ How to work in this repo from a cloud session (learned the hard way):
   218161642+celestial-zenny@users.noreply.github.com`. Never add AI attribution.
 - **The cloud environment `shine-eye`** allows learn.microsoft.com, prices.azure.com and
   inecnigeria.org.
-- **Uploads:** voice zips Zenny sends land in the session's uploads folder. Unzip into the
+- **Uploads:** voice zips Ekuma sends land in the session's uploads folder. Unzip into the
   scratchpad, map names to `shineeye bot --clips-script <lang>` output, copy to `voices/<lang>/`, then
   run `--clips-check` and `--simulate ... --voice-out`.
 
@@ -62,8 +56,8 @@ How to work in this repo from a cloud session (learned the hard way):
 - Judging: works and is new 25%, usefulness for elections 20%, privacy/security/responsible AI 20%,
   inclusion and accessibility 15%, scalability 15%, demo and docs 5%.
 - A working prototype is required. Mockups alone are rejected.
-- Build sprint Nov 28 to Dec 13, 2026. Submission deadline Mon 14 Dec 2026, 12:00 noon WAT.
-  Grand Finale 19 Dec 2026.
+- Final solutions due Fri 8 Jan 2027 (repo URL + Azure URL); Grand Finale 27 Jan. The earlier
+  14 Dec deadline and 19 Dec finale were moved by the organisers.
 - Submission needs: problem description, working prototype, technical notes, testing evidence
   with honest limitations, a privacy and safety note, and a 2-minute video.
 - Microsoft Azure is required: the organisers said on a call that every team must use it, and
@@ -205,7 +199,7 @@ How to work in this repo from a cloud session (learned the hard way):
   is `capture(..., offline_sites=DIR)`: every request is fulfilled from files (never `route.continue_`),
   Chromium gets `--host-resolver-rules=MAP * ~NOTFOUND`, and `no_network()` blocks Python inet sockets.
   `tests/test_demo.py` fails if a request is passed through. Output in `demo_out/` (gitignored).
-- Browser extension (`extension/`, branch `feature/browser-extension`, 2026-12-14): Chromium MV3. `scorer.js`
+- Browser extension (`extension/`, merged in #39, 2026-12-14): Chromium MV3. `scorer.js`
   is a line-by-line port of `scorer.py` (own Levenshtein, rapidfuzz-style partial_ratio, punycode decoder);
   word lists in `rules.js`, generated by `python extension/build_rules.py`. `tests/test_extension.py`:
   rules.js up to date, manifest permissions (`webNavigation`, `storage`, `activeTab` only; no host
@@ -231,7 +225,7 @@ How to work in this repo from a cloud session (learned the hard way):
   `quoted.csv` (38 rows, frozen in `4db545a`): warnings flagged 11/22 -> 5/22; first run lost 1 scam
   (q027), fixed by the `self_offers` guard after seeing it (disclosed); scams missed 5/16 as before. Do not tune rules against this set; if rules change, rerun and commit the new results.
 - Submission docs added 2026-12-11: `docs/submission/threat-model.md` (STRIDE, residual risks, privacy
-  metrics), `MODEL_CARD.md`, `SAFETY_AND_LIMITATIONS.md` (signature line for Zenny to fill),
+  metrics), `MODEL_CARD.md`, `SAFETY_AND_LIMITATIONS.md` (signature line for Ekuma to fill),
   `DATASHEET.md`, following the official templates (paraphrased; check against the template repo).
 - Tests run offline with local HTML fixtures; `--embedder thumbnail` avoids the 600 MB CLIP
   download in tests. CI runs Python 3.11 to 3.13. In a cloud session, `pip install playwright` can
@@ -245,7 +239,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 `takedown_cli.py` (takedown command), `sync/` + `sync_cli.py` (Supabase sync), `demo/` + `demo_cli.py` (offline demo), `eval/` (evaluation), `dashboard/` (Next.js),
 `Dockerfile` + `docker/entrypoint.sh` (container image), `infra/` (Azure Bicep), `docs/azure.md` (Azure guide).
 
-- Screenshot checking (branch `feature/screenshot-ocr`, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
+- Screenshot checking (merged, 2026-12-11): `bot/ocr.py` `DocumentReader` calls
   Azure AI Document Intelligence `prebuilt-read` (REST 2024-11-30; AI Vision Image Analysis 4.0 is
   deprecated and not in South Africa North), polls, then DELETEs the analyze result so Azure drops the
   picture at once. Key only sent to the configured host. `WhatsAppClient.download_media` (Graph media ID ->
@@ -253,7 +247,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   one message; failures fall back to the caption or the `unsupported` reply. Env
   `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`/`_KEY`; `shineeye bot --simulate-image FILE`; Bicep `enableOcr`,
   `ocrSku` (F0/S0). Tested only against fakes (`tests/test_ocr.py`); never run against the real service.
-- Voice-note input (branch `feature/voice-input`, on top of screenshot-ocr, 2026-12-14): `bot/transcribe.py`
+- Voice-note input (merged in #42, 2026-12-14): `bot/transcribe.py`
   `SpeechTranscriber` posts the OGG/Opus note to Azure AI Speech `transcriptions:transcribe`
   (api 2025-10-15, `enhancedMode` LLM Speech; locales en-NG/ha-NG/yo-NG/ig-NG as hints from a picked
   language, pcm auto). Max 2 MB. `Bot.transcribe` after the rate limit; the reply starts with
@@ -295,10 +289,8 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
 - Bot: all non-English templates and keywords are a first draft; a native speaker must
   review them, especially Fulfulde (ff) and Efik/Ibibio (efi), then set
   `english_backup: false`. Tiv and Kanuri need a speaker to write their blocks. Rule points and thresholds are tuned only on test examples;
-  measure on approved real scam messages. Registry: inecnigeria.org, cvr.inecnigeria.org and
-  inecelectionresults.ng confirmed 2026-11-27 (linked from INEC's homepage); inec.gov.ng is not
-  linked or mentioned there, so it was dropped from the registry on 2026-12-11 (still in the scorer
-  WHITELIST; the bot answers NO_SIGNS for it and never scans it). Rate limit and duplicate-ID tracking are in memory
+  measure on approved real scam messages. Registry: see `docs/SPRINT_PLAN.md` item A2 (one source
+  of truth for official domains). Rate limit and duplicate-ID tracking are in memory
   (one worker only).
 - Voice: MMS voices sound robotic with odd pronunciation (heard on a real English reply); the
   plan is recorded native-speaker clips for en, pcm, ha, yo and ig before the demo.
@@ -313,9 +305,9 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
   https://dashboard-seven-xi-58.vercel.app still works; set `SHINEEYE_SITE_URL` to the new one), reading Supabase project
   `shine-eye` (ref icpjoacrzfjwtedtzwjp, London, free plan: pauses after ~1 week idle, so wake it
   before the demo). Schema applied and matches the repo; security advisors clean. No data synced
-  yet. WhatsApp button hidden until the bot has a number: no Meta test number yet (Zenny has no
-  registered business). Hunter runs on Zenny's laptop against a self-hosted certstream-server-go
-  in Docker (`--url ws://localhost:8080/domains-only`); the public calidog feed was silent. Sync mirrors the whole DB each run and never
+  yet. WhatsApp button hidden until the bot has a number: no Meta test number yet (Ekuma has no
+  registered business). The hunter runs on Azure with a certstream-server-go sidecar
+  (`--url ws://localhost:8080/domains-only`); the public calidog feed was silent. Sync mirrors the whole DB each run and never
   deletes old storage files. Pack PDFs (public) name the reviewer.
 
 ## Roadmap (in priority order)
@@ -337,8 +329,7 @@ Code map: `shineeye_hunter/scorer.py` (domain scoring), `stream.py` (certstream)
    connect a WhatsApp number. Then, if time allows: AI Vision OCR so people can forward a
    screenshot of a scam message, and AI Speech `en-NG` as the English fallback voice (recorded
    clips first, MMS for the other languages).
-6. Stretch only if everything above works: voice-note input (branch `feature/voice-input`), browser
-   extension (branch `feature/browser-extension`). Both built 2026-12-14, not merged.
+6. Voice-note input and the browser extension: built 2026-12-14, merged (#42, #39).
 7. Before submission: run all historical fake sites through the full pipeline and record
    accuracy honestly. Synthetic evaluation done (`eval/`); real data still needed.
 

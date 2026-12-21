@@ -1,6 +1,6 @@
 # ShineEye: submission for the #AI4Elections Hackathon 2026
 
-**Track 4: Electoral Cybersecurity and Resilience. Team ShineEye:** Zenny (team lead and developer),
+**Track 4: Electoral Cybersecurity and Resilience. Team ShineEye:** Ekuma Kelechi Azubuike (team lead and developer),
 Nerissa (content and socials), Maryrose (writer), Prince (designer).
 
 | Document | What it covers |

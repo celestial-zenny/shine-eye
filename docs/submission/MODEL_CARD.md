@@ -8,7 +8,7 @@ This card covers all four, because together they make every verdict.
 | --- | --- |
 | System | ShineEye 0.x (`shineeye_hunter` package), repository `celestial-zenny/shine-eye` |
 | Card date | 11 December 2026 |
-| Owner | Team ShineEye (Zenny, developer and contact) |
+| Owner | Team ShineEye (Ekuma Kelechi Azubuike, developer and contact) |
 | Licence | Code: see repository. MMS voices: CC-BY-NC 4.0 (non-commercial use only) |
 
 ## 1. Summary

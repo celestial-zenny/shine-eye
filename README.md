@@ -144,7 +144,7 @@ the dashboard. The reviewer's name and note stay on the machine.
 
 ```bash
 shineeye hits list                     # flagged addresses waiting for review, newest first
-shineeye hits dismiss lilnectarine-birthday.pages.dev --reviewer Zenny --note "birthday page; 'nectarine' contains 'nec'"
+shineeye hits dismiss lilnectarine-birthday.pages.dev --reviewer R1 --note "birthday page; 'nectarine' contains 'nec'"
 shineeye hits restore lilnectarine-birthday.pages.dev
 ```
 
@@ -160,7 +160,7 @@ time go to Supabase; the reviewer's name and note are kept in the laptop's own `
 ```bash
 read -rs SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL=https://<ref>.supabase.co
 shineeye hits list --remote
-shineeye hits dismiss --remote newsletter.inec.cat --reviewer Zenny --note "Catalan site, not INEC"
+shineeye hits dismiss --remote newsletter.inec.cat --reviewer R1 --note "Catalan site, not INEC"
 ```
 
 The hunter container can also be reached directly, but `az containerapp exec` connections drop
@@ -718,7 +718,7 @@ a person reads the pack and files the reports.
 pip install -r requirements-takedown.txt     # httpx, pyyaml + the clone extras (Chromium)
 shineeye scan https://inec-pvc-verify.xyz    # prints the site id, e.g. #7
 shineeye takedown list                       # flagged sites, campaign, review status, pack
-shineeye takedown review 7 --confirm --reviewer Zenny --note "PVC lure asking for BVN"
+shineeye takedown review 7 --confirm --reviewer R1 --note "PVC lure asking for BVN"
 shineeye takedown pack 7                     # packs/SE-0007-<time>_<host>/pack.pdf
 shineeye takedown pack --all-confirmed       # every confirmed site without a pack
 shineeye takedown mark 7 reported            # after reporting; later: mark 7 down
