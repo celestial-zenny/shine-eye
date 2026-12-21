@@ -34,7 +34,7 @@ but only with what INEC itself has published.
 ## Tests
 - Each example question gets its own answer; questions that are close but different get
   "I don't know".
-- Every answer has a source URL on an INEC domain from `bot/data/official_links.yaml`.
+- Every answer has a source URL on an INEC domain from `shineeye_hunter/data/official_domains.yaml`.
 - A scam message with a question in it still gets the scam verdict.
 
 ## Watch out for

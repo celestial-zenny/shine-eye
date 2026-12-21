@@ -1,0 +1,89 @@
+# Official INEC domains: the only list. Everything else is generated from or checked against it:
+#   - shineeye_hunter/scorer.py WHITELIST (every entry: the hunter never flags these)
+#   - the bot registry (shineeye_hunter/bot/registry.py reads this file)
+#   - extension/rules.js (python extension/build_rules.py)
+# tests/test_official_domains.py fails if any of them drifts from this file.
+#
+# Fields:
+#   domain             host name, lower case, no scheme
+#   name               shown to the user, e.g. "INEC CVR portal"
+#   url                the canonical link we point people to
+#   include_subdomains true if every subdomain is also INEC's
+#   kind               website | portal | download | email | newsletter
+#                      The bot answers SAFE only for website, portal and download.
+#                      email and newsletter domains are never flagged or scanned, but get "No signs
+#                      found", because nobody should be asked to sign up or pay on them.
+#   purpose            what INEC uses it for
+#   source_url         an inecnigeria.org page that names the domain
+#   verified_on        the date someone read that page and found the domain on it (YYYY-MM-DD)
+#   reply_note         optional extra reason key added to a SAFE reply (bot/data/translations.yaml)
+#
+# How to add a domain: find it named on an inecnigeria.org page, read that page yourself, add the
+# entry with the page and the date, then run python extension/build_rules.py and the tests.
+# Never add a domain only because a news report or a message says it is INEC's.
+#
+# Checked on 2026-12-21 by reading inecnigeria.org public pages (2 s apart, ShineEye user agent).
+# The CVR portal, IReV and INECPRES themselves were not opened: we do not touch live INEC systems.
+#
+# Not added, because no inecnigeria.org page names it on 2026-12-21:
+#   inecpres-app.com  INEC's 2022 and 2023 INECPRES notices named it as the Android download host,
+#                     but those notices (inecnigeria.org/?p=11362 and ?p=12870) now redirect to the
+#                     redesigned homepage, and the current INECPRES page (/recruitment/inecpres)
+#                     names only pres.inecnigeria.org. The bot therefore still calls it SUSPICIOUS.
+#                     Add it with kind: download once an INEC page names it again.
+
+domains:
+  - domain: inecnigeria.org
+    name: INEC website
+    url: https://inecnigeria.org
+    include_subdomains: true
+    kind: website
+    purpose: INEC's main website; its subdomains include the CVR portal and the INECPRES portal
+    source_url: https://inecnigeria.org/
+    verified_on: 2026-12-21
+
+  - domain: cvr.inecnigeria.org
+    name: INEC CVR portal (voter registration)
+    url: https://cvr.inecnigeria.org
+    include_subdomains: false
+    kind: portal
+    purpose: continuous voter registration, PVC status and polling unit locator
+    source_url: https://inecnigeria.org/
+    verified_on: 2026-12-21
+
+  - domain: pres.inecnigeria.org
+    name: INEC ad-hoc staff portal (INECPRES)
+    url: https://pres.inecnigeria.org
+    include_subdomains: false
+    kind: portal
+    purpose: applications for election-day ad-hoc staff
+    source_url: https://inecnigeria.org/recruitment/inecpres
+    verified_on: 2026-12-21
+    reply_note: official_adhoc
+
+  - domain: inecelectionresults.ng
+    name: INEC Result Viewing Portal (IReV)
+    url: https://inecelectionresults.ng
+    include_subdomains: true
+    kind: portal
+    purpose: polling unit results and scanned result sheets
+    source_url: https://inecnigeria.org/
+    verified_on: 2026-12-21
+
+  - domain: inecnews.com
+    name: INEC News (INEC's newsletter)
+    url: https://inecnews.com
+    include_subdomains: false
+    kind: newsletter
+    purpose: INEC's news site, linked as "News" and "Latest Announcement" from every inecnigeria.org page
+    source_url: https://inecnigeria.org/
+    verified_on: 2026-12-21
+
+  - domain: inec.gov.ng
+    name: INEC email domain
+    url: https://inecnigeria.org
+    include_subdomains: true
+    kind: email
+    purpose: INEC staff email addresses, e.g. the contact centre iccc@inec.gov.ng
+    source_url: https://inecnigeria.org/privacy-policy
+    verified_on: 2026-12-21

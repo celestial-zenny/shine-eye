@@ -260,11 +260,16 @@ class Checker:
     def check_link(self, url: str) -> LinkCheck:
         host = host_of(url)
         link = LinkCheck(url, host)
-        link.official = self.registry.match(host)
+        known = self.registry.lookup(host)
+        link.official = known if known is not None and known.safe else None
         if link.official:
             return link
         domain = score_domain(host)
         link.domain_score, link.domain_reasons = domain.score, domain.reasons
+        if known is not None:
+            # INEC's own email or newsletter domain: never opened, never flagged, but not SAFE either.
+            link.note = f"INEC {known.kind} domain; not scanned"
+            return link
         if is_whitelisted(host):
             # An INEC domain we could not confirm (e.g. inec.gov.ng): not SAFE, but never opened either,
             # because we do not probe live INEC systems.
@@ -341,7 +346,10 @@ class Checker:
         if level == 0 and links and not unofficial:
             verdict = "SAFE"
             official = links[0].official
-            reasons = [("official_link", {"domain": links[0].host, "name": official.name})] + info
+            reasons = [("official_link", {"domain": links[0].host, "name": official.name})]
+            if official.reply_note:
+                reasons.append((official.reply_note, {}))
+            reasons += info
         elif level == 0 and statement is not None and statement.status == "matched":
             verdict, reasons = "MATCHES_INEC", info
         else:

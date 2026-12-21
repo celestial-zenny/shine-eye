@@ -125,6 +125,26 @@ The build plan for 21 December and the status of each item are in
 [`docs/SPRINT_PLAN.md`](SPRINT_PLAN.md). The deploy steps for what was merged that day are added
 below as each item lands.
 
+## Deploy steps for what was merged on 21 December
+
+Run these in order once everything is merged. Each step has a check.
+
+### A2: official domains from one list
+
+Nothing to configure: the new list ships in the image. After the next image build and deploy (see
+"Updating Azure after a change" above), check the bot's answer from Cloud Shell or the laptop:
+
+```bash
+shineeye bot --simulate "https://pres.inecnigeria.org" --no-scan
+```
+
+Expected: `SAFE: official INEC link` and "INEC never charges to apply".
+
+If you find `inecpres-app.com` named on an inecnigeria.org page, add it to
+`shineeye_hunter/data/official_domains.yaml` with `kind: download`, that page as `source_url` and the
+date, then run `python extension/build_rules.py` and `python -m pytest -q`. The English speaker can
+record one new clip, `reasons_official_adhoc` (`shineeye bot --clips-script en` lists it).
+
 ## Only Ekuma can do these
 
 Do 2 and 4 first: the build work wires these keys in, and uses fakes until they exist.

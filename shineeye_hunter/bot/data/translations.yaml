@@ -69,6 +69,7 @@ en:
     MATCHES_INEC: "✅ Matches an INEC press release"
   reasons:
     official_link: "{domain} is the {name}."
+    official_adhoc: "It is INEC's real portal for ad-hoc staff. INEC never charges to apply."
     known_bad: "{domain} is a known scam website."
     lookalike_domain: "{domain} looks like INEC but is not an official INEC website."
     clone_page: "The page copies the look or wording of INEC's website."
@@ -127,6 +128,7 @@ pcm:
     MATCHES_INEC: "✅ E match INEC press release"
   reasons:
     official_link: "{domain} na di {name}."
+    official_adhoc: "Na INEC real portal for ad-hoc staff. INEC no dey collect money make you apply."
     known_bad: "{domain} na scam website wey we don know before."
     lookalike_domain: "{domain} dey form like INEC but e no be INEC official website."
     clone_page: "Di page dey copy how INEC website take look or wetin dem write for am."
@@ -177,7 +179,7 @@ ha:
     aliases: [hausa, harshen hausa]
     english_backup: false
     voice: "facebook/mms-tts-hau"
-    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -217,7 +219,7 @@ yo:
     aliases: [yoruba, ede yoruba]
     english_backup: false
     voice: "facebook/mms-tts-yor"
-    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -257,7 +259,7 @@ ig:
     aliases: [igbo, asusu igbo]
     english_backup: false
     voice: "facebook/mms-tts-ibo"
-    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -300,7 +302,7 @@ ff:
     aliases: [fulfulde, fulfude, fulani, fula, fulbe]
     english_backup: true
     voice: ""
-    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -340,7 +342,7 @@ efi:
     aliases: [efik, ibibio, efik ibibio, efik/ibibio]
     english_backup: true
     voice: ""
-    untranslated: [verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:

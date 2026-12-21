@@ -102,7 +102,7 @@ How to work in this repo from a cloud session (learned the hard way):
   official INEC values ignored.
 - `shineeye bot` (`shineeye_hunter/bot/`): FastAPI webhook for the WhatsApp Cloud API
   (verify-token handshake, X-Hub-Signature-256 check, 200 at once and reply from a background
-  task). Per message: up to 3 links; official registry links (`bot/data/official_links.yaml`)
+  task). Per message: up to 3 links; official links (`shineeye_hunter/data/official_domains.yaml`, the only list; `kind` website/portal/download)
   are SAFE and never scanned; others get the domain score plus `scan` (cached by URL SHA-256
   for 6 h, only public-IP hosts). Text is scored by rules in `bot/data/scam_rules.yaml`
   (payment 40, personal_data 40, chain_share 30, cash_reward 25, unofficial_link 25,

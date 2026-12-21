@@ -231,6 +231,7 @@ def test_detect_language(text, lang):
     ("www.inecnigeria.org", "INEC website"),
     ("cvr.inecnigeria.org", "INEC CVR portal (voter registration)"),
     ("inecelectionresults.ng", "INEC Result Viewing Portal (IReV)"),
+    ("pres.inecnigeria.org", "INEC ad-hoc staff portal (INECPRES)"),
 ])
 def test_registry_match(host, name):
     assert REGISTRY.match(host).name == name

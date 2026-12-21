@@ -40,18 +40,29 @@ internet (see [below](#try-it-offline-in-one-command-shineeye-demo)).
 
 ## How do you know what's official?
 
-INEC publishes no registry, so we keep our own, and keep it small. These three domains are in
-`shineeye_hunter/bot/data/official_links.yaml`:
+INEC publishes no registry, so we keep our own, and keep it small. There is one list,
+[`shineeye_hunter/data/official_domains.yaml`](shineeye_hunter/data/official_domains.yaml). The
+hunter's whitelist, the bot's SAFE answers and the browser extension's rules are all built from it,
+and `tests/test_official_domains.py` fails if any of them drifts.
 
-| Domain | What it is |
-| --- | --- |
-| `inecnigeria.org` | INEC's main website |
-| `cvr.inecnigeria.org` | Voter registration (CVR) portal |
-| `inecelectionresults.ng` | Result viewing portal (IReV) |
+| Domain | What it is | Bot answer | Named on |
+| --- | --- | --- | --- |
+| `inecnigeria.org` and its subdomains | INEC's main website | SAFE | [inecnigeria.org](https://inecnigeria.org/) |
+| `cvr.inecnigeria.org` | Voter registration (CVR) portal | SAFE | [inecnigeria.org](https://inecnigeria.org/) |
+| `pres.inecnigeria.org` | Ad-hoc staff portal (INECPRES) | SAFE, plus "INEC never charges to apply" | [inecnigeria.org/recruitment/inecpres](https://inecnigeria.org/recruitment/inecpres) |
+| `inecelectionresults.ng` | Result viewing portal (IReV) | SAFE | [inecnigeria.org](https://inecnigeria.org/) |
+| `inecnews.com` | INEC News, INEC's newsletter | No signs found (never flagged or scanned) | [inecnigeria.org](https://inecnigeria.org/) ("News") |
+| `inec.gov.ng` | INEC's email domain | No signs found (never flagged or scanned) | [inecnigeria.org/privacy-policy](https://inecnigeria.org/privacy-policy) (`iccc@inec.gov.ng`) |
 
-Each one was confirmed on 27 November 2026 by finding it linked from INEC's homepage. We did not open
-the CVR portal or IReV themselves, because we don't touch live INEC systems. `inec.gov.ng` was
-dropped on 11 December 2026: the homepage doesn't link to it, so we couldn't confirm it.
+Each entry was checked on 21 December 2026 by reading the INEC page in the last column. We did not
+open the CVR portal, IReV or INECPRES themselves, because we don't touch live INEC systems. Only
+websites, portals and app download hosts can get SAFE: nobody should be asked to sign up or pay on
+an email or newsletter domain.
+
+Not on the list: `inecpres-app.com`. INEC's 2022 and 2023 INECPRES notices named it as the Android
+download host, but on 21 December 2026 those notices redirect to INEC's redesigned homepage and the
+current INECPRES page names only `pres.inecnigeria.org`. Until an inecnigeria.org page names it again,
+the bot calls it SUSPICIOUS (a lookalike of INEC's name). Adding it is one entry in the YAML.
 
 The list only decides what gets a SAFE answer. Finding fakes doesn't depend on it being complete,
 because the hunter looks for what fakes share (INEC branding on a domain INEC doesn't own):
@@ -483,8 +494,8 @@ unmeasured.
 
 1. Up to three links are pulled out of the text, including bare domains
    (`inec-pvc.xyz/apply`) and defanged ones (`inec-pvc[.]xyz`, `hxxps://`).
-2. Links on the official registry (`shineeye_hunter/bot/data/official_links.yaml`)
-   are **SAFE** and are never loaded, because we don't probe live INEC systems.
+2. Links on the official list (`shineeye_hunter/data/official_domains.yaml`, website, portal and
+   download entries) are **SAFE** and are never loaded, because we don't probe live INEC systems.
 3. Every other link gets the domain score and a page scan (`shineeye scan`),
    cached in SQLite by SHA-256 of the URL for 6 hours. The link's risk is the
    scan's risk score, or the domain score if no scan ran: 70+ is dangerous,
@@ -802,7 +813,7 @@ shineeye sync
 | --- | --- | --- |
 | `--db` | `shineeye_hits.db` | SQLite file |
 | `--screenshots DIR` | `screenshots/` | Screenshots kept by `shineeye scan` |
-| `--registry` | the bot's `official_links.yaml` | Official links to publish |
+| `--registry` | `shineeye_hunter/data/official_domains.yaml` | Official links to publish (website, portal and download entries) |
 | `--min-risk` | `40` | Unreviewed scanned sites below this are left out unless they belong to a campaign |
 | `--no-files` | off | Skip screenshot and PDF uploads |
 | `--allow-empty` | off | Allow syncing a database with nothing flagged, which empties the dashboard |
@@ -815,8 +826,8 @@ What gets published, and what doesn't:
 - **Sites** are scanned suspect pages with risk 40+, members of a campaign, or reviewed sites. Each
   carries its kit fingerprint, a screenshot and, once confirmed and packed, the evidence pack PDF.
 - **Campaigns** are computed exactly as `shineeye campaigns list` computes them.
-- **Official links** come from `shineeye_hunter/bot/data/official_links.yaml`. An entry whose domain
-  is not in the scorer's `WHITELIST` stops the sync.
+- **Official links** are the website, portal and download entries of
+  `shineeye_hunter/data/official_domains.yaml`.
 - Sites a reviewer **rejected** are left out, along with their domain. Official INEC domains are
   never listed as flagged.
 - **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables,
@@ -970,7 +981,7 @@ shineeye_hunter/
     voice.py        voice-note replies: speakable text, MMS text-to-speech, OGG/Opus encode
     store.py        SQLite scan cache, verdict counts, hashed senders
     whatsapp.py     webhook payload parsing, X-Hub-Signature-256, Graph API client (text, voice notes)
-    data/           official_links.yaml, scam_rules.yaml, translations.yaml (team-editable)
+    data/           scam_rules.yaml, translations.yaml (team-editable)
   campaigns/
     fingerprint.py  kit fingerprint from a page capture
     store.py        SQLite fingerprints table
