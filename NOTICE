@@ -1,0 +1,22 @@
+ShineEye
+Copyright 2026 Team ShineEye (Ekuma Kelechi Azubuike and contributors)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE), except for the parts
+listed below.
+
+Recorded voices (voices/)
+  The voice recordings in voices/ are NOT licensed under the Apache License. Each was recorded by a
+  native speaker who gave written permission for it to be used in ShineEye's voice notes. See
+  voices/LICENSE. Do not reuse them elsewhere without the speaker's own permission.
+
+Meta MMS text-to-speech models (not included)
+  ShineEye can speak replies with Meta's Massively Multilingual Speech (MMS) TTS models, which are
+  licensed under CC-BY-NC 4.0 (non-commercial). The model weights are not part of this repository
+  or of the Docker image: they are downloaded at run time only when the voice extras are installed.
+  Anyone who deploys ShineEye with MMS voices must follow CC-BY-NC 4.0.
+
+Third-party software
+  Python and JavaScript dependencies are installed from PyPI and npm under their own licences; the
+  CI workflow .github/workflows/security.yml produces CycloneDX bills of materials listing them.
+  The fonts used by the dashboard (Noto Sans, Atkinson Hyperlegible Mono) are under the SIL Open
+  Font License 1.1 and are installed from npm (@fontsource).

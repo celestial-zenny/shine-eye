@@ -1,0 +1,14 @@
+# gitleaks configuration: the default rules, plus allowlisted false positives, each with a reason.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives"
+# Azure built-in role definition IDs are public GUIDs published by Microsoft, not secrets:
+# AcrPull 7f951dda-4ed3-4680-a7ca-43fe172d538d, Key Vault Secrets User 4633458b-17de-408a-b874-0445c86b69e6
+# (https://learn.microsoft.com/azure/role-based-access-control/built-in-roles). Reviewed 2026-12-21;
+# re-check if this list grows.
+regexes = [
+  '''7f951dda-4ed3-4680-a7ca-43fe172d538d''',
+  '''4633458b-17de-408a-b874-0445c86b69e6''',
+]

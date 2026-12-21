@@ -179,6 +179,11 @@ def test_missing_voice_packages_means_text_only(tmp_path, monkeypatch):
         raise ImportError("no torch", name="torch")
 
     monkeypatch.setattr(voice, "MMSEngine", no_torch)
+    # An empty voices folder: otherwise the recorded English clips make a voice note without torch
+    # whenever ffmpeg is installed, and the test depended on the machine.
+    empty = tmp_path / "voices"
+    empty.mkdir()
+    monkeypatch.setenv("SHINEEYE_VOICES_DIR", str(empty))
     sender = FakeSender()
     config = BotConfig(db=str(tmp_path / "bot.db"), hash_salt=b"s", scan=False)
     bot = Bot(config, sender=sender)
