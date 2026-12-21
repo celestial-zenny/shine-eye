@@ -9,6 +9,7 @@ import { StatsStrip } from "@/components/StatsStrip";
 import { ScoreMeter, StatusBadge } from "@/components/StatusBadge";
 import { getCounts, getDailyDetections, getHunterDays, getLatestDomains, getOfficialLinks } from "@/lib/data";
 import { fillDays, formatDateTime } from "@/lib/format";
+import { pickSpecimen } from "@/lib/specimen";
 
 export const revalidate = 60;
 
@@ -23,7 +24,8 @@ export default async function OverviewPage() {
   const official = links.ok && links.data.length
     ? [...links.data].sort((a, b) => Number(!a.last_checked) - Number(!b.last_checked)).map((l) => l.domain)
     : FALLBACK_OFFICIAL;
-  const newest = latest.ok ? latest.data[0] : undefined;
+  // Only a confirmed fake is shown by name; until there is one, the comb shows a labelled made-up address.
+  const specimen = latest.ok ? pickSpecimen(latest.data) : undefined;
 
   return (
     <>
@@ -39,8 +41,8 @@ export default async function OverviewPage() {
             <p className="updated">Last updated {formatDateTime(counts.data?.synced_at)}.</p>
           )}
         </div>
-        {newest ? (
-          <Specimen domain={newest} official={official} />
+        {specimen && (!specimen.example || latest.ok && latest.data.length > 0) ? (
+          <Specimen domain={specimen.row} official={official} example={specimen.example} />
         ) : (
           latest.ok && (
             <div className="hero-empty" role="status">
@@ -107,8 +109,9 @@ export default async function OverviewPage() {
         <h2 id="newest-title">Newest flagged addresses</h2>
         <p className="explain">
           Flagged means ShineEye&apos;s automatic score is 40 or more out of 100, marked by the tick on each bar. That is a
-          warning sign, not proof: an address is only called a fake once a team member has reviewed it. Addresses are
-          shown with [.] so they can&apos;t be opened by accident.
+          warning sign, not proof: an address is only called a fake once a team member has reviewed it. Until then only
+          its first three letters and its ending are shown (ine•••.org), because it may be someone&apos;s ordinary
+          website. Confirmed fakes are shown with [.] so they can&apos;t be opened by accident.
         </p>
         {!latest.ok ? (
           <DataNotice reason={latest.reason} />
@@ -118,7 +121,7 @@ export default async function OverviewPage() {
           <ol className="register">
             {latest.data.map((d) => (
               <li key={d.domain} className={`register-row status-${d.status}`}>
-                <h3 className="register-domain"><Domain host={d.domain} /></h3>
+                <h3 className="register-domain"><Domain host={d.domain} masked={d.masked} /></h3>
                 <p className="register-status"><StatusBadge status={d.status} /></p>
                 <p className="register-scores">
                   <ScoreMeter label="Domain score" value={d.domain_score} />

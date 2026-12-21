@@ -25,7 +25,7 @@ the fabricated demo data in `shineeye_hunter/demo/`. Written 11 December 2026.
 | --- | --- |
 | fake (245) | brand_keyword 45, replacement 20, homoglyph_ascii 19, omission 16, transposition 16, vowel_swap 16, insertion 15, bitsquatting 15, free_hosting 13, repetition 12, hyphenation 12, homoglyph_unicode 12, tld_swap 12, no_brand 12, subdomain_abuse 10 |
 | genuine (5) | inec_official: `inecnigeria.org`, `www.inecnigeria.org`, `cvr.inecnigeria.org`, `inecelectionresults.ng`, `www.inecelectionresults.ng` |
-| benign (69) | nigeria_media 12, nigeria_finance 10, nigeria_government 10, contains_inec_substring 10 (e.g. `minecraft.net`), global_popular 10, civic_and_elections_abroad 8, nigeria_commerce 6, other_inec_agencies 3 (`inec.cr`, `inec.gob.pa`, `www.inec.cr`) |
+| benign (69) | nigeria_media 12, nigeria_finance 10, nigeria_government 10, contains_inec_substring 10 (e.g. `minecraft.net`), global_popular 10, civic_and_elections_abroad 8, nigeria_commerce 6, other_inec_agencies 3 (`inec[.]cr`, `inec[.]gob[.]pa`, `www[.]inec[.]cr`) |
 
 The set is unbalanced (77% fake), because it measures recall across many lookalike families. False
 alarm rates are therefore reported on the 74 negatives separately.

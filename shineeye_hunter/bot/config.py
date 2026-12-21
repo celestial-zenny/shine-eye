@@ -51,6 +51,16 @@ class BotConfig:
     statements: bool = True     # SHINEEYE_STATEMENTS=0 turns the INEC press release check off
     statements_file: str = ""   # SHINEEYE_STATEMENTS_FILE: refreshed releases; default next to the bot database
     statements_refresh_hours: float = 6.0  # SHINEEYE_STATEMENTS_REFRESH_HOURS: re-read inecnigeria.org/press; 0 = never
+    # SHINEEYE_LIVE_FETCH=1 lets the bot open forwarded links (page scans) and re-read INEC's press page.
+    # Off (the default, and the judging-safe setting): the bot answers from the address score, the text
+    # rules, the official list and the saved INEC statements, and connects to nothing but WhatsApp's own
+    # API and the Azure AI services the operator turned on. Off forces scan off and refresh to 0.
+    live_fetch: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.live_fetch:
+            self.scan = False
+            self.statements_refresh_hours = 0.0
 
     @property
     def statements_path(self) -> str:
@@ -60,7 +70,7 @@ class BotConfig:
 
     def __repr__(self) -> str:  # keep secrets out of logs and tracebacks
         return (f"BotConfig(phone_number_id={self.phone_number_id!r}, api_version={self.api_version!r}, "
-                f"db={self.db!r}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r}, "
+                f"db={self.db!r}, live_fetch={self.live_fetch}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r}, "
                 f"ocr={bool(self.ocr_endpoint and self.ocr_key)}, "
                 f"transcribe={bool(self.speech_endpoint and self.speech_key)}, "
                 f"scanner={'remote' if self.scanner_url else 'local'})")
@@ -96,4 +106,13 @@ class BotConfig:
             statements=_flag("SHINEEYE_STATEMENTS", True),
             statements_file=env.get("SHINEEYE_STATEMENTS_FILE", "").strip(),
             statements_refresh_hours=max(0.0, float(env.get("SHINEEYE_STATEMENTS_REFRESH_HOURS", "6"))),
+            live_fetch=_flag("SHINEEYE_LIVE_FETCH", False),
         )
+
+    def describe_fetch(self) -> str:
+        """One line for the startup log."""
+        if self.live_fetch:
+            return (f"SHINEEYE_LIVE_FETCH=1: page scans {'on' if self.scan else 'off'}, INEC press page re-read every "
+                    f"{self.statements_refresh_hours:g} h")
+        return ("SHINEEYE_LIVE_FETCH=0: no page is opened, no RDAP/WHOIS, no media other than the messaging "
+                "API's own; SHINEEYE_BOT_SCAN is off and INEC statements come from the saved copy")

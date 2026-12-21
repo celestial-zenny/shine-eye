@@ -77,6 +77,9 @@ param enableTranscription bool = false
 @allowed(['F0', 'S0'])
 param speechSku string = 'F0'
 
+@description('Let the bot open forwarded links (page scans) and re-read INEC\'s press page. Off: the bot answers from the address score, the text rules, the official list and the saved INEC statements, and opens nothing (the setting for judging and election week).')
+param liveFetch bool = false
+
 @description('Run page scans in a separate Container App with no secrets (internal ingress only). Needs a registry login that can only pull: accessMode keyVaultRbac, or images from another registry (backendImage).')
 param separateScanner bool = false
 
@@ -652,6 +655,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'SHINEEYE_HASH_SALT', secretRef: 'shineeye-hash-salt' }
             { name: 'WHATSAPP_API_VERSION', value: whatsappApiVersion }
             { name: 'SHINEEYE_BOT_REPLY', value: botReplyMode }
+            { name: 'SHINEEYE_LIVE_FETCH', value: liveFetch ? '1' : '0' }
             { name: 'PORT', value: '8000' }
           ], botOcrEnv, botSpeechEnv, botScannerEnv)
           volumeMounts: dataMount

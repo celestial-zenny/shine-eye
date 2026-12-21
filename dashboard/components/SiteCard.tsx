@@ -9,7 +9,7 @@ export function SiteCard({ site, headingLevel = 3 }: { site: Site; headingLevel?
   return (
     <article className="site-card">
       <Heading className="card-title">
-        <Domain host={site.host} />
+        <Domain host={site.host} masked={site.masked} />
       </Heading>
       <p className="site-meta">
         <StatusBadge status={site.status} /> <ScoreMeter label="Page risk" value={site.risk_score} />
@@ -29,7 +29,7 @@ export function SiteCard({ site, headingLevel = 3 }: { site: Site; headingLevel?
       )}
       <dl className="facts">
         <dt>Address</dt>
-        <dd><SuspectUrl url={site.url} /></dd>
+        <dd>{site.masked ? "Hidden until a reviewer confirms this site" : <SuspectUrl url={site.url} />}</dd>
         {site.title && (<><dt>Page title</dt><dd translate="no">{site.title}</dd></>)}
         <dt>Scanned</dt>
         <dd>{formatDate(site.scanned_at)}</dd>

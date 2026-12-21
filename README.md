@@ -155,8 +155,8 @@ the dashboard. The reviewer's name and note stay on the machine.
 
 ```bash
 shineeye hits list                     # flagged addresses waiting for review, newest first
-shineeye hits dismiss lilnectarine-birthday.pages.dev --reviewer R1 --note "birthday page; 'nectarine' contains 'nec'"
-shineeye hits restore lilnectarine-birthday.pages.dev
+shineeye hits dismiss nectarine-party.example --reviewer R1 --note "birthday page; 'nectarine' contains 'nec'"
+shineeye hits restore nectarine-party.example
 ```
 
 An address with accents is listed with an `xn--` form that can be typed instead. If a page scan of
@@ -171,7 +171,7 @@ time go to Supabase; the reviewer's name and note are kept in the laptop's own `
 ```bash
 read -rs SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY SUPABASE_URL=https://<ref>.supabase.co
 shineeye hits list --remote
-shineeye hits dismiss --remote newsletter.inec.cat --reviewer R1 --note "Catalan site, not INEC"
+shineeye hits dismiss --remote newsletter.inec.example --reviewer R1 --note "Catalan site, not INEC"
 ```
 
 The hunter container can also be reached directly, but `az containerapp exec` connections drop
@@ -214,7 +214,7 @@ In offline mode (`capture(..., offline_sites=...)`) every browser request for an
 from those files, or with a 404. Chromium is started with every host name unresolvable
 (`--host-resolver-rules=MAP * ~NOTFOUND`), and Python's internet sockets and DNS are switched off
 for the whole run. `tests/test_demo.py` fails if a request is ever passed through to the network.
-The flagged `inec.cr`, Costa Rica's own INEC, is a real false alarm of the domain score; the
+The flagged `inec[.]cr`, Costa Rica's own INEC, is a real false alarm of the domain score; the
 demo leaves it in to show why a person reviews every site.
 
 ## Scoring
@@ -653,7 +653,8 @@ these environment variables (credentials are read from env vars only):
 | `WHATSAPP_API_VERSION` | Graph API version (default `v21.0`) |
 | `SHINEEYE_HASH_SALT` | Secret salt for hashing sender IDs. Without it, a random salt is used per run |
 | `SHINEEYE_BOT_DB` | SQLite file (default `shineeye_bot.db`) |
-| `SHINEEYE_BOT_SCAN` | `0` turns page scans off (domain score and text rules only) |
+| `SHINEEYE_LIVE_FETCH` | `0` (default): the bot opens no forwarded link, calls no RDAP/WHOIS and does not re-read INEC's press page; it answers from the address score, the text rules, the official list and the saved INEC statements. `1` allows page scans and the press-page refresh. Bicep `liveFetch`, default `false` |
+| `SHINEEYE_BOT_SCAN` | `0` turns page scans off (domain score and text rules only). Ignored (always off) while `SHINEEYE_LIVE_FETCH=0` |
 | `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
 | `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
 | `SHINEEYE_SCANNER_URL` | Send page scans to a separate `shineeye scanner` service instead of opening pages in the bot process. The scanner needs no secrets, so a malicious page that escaped the browser would find none (on Azure: `separateScanner`) |

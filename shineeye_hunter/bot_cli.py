@@ -42,6 +42,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     parser.add_argument("--voice-out", metavar="FILE.ogg", default=None,
                         help="--simulate: also write the voice-note reply to FILE.ogg (needs requirements-voice.txt and ffmpeg)")
     parser.add_argument("--no-scan", action="store_true", help="--simulate: score domains only, skip page scans")
+    parser.add_argument("--live", action="store_true",
+                        help="--simulate: open forwarded links for a page scan (off unless this or SHINEEYE_LIVE_FETCH=1)")
     parser.add_argument("--embedder", choices=["clip", "thumbnail"], default=None,
                         help="image embedder for page scans (default: $SHINEEYE_BOT_EMBEDDER or clip)")
     parser.add_argument("--json", action="store_true", help="--simulate/--stats: print JSON")
@@ -158,7 +160,8 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         statements_file=os.environ.get("SHINEEYE_STATEMENTS_FILE", "").strip(),
     )
     store = BotStore(config.db)
-    scanner = None if args.no_scan else PageScanner(config.embedder)
+    live = args.live or os.environ.get("SHINEEYE_LIVE_FETCH", "").strip().lower() in {"1", "true", "yes", "on"}
+    scanner = PageScanner(config.embedder) if live and not args.no_scan else None
     statements = StatementLibrary.load(BUNDLED_STATEMENTS, config.statements_path) if config.statements else None
     bot = Bot(config, checker=Checker(scanner=scanner, store=store, statements=statements))
     if args.language and args.language not in bot.translations.languages:

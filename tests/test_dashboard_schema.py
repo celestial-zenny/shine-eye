@@ -33,7 +33,8 @@ values (2, 'inec-pvc-verify.xyz', 'https://inec-pvc-verify.xyz/v', 76, '2026-12-
        (4, 'inecc-adhoc.top', 'https://inecc-adhoc.top/', 90, '2026-12-01T10:00Z', null, 'down', 'g', 30, 's1');
 insert into domains values
   ('inec-pvc-verify.xyz', 70, 76, '[]', 'certstream', 'confirmed', '2026-11-30T23:30:00Z', 's1'),  -- 00:30 in Lagos
-  ('pvc-check.online', 20, 30, '[]', 'scan', 'flagged', '2026-12-01T09:00:00Z', 's1'),
+  ('pvc-check.online', 20, 30, '["+40 brand ''inec'' in ''pvccheck''", "+15 suspicious TLD .online"]', 'scan', 'flagged',
+   '2026-12-01T09:00:00Z', 's1'),
   ('inecc-adhoc.top', 85, 90, '[]', 'certstream', 'down', '2026-12-01T10:00:00Z', 's1');
 insert into sync_runs values ('s1', '2026-12-04T00:00Z', '{}');
 """
@@ -78,6 +79,38 @@ def psql(tmp_path_factory):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
 
 
+@pytest.mark.parametrize("table", ["domains", "sites"])
+@pytest.mark.parametrize("role", ["anon", "authenticated"])
+def test_raw_tables_are_not_public(psql, table, role):
+    result = psql(f"select count(*) from {table}", role=role, check=False)
+    assert result.returncode != 0 and "permission denied" in result.stderr
+
+
+def test_public_domains_masks_unreviewed_addresses(psql):
+    rows = psql("select domain, masked, score_band, reasons from public_domains order by domain_score", role="anon").stdout
+    assert "pvc-check.online" not in rows
+    assert "pvc•••.online|t|medium|[\"+40 brand 'inec'\", \"+15 suspicious TLD .online\"]" in rows
+    assert "inec-pvc-verify.xyz|f|high" in rows  # confirmed: shown in full
+    assert "inecc-adhoc.top|f|high" in rows      # taken down: shown in full
+
+
+def test_public_sites_hide_unreviewed_pages(psql):
+    row = psql("select host, url, title, screenshot_path, form_actions from public_sites where id = 3", role="anon").stdout
+    assert row.strip() == "pvc•••.online||||[]"
+    assert psql("select host from public_sites where id = 2", role="anon").stdout.strip() == "inec-pvc-verify.xyz"
+
+
+@pytest.mark.parametrize("host, masked", [
+    ("inecnacional.org", "ine•••.org"),
+    ("lotbigpen-inecr4you5.net.ph", "lot•••.net.ph"),
+    ("www.inecsa.com.ph", "www•••.com.ph"),
+    ("peach.pages.dev", "pea•••.dev"),
+    ("ab.ng", "ab•••.ng"),
+])
+def test_mask_host(psql, host, masked):
+    assert psql(f"select mask_host('{host}')", role="anon").stdout.strip() == masked
+
+
 def test_counts_view(psql):
     assert psql("select flagged, confirmed, campaigns, taken_down from dashboard_counts", role="anon").stdout.strip() \
         == "3|2|1|1"
@@ -89,20 +122,22 @@ def test_detections_daily_uses_lagos_time(psql):
 
 
 def test_anon_can_read_but_not_write(psql):
-    assert psql("select count(*) from sites", role="anon").stdout.strip() == "3"
-    for sql in ("insert into sync_runs values ('x', now(), '{}')", "delete from sites", "update domains set status = 'down'"):
+    assert psql("select count(*) from public_sites", role="anon").stdout.strip() == "3"
+    for sql in ("insert into sync_runs values ('x', now(), '{}')", "delete from sites", "update domains set status = 'down'",
+                "update public_domains set status = 'down'", "delete from public_sites",
+                "insert into public_domains (status) values ('down')"):
         result = psql(sql, role="anon", check=False)
         assert result.returncode != 0 and "permission denied" in result.stderr
 
 
 def test_service_role_can_write(psql):
     psql("delete from domains where sync_id <> 's2' and domain = 'pvc-check.online'", role="service_role")
-    assert psql("select count(*) from domains", role="anon").stdout.strip() == "2"
+    assert psql("select count(*) from public_domains", role="anon").stdout.strip() == "2"
 
 
 def test_deleting_a_campaign_keeps_its_sites(psql):
     psql("delete from campaigns where id = 'C2'", role="service_role")
-    assert psql("select count(*) from sites where campaign_id is null", role="anon").stdout.strip() == "3"
+    assert psql("select count(*) from public_sites where campaign_id is null", role="anon").stdout.strip() == "3"
 
 
 def test_evidence_bucket_is_public(psql):

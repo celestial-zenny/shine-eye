@@ -325,3 +325,8 @@ def test_certstream_feed_has_room_to_keep_up():
     assert "param certstreamMemory string = '1.5Gi'" in BICEP
     assert "param hunterCpu string = '0.75'" in BICEP and "param hunterMemory string = '1.5Gi'" in BICEP
     assert "GOMAXPROCS" in BICEP
+
+
+def test_live_fetch_is_off_by_default():
+    assert "param liveFetch bool = false" in BICEP
+    assert "{ name: 'SHINEEYE_LIVE_FETCH', value: liveFetch ? '1' : '0' }" in BICEP

@@ -115,7 +115,7 @@ textbook cases, not proof of real-world performance.
 **Live feed, first afternoon on Azure (18 December 2026):** 6 addresses flagged between 13:04
 and 14:32 UTC, **0 fakes**. 5 were dismissed as false alarms (Spanish *inicio*, *nectarine*,
 *linecycle*, the Catalan `inec.cat`, and `ineckwara.org`, an expired parked domain); 1
-(`inecnacional.org`) is not yet reviewed. On the real feed, where fakes are rare, the domain score alone produces mostly false
+(`inecnacional[.]org`) is not yet reviewed. On the real feed, where fakes are rare, the domain score alone produces mostly false
 flags. That is why each flag waits for a person. Details: [testing.md](testing.md#first-live-run-on-azure-18-december-2026).
 
 **Not evaluated:** the clone detector and its CLIP thresholds (0.78 "unrelated", 0.95 "same page")
@@ -130,8 +130,8 @@ sites. The offline demo shows the detector working on five fabricated sites only
 | Missed lookalike domain | `voters-card-verify.com` (no "inec") | Voters who land on it before anyone notices | High; partly covered by the page scan, which is not measured |
 | False DANGEROUS on an anti-scam warning | "Some people are going round asking voters to pay N2,000 for their PVC" (describes the scam with no "fake"/"scam" word); 5 of 22 held-out described-scam warnings are still flagged | Whoever shares the warning; trust in the bot | Medium: it discourages sharing good warnings |
 | False SUSPICIOUS on everyday payment talk | "Send me your account number, I want to pay back the N5,000" | The user, briefly | Low: annoying, harmless |
-| False flag on a foreign agency | `inec.cr` (Costa Rica), `inec.gob.pa` (Panama) at score 40 | Nobody: a reviewer dismisses them | Low, but it costs reviewer time |
-| False flag on the live feed | 6 of 6 flags on 18 Dec were not INEC fakes, e.g. `lilnectarine-birthday.pages.dev` | The site owner, named on a public list until a reviewer dismisses it; reviewer time | Medium: the list is labelled "not reviewed", but a false flag is public for up to 10 minutes after dismissal |
+| False flag on a foreign agency | `inec[.]cr` (Costa Rica), `inec[.]gob[.]pa` (Panama) at score 40 | Nobody: a reviewer dismisses them | Low, but it costs reviewer time |
+| False flag on the live feed | 6 of 6 flags on 18 Dec were not INEC fakes, e.g. a personal birthday page on a free host | The site owner, named on a public list until a reviewer dismisses it; reviewer time | Medium: the list is labelled "not reviewed", but a false flag is public for up to 10 minutes after dismissal |
 | False SAFE | Not observed: SAFE is only given to registry links | The voter | Would be **very high**. This is why SAFE is restricted. |
 
 ## 6. Fairness and bias

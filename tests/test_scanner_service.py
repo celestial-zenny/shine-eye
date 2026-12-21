@@ -101,6 +101,7 @@ def test_checker_uses_remote_summary(client):
 def test_bot_picks_remote_scanner_from_env(tmp_path, monkeypatch):
     from shineeye_hunter.bot.service import Bot
 
+    monkeypatch.setenv("SHINEEYE_LIVE_FETCH", "1")  # scans run only with live fetch on
     monkeypatch.setenv("SHINEEYE_SCANNER_URL", "http://shineeye-scanner")
     monkeypatch.setenv("SHINEEYE_HASH_SALT", "s")
     monkeypatch.setenv("SHINEEYE_BOT_DB", str(tmp_path / "b.db"))
