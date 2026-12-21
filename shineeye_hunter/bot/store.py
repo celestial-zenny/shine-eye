@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -91,8 +92,11 @@ class BotStore:
         self.sender_days = sender_days
         self.language_days = language_days
         with self._connect() as conn:
-            # WAL: the webhook, background replies and the stats command read and write at the same time.
-            conn.execute("PRAGMA journal_mode=WAL")
+            # WAL: the webhook and background replies read and write at the same time. The bot is one
+            # process on one host, which WAL needs; SHINEEYE_BOT_WAL=0 falls back to SQLite's default
+            # journal if the file share ever misbehaves with WAL's shared-memory file.
+            if os.environ.get("SHINEEYE_BOT_WAL", "1").strip() != "0":
+                conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(bot_language_choice)")}
             if "used_at" not in columns:  # database from before expiry: start the clock now

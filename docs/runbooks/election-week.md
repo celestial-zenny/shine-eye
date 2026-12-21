@@ -42,7 +42,8 @@ az containerapp update -g "$RG" -n shineeye-bot --set-env-vars SHINEEYE_NOTICE="
 | `SHINEEYE_BOT_MAX_PER_HOUR` | `30` per sender | Leave it. Kept in the bot's database, so restarts don't reset it. |
 
 The bot runs as **one replica** on purpose: the rate limit, the duplicate-message record and the queue
-count live in its SQLite database on the file share (WAL mode). Don't scale it out.
+count live in its SQLite database on the file share (WAL mode; `SHINEEYE_BOT_WAL=0` turns WAL off if
+the share gives "database is locked" or I/O errors). Don't scale it out.
 
 How it held up in a local test (`python eval/load_test.py`, see `eval/load_test.md`): no errors at 1,
 10 and 50 messages a second on one 4-CPU machine, replies handed to the sender in about 10 ms at

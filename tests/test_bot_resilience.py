@@ -54,6 +54,12 @@ def test_database_uses_wal(tmp_path):
     assert sqlite3.connect(tmp_path / "bot.db").execute("PRAGMA journal_mode").fetchone()[0] == "wal"
 
 
+def test_wal_can_be_turned_off(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHINEEYE_BOT_WAL", "0")
+    Bot(config(tmp_path))
+    assert sqlite3.connect(tmp_path / "bot.db").execute("PRAGMA journal_mode").fetchone()[0] == "delete"
+
+
 def test_rate_limit_survives_a_restart(tmp_path):
     msg = IncomingMessage("m1", "2348011112222", "text", "inec-pvc.xyz")
     first = Bot(config(tmp_path, max_per_hour=2))

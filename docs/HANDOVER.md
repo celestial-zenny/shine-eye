@@ -260,6 +260,13 @@ its database; sites already reported or taken down keep their status. The change
 
 1. Deploy the bot as usual. Nothing else is needed: the bot's database gains two tables on start, and
    `botMaxQueue` (200) and `botNotice` (empty) have safe defaults.
+   After the deploy, check the bot's log for "database is locked" or "disk I/O error". The bot's
+   database is on the Azure file share, and WAL mode needs its shared-memory file to behave there. If
+   either error shows, turn WAL off and restart:
+
+   ```bash
+   az containerapp update -g "$RG" -n shineeye-bot --set-env-vars SHINEEYE_BOT_WAL=0
+   ```
 2. Read `docs/runbooks/election-week.md` and fill in the rota names before the election week.
 3. To put a line under every reply (only INEC's own news), add `botNotice="..."` to the deploy command,
    or for a quick change see the runbook's "The switches".
