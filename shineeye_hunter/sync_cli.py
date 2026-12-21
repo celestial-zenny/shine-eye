@@ -43,6 +43,47 @@ def make_client(url: str, key: str):
     return SupabaseClient(url, key)
 
 
+def apply_review_actions(db, client, console) -> int:
+    """Apply confirm/reject actions queued on the /review page. Returns how many changed a case."""
+    from shineeye_hunter.campaigns import FingerprintStore
+    from shineeye_hunter.scorer import is_whitelisted
+    from shineeye_hunter.sync.supabase import fetch_review_actions, mark_review_action
+    from shineeye_hunter.takedown.cases import CaseStore
+
+    try:
+        actions = fetch_review_actions(client)
+    except Exception as exc:  # a missing table must not stop the sync
+        console.print(f"[yellow]warning:[/] could not read review actions ({exc}). If the review_actions table "
+                      "is missing, apply the latest migration in dashboard/supabase/migrations")
+        return 0
+    if not actions:
+        return 0
+    store, cases = FingerprintStore(db), CaseStore(db)
+    applied = 0
+    try:
+        sites = {f.id: f for f in store.all()}
+        for action in actions:
+            fp, confirm = sites.get(action["site_id"]), action["action"] == "confirm"
+            if fp is None:
+                result = "unknown site"
+            elif confirm and (fp.official or is_whitelisted(fp.host)):
+                result = "official INEC domain: never confirmed"
+            else:
+                case = cases.get(fp.id)
+                try:
+                    case = cases.review(fp.id, confirm, action["reviewer"], case.note if case else "")
+                    result, applied = "applied", applied + 1
+                    console.print(f"review page: {action['reviewer']} {action['action']}ed site #{fp.id} "
+                                  f"({case.progress})")
+                except ValueError as exc:
+                    result = str(exc)
+            mark_review_action(client, action["id"], result)
+    finally:
+        store.close()
+        cases.close()
+    return applied
+
+
 def update_ledger(db, snap, remote_dismissed, client, console) -> str:
     """Ledger what sync learned, sign a checkpoint every 6 hours, publish the checkpoints. Never fails the sync."""
     import base64
@@ -148,6 +189,14 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     except ValueError as exc:
         console.print(f"[bold red]error:[/] {exc}")
         return 2
+    try:
+        if apply_review_actions(args.db, client, console):  # statuses changed: read the database again
+            snap = collect(args.db, screenshots=args.screenshots, registry=args.registry,
+                           min_risk=args.min_risk, with_files=not args.no_files)
+            counts, summary = snap.counts(), summarize()
+            stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty and not snap.dismissed
+    except Exception as exc:
+        console.print(f"[yellow]warning:[/] review actions not applied ({type(exc).__name__}: {exc})")
     remote_dismissed = None
     if any(d["source"] == "certstream" for d in snap.domains):
         # Addresses a reviewer dismissed from another machine (`shineeye hits dismiss --remote`).

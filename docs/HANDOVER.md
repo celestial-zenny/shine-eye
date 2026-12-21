@@ -43,7 +43,14 @@ export ACR=$(az deployment group show -g "$RG" -n shineeye --query properties.ou
 
 If `az` says the token expired, run `az login` again.
 
-## Reviewing flags (until the review page is built)
+## Reviewing flags
+
+From any browser, phone included: `/review` on the dashboard (sign in with your email; set up in
+"B2" below). A site is a confirmed fake only after **two different reviewers** confirm it; one
+reviewer can reject it. Actions on the page are applied by the hunter's next sync (10 minutes).
+
+From the laptop, the same rules: `shineeye takedown review 7 --confirm --reviewer R1`, and a second
+person runs it with `--reviewer R2`. The terminal route for dismissing still works:
 
 Load the Supabase key without it showing on screen (paste it, press Enter):
 
@@ -224,6 +231,30 @@ SQLite file. It works with no setup; these steps add the signatures.
 
 Rotating the key: run step 2 again with a new file name, commit the new `.pub`, replace the Key Vault
 secret, redeploy. Keep the old `.pub` file: old checkpoints are checked with it.
+
+### B2: review page with two-person confirmation
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221020000_review.sql`.
+2. Add yourself as lead, and each reviewer (SQL editor; use your real emails, R-numbers in order):
+
+   ```sql
+   insert into reviewers (email, pseudonym, role) values ('lead-email-here', 'R1', 'lead');
+   insert into reviewers (email, pseudonym, role) values ('second-reviewer-email', 'R2', 'reviewer');
+   ```
+
+   Use the same R-number a person already uses with `--reviewer` on the laptop.
+3. Supabase, **Authentication**, **Users**, **Add user**, **Send invitation**, for each reviewer email.
+   The page never creates accounts, so only invited people can get a sign-in code.
+4. Supabase, **Authentication**, **Emails**, **Magic Link** template: add the line
+   `Your ShineEye sign-in code: {{ .Token }}` and save. (The page asks for this code; it never
+   uses the link.)
+5. Deploy the dashboard and the hunter (the commands in "Updating Azure after a change").
+6. Check: open `/review` signed out (a sign-in form, no data). Sign in, confirm a test site, wait for
+   the hunter's sync, and see "1 of 2". `shineeye ledger verify` on the laptop's copy, or the hunter's
+   log line `review page: R1 confirmed site #N (1 of 2)`.
+
+Sites that one person confirmed before today go back to "1 of 2" the first time the new hunter opens
+its database; sites already reported or taken down keep their status. The change is in the ledger.
 
 ### Phase A deploy order, all in one place
 

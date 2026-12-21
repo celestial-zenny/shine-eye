@@ -156,10 +156,12 @@ def gather(
     if fp.official or is_whitelisted(fp.host):
         raise PackRefused(f"{fp.host} is an official INEC domain; ShineEye never requests its takedown")
     if not draft and (case is None or case.status not in PACKABLE):
-        state = "rejected by a reviewer" if case and case.status == "rejected" else "not reviewed yet"
+        state = ("rejected by a reviewer" if case and case.status == "rejected"
+                 else f"confirmed by {case.progress} reviewers" if case and case.status == "pending"
+                 else "not reviewed yet")
         raise PackRefused(
-            f"site #{fingerprint_id} is {state}. A team member must confirm it first "
-            f"(`shineeye takedown review {fingerprint_id} --confirm --reviewer NAME`), "
+            f"site #{fingerprint_id} is {state}. Two different team members must confirm it first "
+            f"(`shineeye takedown review {fingerprint_id} --confirm --reviewer R1`, then R2), "
             "or pass --draft for a review copy that must not be sent"
         )
 

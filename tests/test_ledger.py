@@ -146,13 +146,14 @@ def test_state_changes_are_ledgered(tmp_path):
     d.restore("a.example")
     cases = CaseStore(db)
     cases.review(4, True, "R1")
+    cases.review(4, True, "R2")
     cases.set_pack(4, "packs/x.pdf", "ab" * 32)
     cases.set_status(4, "reported")
     cases.review(5, False, "R2")
     entries = Ledger.open(db).entries()
     assert [(e.kind, e.subject) for e in entries] == [
         ("dismiss", "a.example"), ("restore", "a.example"), ("review_confirm", "site:4"),
-        ("pack_created", "site:4"), ("takedown_status", "site:4"), ("review_reject", "site:5")]
+        ("review_confirm", "site:4"), ("pack_created", "site:4"), ("takedown_status", "site:4"), ("review_reject", "site:5")]
     assert verify(entries) == []
 
 

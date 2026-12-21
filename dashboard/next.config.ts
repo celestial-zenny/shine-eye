@@ -9,7 +9,7 @@ const supabase = (() => {
   }
 })();
 
-const csp = [
+const policy = (formAction: string) => [
   "default-src 'self'",
   // Next.js inlines its bootstrap script; there is no third-party script on any page.
   "script-src 'self' 'unsafe-inline'",
@@ -19,9 +19,12 @@ const csp = [
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'none'",
+  `form-action ${formAction}`,
   "frame-ancestors 'none'",
 ].join("; ");
+// Only the private /review page has forms (posted back to this site).
+const csp = policy("'none'");
+const reviewCsp = policy("'self'");
 
 const nextConfig: NextConfig = {
   // The Docker image (Azure Container Apps) runs Next's self-contained server; Vercel builds as usual.
@@ -35,8 +38,16 @@ const nextConfig: NextConfig = {
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
     ];
     // The dev server needs eval for hot reload, so the CSP applies to production builds only.
-    if (process.env.NODE_ENV === "production") headers.push({ key: "Content-Security-Policy", value: csp });
-    return [{ source: "/:path*", headers }];
+    const production = process.env.NODE_ENV === "production";
+    const withCsp = (value: string) => (production ? [...headers, { key: "Content-Security-Policy", value }] : headers);
+    return [
+      { source: "/((?!review).*)", headers: withCsp(csp) },
+      {
+        source: "/review",
+        headers: [...withCsp(reviewCsp), { key: "Cache-Control", value: "no-store" },
+                  { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
   },
 };
 

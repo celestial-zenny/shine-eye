@@ -81,6 +81,11 @@ class SupabaseClient:
         return self._check(self.http.get(f"/rest/v1/{table}", params={"select": columns, **filters}),
                            f"read {table}").json()
 
+    def update(self, table: str, values: dict, **filters: str) -> None:
+        """PATCH the rows matching PostgREST ``filters`` (such as ``id="eq.4"``)."""
+        self._check(self.http.patch(f"/rest/v1/{table}", params=filters, headers={"Prefer": "return=minimal"},
+                                    json=values), f"update {table}")
+
     def delete_rows(self, table: str, column: str, values: list[str]) -> None:
         for value in values:
             self._check(self.http.delete(f"/rest/v1/{table}", params={column: f"eq.{value}"},
@@ -188,3 +193,15 @@ def push_checkpoints(client: SupabaseClient, checkpoints: list, public_keys: dic
         if rows:
             client.upsert("ledger_checkpoints", rows)
     return len(known) + len(other)
+
+
+# The /review page queues confirm/reject actions in `review_actions` (the dashboard holds no service
+# key). The hunter's sync applies them to its own database, which writes the ledger entries, and marks
+# each one done with its result.
+def fetch_review_actions(client: SupabaseClient) -> list[dict]:
+    return client.select("review_actions", "id,site_id,action,reviewer", applied_at="is.null", order="id.asc")
+
+
+def mark_review_action(client: SupabaseClient, action_id: int, result: str, *, now: datetime | None = None) -> None:
+    at = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+    client.update("review_actions", {"applied_at": at, "result": result[:200]}, id=f"eq.{int(action_id)}")

@@ -14,7 +14,7 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | A3 | Judging-safe mode: no live fetch, nothing unreviewed in public | 1 | merged (#61) |
 | A4 | Publish-ready repo and CI security | 1 | merged (#62); history clean |
 | B1 | Tamper-evident evidence ledger | 2 | merged (this PR); signing off until signLedger=true |
-| B2 | Review page with two-person confirmation | 2 | todo |
+| B2 | Review page with two-person confirmation | 2 | merged (this PR) |
 | B4 | Persistent rate limits, overload reply, load test, runbook | 2 | todo |
 | B3 | Privacy metrics and forwarding board | 2 | todo |
 | C4 | Telegram channel | 3 | todo |
