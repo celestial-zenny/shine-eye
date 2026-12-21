@@ -1,12 +1,18 @@
 # ShineEye
 
 ShineEye finds fake INEC websites soon after they go online, and lets voters check a link on
-WhatsApp before they trust it. Built for the #AI4Elections Hackathon 2026, Track 4 (electoral
+WhatsApp, Telegram or in the browser before they trust it. Built for the #AI4Elections Hackathon 2026, Track 4 (electoral
 cybersecurity), brief 4C.
 
 Live dashboard on Microsoft Azure: https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
 
 Copy on Vercel: https://shine-eye-ng.vercel.app
+
+Try it in a minute: [`/check`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/check)
+(check a link; nothing is sent anywhere), [`/learn`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/learn)
+(the "spot the fake" quiz), [`/verify`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/verify)
+(check our evidence ledger yourself), or `shineeye demo` offline. What changed since 14 December:
+[CHANGELOG.md](CHANGELOG.md).
 
 ## The problem
 
@@ -33,7 +39,16 @@ written to public Certificate Transparency logs. ShineEye watches those logs.
    recorded by native speakers.
 5. Takedown packs collect the evidence a registrar or host needs. A pack is made only after a person
    has reviewed the site.
-6. The dashboard shows flagged sites and campaigns, synced from the hunter's database.
+6. The dashboard shows flagged sites and campaigns, synced from the hunter's database. Addresses
+   nobody has reviewed yet are shown masked (`ine•••.org`); a site is named as a fake only after two
+   different reviewers confirm it on `/review`.
+7. Every flag, review, pack and status change goes into a hash-chained evidence ledger, signed every
+   6 hours and copied into git daily, so the evidence can't be changed quietly (`/verify`).
+8. The same checker answers on Telegram, and `/check` runs the scoring in your own browser.
+9. A "spot the fake" quiz (`quiz` on the bot, or `/learn`) trains voters, ad-hoc staff applicants,
+   corps members and polling staff on made-up examples.
+10. The hunter watches for new certificates issued for INEC's own names, from the public log only, as
+    an early sign of a hijacked or new INEC address. The official list is signed (`/registry.json`).
 
 `shineeye demo` runs the whole chain offline on made-up sites, so you can try it without touching the
 internet (see [below](#try-it-offline-in-one-command-shineeye-demo)).
