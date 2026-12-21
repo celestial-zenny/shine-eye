@@ -11,7 +11,7 @@ from shineeye_hunter.bot.config import BotConfig
 from shineeye_hunter.bot.ocr import MAX_IMAGE_BYTES, DocumentReader, OcrUnavailable
 from shineeye_hunter.bot.statements import BUNDLED as BUNDLED_STATEMENTS
 from shineeye_hunter.bot.statements import StatementLibrary
-from shineeye_hunter.bot.store import BotStore, RateLimiter, hash_sender
+from shineeye_hunter.bot.store import BotStore, PersistentRateLimiter, hash_sender
 from shineeye_hunter.bot.transcribe import MAX_AUDIO_BYTES, SpeechTranscriber, TranscriptionUnavailable
 from shineeye_hunter.bot.translations import Translations
 from shineeye_hunter.bot.voice import ClipLibrary, VoiceNotes, speakable
@@ -49,7 +49,7 @@ class Bot:
             checker = Checker(scanner=scanner, store=self.store, statements=statements)
         self.checker = checker
         self.translations = translations or Translations()
-        self.limiter = RateLimiter(config.max_per_hour)
+        self.limiter = PersistentRateLimiter(self.store, config.max_per_hour)
         self.sender = sender  # WhatsAppClient or anything with send_text() and send_voice()
         if voices is None and config.reply_mode != "text":
             voices = VoiceNotes({code: self.translations.voice(code) for code in self.translations.languages},
@@ -176,6 +176,23 @@ class Bot:
             reply = f"{reply}\n🖼️ {self.translations.message(verdict.language, 'screenshot_read')}"
         return Reply(reply, speech, voice_language, clips)
 
+    def with_notice(self, reply: Reply) -> Reply:
+        """SHINEEYE_NOTICE, the operator's one line of election-week news, goes under every text reply."""
+        if not self.config.notice:
+            return reply
+        return Reply(f"{reply.text}\n\n📢 {self.config.notice}", reply.speech, reply.language, reply.clips)
+
+    def busy(self, message: IncomingMessage) -> None:
+        """Over SHINEEYE_BOT_MAX_QUEUE: a short text-only reply instead of a silent drop. No check, no voice."""
+        try:
+            language = (self.store.get_language(hash_sender(message.sender, self.config.hash_salt))
+                        or (self.checker.classifier.detect_language(message.text) if message.text else "en"))
+            log.warning("busy: queue full, sent the busy reply")
+            if self.sender is not None:
+                self.sender.send_text(message.sender, self.translations.message(language, "busy"), reply_to=message.id)
+        except Exception as exc:
+            log.error("failed to send busy reply %s: %s", message.id, type(exc).__name__)
+
     def reply_to(self, message: IncomingMessage) -> str:
         """The reply text."""
         return self.respond(message).text
@@ -194,7 +211,7 @@ class Bot:
     def handle(self, message: IncomingMessage) -> None:
         """Reply over WhatsApp: a voice note, then the text. Errors are logged without message content."""
         try:
-            reply = self.respond(message)
+            reply = self.with_notice(self.respond(message))
             if self.sender is None:
                 return
             sent_voice = False

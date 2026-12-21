@@ -339,3 +339,9 @@ def test_ledger_signing_is_off_by_default_and_only_the_hunter_gets_the_key():
     assert "ledgerSecrets" in hunter and "hunterLedgerEnv" in hunter
     others = [b for s, t, b in _resource_blocks() if t.startswith("Microsoft.App/containerApps") and s != "hunter"]
     assert others and not any("ledger" in b.lower() for b in others)
+
+
+def test_bot_queue_and_notice_are_parameters():
+    assert "param botMaxQueue int = 200" in BICEP and "param botNotice string = ''" in BICEP
+    assert "{ name: 'SHINEEYE_BOT_MAX_QUEUE', value: string(botMaxQueue) }" in BICEP
+    assert "{ name: 'SHINEEYE_NOTICE', value: botNotice }" in BICEP

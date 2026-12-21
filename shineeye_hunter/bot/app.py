@@ -70,6 +70,25 @@ def create_app(config: BotConfig | None = None, bot: Bot | None = None) -> FastA
     app = FastAPI(title="ShineEye WhatsApp bot", docs_url=None, redoc_url=None)
     app.state.bot = bot
     seen = SeenIds()
+    in_flight = {"n": 0}
+    lock = threading.Lock()
+
+    def first_time(message_id: str) -> bool:
+        # Memory first (cheap), then the database, so a re-delivery after a restart is still ignored.
+        if not seen.add(message_id):
+            return False
+        try:
+            return bot.store.first_time_seen(message_id)
+        except Exception as exc:
+            log.error("could not record message id: %s", type(exc).__name__)
+            return True
+
+    def work(message) -> None:
+        try:
+            bot.handle(message)
+        finally:
+            with lock:
+                in_flight["n"] -= 1
 
     @app.get("/health")
     def health() -> dict:
@@ -94,12 +113,21 @@ def create_app(config: BotConfig | None = None, bot: Bot | None = None) -> FastA
             payload = json.loads(body)
         except ValueError:
             return JSONResponse({"error": "invalid JSON"}, status_code=400)
-        queued = 0
+        queued = busy = 0
         for message in parse_messages(payload):
-            if seen.add(message.id):
-                background.add_task(bot.handle, message)
+            if not first_time(message.id):
+                continue
+            with lock:
+                full = in_flight["n"] >= config.max_queue
+                if not full:
+                    in_flight["n"] += 1
+            if full:  # never a silent drop: a short text reply, no check
+                background.add_task(bot.busy, message)
+                busy += 1
+            else:
+                background.add_task(work, message)
                 queued += 1
-        return {"status": "ok", "queued": queued}
+        return {"status": "ok", "queued": queued, "busy": busy}
 
     return app
 

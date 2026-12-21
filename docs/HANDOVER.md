@@ -256,6 +256,23 @@ secret, redeploy. Keep the old `.pub` file: old checkpoints are checked with it.
 Sites that one person confirmed before today go back to "1 of 2" the first time the new hunter opens
 its database; sites already reported or taken down keep their status. The change is in the ledger.
 
+### B4: election-week resilience
+
+1. Deploy the bot as usual. Nothing else is needed: the bot's database gains two tables on start, and
+   `botMaxQueue` (200) and `botNotice` (empty) have safe defaults.
+   After the deploy, check the bot's log for "database is locked" or "disk I/O error". The bot's
+   database is on the Azure file share, and WAL mode needs its shared-memory file to behave there. If
+   either error shows, turn WAL off and restart:
+
+   ```bash
+   az containerapp update -g "$RG" -n shineeye-bot --set-env-vars SHINEEYE_BOT_WAL=0
+   ```
+2. Read `docs/runbooks/election-week.md` and fill in the rota names before the election week.
+3. To put a line under every reply (only INEC's own news), add `botNotice="..."` to the deploy command,
+   or for a quick change see the runbook's "The switches".
+4. Optional, on the laptop: `python eval/load_test.py` (local process only, about 40 seconds) rewrites
+   `eval/load_test.md`.
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).

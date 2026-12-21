@@ -658,7 +658,9 @@ these environment variables (credentials are read from env vars only):
 | `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
 | `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
 | `SHINEEYE_SCANNER_URL` | Send page scans to a separate `shineeye scanner` service instead of opening pages in the bot process. The scanner needs no secrets, so a malicious page that escaped the browser would find none (on Azure: `separateScanner`) |
-| `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited) |
+| `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited). Kept in the bot's SQLite (WAL), so a restart doesn't reset it; so is the record of message ids already answered |
+| `SHINEEYE_BOT_MAX_QUEUE` | Messages worked on at once (default 200). Over it, each new message gets a short text "very busy, send it again in 15 minutes" reply, never silence. Bicep `botMaxQueue` |
+| `SHINEEYE_NOTICE` | One line added under every reply, for news INEC published (empty by default). Bicep `botNotice`. See `docs/runbooks/election-week.md` |
 | `SHINEEYE_BOT_SENDER_DAYS` | Days to keep per-day hashed sender IDs before keeping only the count (default 30) |
 | `SHINEEYE_BOT_LANGUAGE_DAYS` | Days after last use before a picked reply language is forgotten (default 90) |
 | `SHINEEYE_BOT_REPLY` | `voice+text` (default), `voice` or `text`; see voice-note replies above |

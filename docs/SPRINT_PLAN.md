@@ -15,7 +15,7 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | A4 | Publish-ready repo and CI security | 1 | merged (#62); history clean |
 | B1 | Tamper-evident evidence ledger | 2 | merged (this PR); signing off until signLedger=true |
 | B2 | Review page with two-person confirmation | 2 | merged (this PR) |
-| B4 | Persistent rate limits, overload reply, load test, runbook | 2 | todo |
+| B4 | Persistent rate limits, overload reply, load test, runbook | 2 | merged (this PR) |
 | B3 | Privacy metrics and forwarding board | 2 | todo |
 | C4 | Telegram channel | 3 | todo |
 | C1 | "Spot the fake" trainer | 3 | todo |

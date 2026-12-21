@@ -56,6 +56,8 @@ class BotConfig:
     # rules, the official list and the saved INEC statements, and connects to nothing but WhatsApp's own
     # API and the Azure AI services the operator turned on. Off forces scan off and refresh to 0.
     live_fetch: bool = False
+    max_queue: int = 200        # SHINEEYE_BOT_MAX_QUEUE: messages being worked on; over it, a short "busy" text reply
+    notice: str = ""            # SHINEEYE_NOTICE: one line added to every reply (election-week news); empty = none
 
     def __post_init__(self) -> None:
         if not self.live_fetch:
@@ -107,6 +109,8 @@ class BotConfig:
             statements_file=env.get("SHINEEYE_STATEMENTS_FILE", "").strip(),
             statements_refresh_hours=max(0.0, float(env.get("SHINEEYE_STATEMENTS_REFRESH_HOURS", "6"))),
             live_fetch=_flag("SHINEEYE_LIVE_FETCH", False),
+            max_queue=max(1, int(env.get("SHINEEYE_BOT_MAX_QUEUE", "200"))),
+            notice=" ".join(env.get("SHINEEYE_NOTICE", "").split())[:300],
         )
 
     def describe_fetch(self) -> str:
