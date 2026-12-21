@@ -190,7 +190,7 @@ def test_no_secrets_in_infra():
     # Secure parameters exist only for appSecrets mode and the optional outside registry, all empty by
     # default, and the parameter files set none of them.
     secure = re.findall(r"@secure\(\)\nparam (\w+) string = ''", BICEP)
-    assert BICEP.count("@secure()") == len(secure) == 9
+    assert BICEP.count("@secure()") == len(secure) == 10
     for name in secure:
         assert f"param {name}" not in BICEPPARAM + LIMITEDPARAM
 
@@ -330,3 +330,12 @@ def test_certstream_feed_has_room_to_keep_up():
 def test_live_fetch_is_off_by_default():
     assert "param liveFetch bool = false" in BICEP
     assert "{ name: 'SHINEEYE_LIVE_FETCH', value: liveFetch ? '1' : '0' }" in BICEP
+
+
+def test_ledger_signing_is_off_by_default_and_only_the_hunter_gets_the_key():
+    assert "param signLedger bool = false" in BICEP
+    assert "keyVaultUrl: '${vaultUri}secrets/shineeye-ledger-signing-key'" in BICEP
+    hunter = next(b for s, _, b in _resource_blocks() if s == "hunter")
+    assert "ledgerSecrets" in hunter and "hunterLedgerEnv" in hunter
+    others = [b for s, t, b in _resource_blocks() if t.startswith("Microsoft.App/containerApps") and s != "hunter"]
+    assert others and not any("ledger" in b.lower() for b in others)

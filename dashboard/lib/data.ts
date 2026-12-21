@@ -153,6 +153,15 @@ export function getOfficialLinks() {
   return get<OfficialLink[]>("official_links?select=*&order=name");
 }
 
+export type LedgerCheckpoint = {
+  seq: number; entry_hash: string; ts: string; key_id: string; signature: string; public_key: string | null;
+};
+
+/** The newest signed ledger checkpoint, or null when none is published. */
+export async function getLatestCheckpoint(): Promise<Load<LedgerCheckpoint | null>> {
+  return map(await get<LedgerCheckpoint[]>("ledger_checkpoints?select=*&order=seq.desc&limit=1"), (r) => r[0] ?? null);
+}
+
 /** The hunter's daily totals, newest first. A project without the hunter_daily table yet reads as unavailable. */
 export function getHunterDays() {
   return get<HunterDay[]>("hunter_daily?select=day,checked,top_score,last_seen&order=day.desc&limit=8");

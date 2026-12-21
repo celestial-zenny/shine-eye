@@ -740,8 +740,9 @@ shineeye takedown mark 7 reported            # after reporting; later: mark 7 do
 and a site a reviewer rejected. `--draft` makes a review copy of an unconfirmed
 site instead. It is saved as `DRAFT_pack.pdf` with a red "do not send" banner
 and isn't recorded against the case. Official INEC domains are always refused,
-draft or not. The reviewer's name, decision, note and dates are stored in a
-`takedown_cases` table in the same SQLite file, along with each pack's path and
+draft or not. The reviewer's pseudonym (`R1`, `R2`: a name given to `--reviewer` is
+turned into one, and the mapping stays in `reviewers.local.json` next to the database), decision, note
+and dates are stored in a `takedown_cases` table in the same SQLite file, along with each pack's path and
 SHA-256. That table is also the takedown status for the dashboard.
 
 **What a pack contains**
@@ -789,6 +790,33 @@ of a PDF, for machines without Chromium.
   Cloudflare-fronted sites hide the real host.
 - Script and stylesheet hashes in the pack are the shortened values stored for
   campaigns, not full SHA-256 digests.
+
+## Evidence ledger: `shineeye ledger`
+
+Every change of state is written to an append-only `ledger` table in the hunter's SQLite file: a new
+flag, a dismissal and its undoing, each review decision, each evidence pack (with its PDF's SHA-256),
+each takedown status, and each change to the official list. Each entry holds the SHA-256 of the one
+before it, so editing, deleting, reordering or inserting an entry breaks the chain. Reviewers appear
+as `R1`, `R2`; no names, notes or phone numbers go into the ledger.
+
+Every 6 hours (and on demand) the hunter signs the newest entry with an Ed25519 key, a *checkpoint*.
+`shineeye sync` publishes checkpoints to the dashboard's public `ledger_checkpoints` table, and the
+daily `ledger-anchor` GitHub workflow commits the newest one to `ledger/checkpoints/`, so git history
+shows what the ledger said on each day. Public keys live in `ledger/keys/`; old keys stay after a
+rotation, so old checkpoints still verify. The dashboard's `/verify` page shows the newest checkpoint.
+
+```bash
+shineeye ledger verify --db shineeye_hits.db --checkpoints ledger/checkpoints   # chain + signatures
+shineeye ledger export --since 2026-12-21 > ledger.json   # entries without payload text
+shineeye ledger checkpoint            # sign now (needs SHINEEYE_LEDGER_SIGNING_KEY)
+shineeye ledger keygen --private-out ~/shineeye-ledger.key   # new key; public half into ledger/keys/
+```
+
+Without a signing key the ledger is still kept and chained, just not signed. Each evidence pack
+prints the ledger head and the newest checkpoint in section 9.
+
+What it does not prove: someone with the server and the key could rewrite the whole chain and sign
+it again. The daily git anchor limits that to the time since the last anchor.
 
 ## Dashboard and `shineeye sync`
 
@@ -973,6 +1001,11 @@ shineeye_hunter/
     contacts.py where to report, from lookups and data/contacts.yaml
     pack.py     evidence gathering, HTML, PDF via Chromium, pack files
     data/       contacts.yaml (team-editable), pack.css (designer-editable)
+  ledger_cli.py `shineeye ledger verify / export / checkpoint / keygen`
+  ledger/
+    __init__.py hash-chained ledger table, Ed25519 checkpoints, verify
+    reviewers.py names -> R1, R2 (map kept in reviewers.local.json)
+    hooks.py    ledger entries for remote dismissals and official-list changes
   sync_cli.py `shineeye sync`
   demo_cli.py `shineeye demo`
   demo/
@@ -1008,6 +1041,7 @@ infra/        Azure Bicep: Container Apps, Files/Blob storage, Key Vault, Log An
 docs/         azure.md: deploying to Azure, privacy, costs, planned Azure features
 dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
 extension/    browser extension: warns before a fake INEC site opens (same score as scorer.py); see extension/README.md
+ledger/       public keys and daily-anchored signed checkpoints (see ledger/README.md)
 references/   genuine INEC screenshots (add your own)
 eval/         frozen synthetic test sets, run_eval.py and results (see eval/README.md)
 tests/

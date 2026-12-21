@@ -22,7 +22,8 @@ from shineeye_hunter.sync.collect import Snapshot
 BUCKET = "evidence"
 CHUNK = 500
 CONFLICT_KEYS = {"campaigns": "id", "sites": "id", "domains": "domain", "official_links": "domain",
-                 "hunter_daily": "day", "dismissals": "domain"}
+                 "hunter_daily": "day", "dismissals": "domain",
+                 "ledger_checkpoints": "seq"}
 PRUNE_ORDER = ("domains", "sites", "campaigns", "official_links")  # sites go before the campaigns they point at
 FILE_PREFIXES = ("screenshots", "packs")
 
@@ -175,3 +176,15 @@ def restore_remote(client: SupabaseClient, domains: list[str]) -> list[str]:
     found = [d for d in domains if d in existing]
     client.delete_rows("dismissals", "domain", found)
     return found
+
+
+def push_checkpoints(client: SupabaseClient, checkpoints: list, public_keys: dict[str, str]) -> int:
+    """Upsert the signed ledger checkpoints (public). Entries themselves stay private: their subjects may
+    name addresses nobody has reviewed. Idempotent: keyed by seq."""
+    # Rows signed by a key this machine no longer holds keep the public key already stored for them.
+    known = [{**cp.to_dict(), "public_key": public_keys[cp.key_id]} for cp in checkpoints if cp.key_id in public_keys]
+    other = [cp.to_dict() for cp in checkpoints if cp.key_id not in public_keys]
+    for rows in (known, other):
+        if rows:
+            client.upsert("ledger_checkpoints", rows)
+    return len(known) + len(other)

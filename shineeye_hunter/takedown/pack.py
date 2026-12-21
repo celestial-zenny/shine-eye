@@ -62,6 +62,8 @@ class Evidence:
     registration: lookup.Registration | None = None
     hosting: lookup.Hosting | None = None
     contacts: list[Contact] = field(default_factory=list)
+    ledger_head: dict | None = None        # {"seq", "entry_hash"} when the pack was built
+    ledger_checkpoint: dict | None = None  # the newest signed checkpoint then
 
     @property
     def screenshot_sha256(self) -> str | None:
@@ -73,6 +75,7 @@ class Evidence:
             "pack_id": self.pack_id,
             "generated_at": self.generated_at,
             "draft": self.draft,
+            "ledger": {"head": self.ledger_head, "checkpoint": self.ledger_checkpoint},
             "review": None if self.case is None else {
                 "status": self.case.status, "reviewer": self.case.reviewer,
                 "note": self.case.note, "reviewed_at": self.case.reviewed_at,
@@ -141,9 +144,12 @@ def gather(
     try:
         fps = store.all()
         case = cases.get(fingerprint_id)
+        head, checkpoint = cases.ledger.head(), cases.ledger.latest_checkpoint()
     finally:
         store.close()
         cases.close()
+    ledger_head = {"seq": head.seq, "entry_hash": head.entry_hash} if head else None
+    ledger_checkpoint = checkpoint.to_dict() if checkpoint else None
     fp = next((f for f in fps if f.id == fingerprint_id), None)
     if fp is None:
         raise PackRefused(f"no scanned site #{fingerprint_id}; see `shineeye takedown list`")
@@ -165,6 +171,8 @@ def gather(
         fingerprint=fp,
         case=case,
         campaign=campaign_of(fps, fp.id),
+        ledger_head=ledger_head,
+        ledger_checkpoint=ledger_checkpoint,
     )
     domain = score_domain(fp.host)
     evidence.domain_score, evidence.domain_reasons = domain.score, domain.reasons
@@ -370,6 +378,17 @@ def render_html(ev: Evidence) -> str:
                  "<li>Scores are automatic and explainable, not proof. A team member reviewed the site before "
                  "this pack was produced.</li>"
                  "<li>No data about people who reported or checked this link is included.</li></ul>")
+
+    if ev.ledger_head:
+        cp = ev.ledger_checkpoint
+        parts.append("<h2>9. Evidence ledger</h2>" + _rows([
+            ("Ledger head when built", f"entry {ev.ledger_head['seq']}, SHA-256 {ev.ledger_head['entry_hash']}"),
+            ("Latest signed checkpoint", f"entry {cp['seq']}, {cp['entry_hash']}, key {cp['key_id']}, {cp['ts']} UTC"
+             if cp else "none yet"),
+        ]) + "<p class='small'>This pack's own ledger entry (kind <code>pack_created</code>) is written right after "
+             "it is built, so it comes after the head above and holds this PDF's SHA-256. To check it: compute the "
+             "PDF's SHA-256, find the entry with that value, and verify the chain and the next signed checkpoint "
+             "with <code>shineeye ledger verify</code> (steps on the dashboard's /verify page).</p>")
 
     css = STYLESHEET.read_text(encoding="utf-8")
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>{_e(ev.pack_id)}</title>"

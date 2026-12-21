@@ -117,6 +117,13 @@ param certstreamImage string = 'docker.io/0rickyy0/certstream-server-go@sha256:6
 @description('Mirror flagged domains, scans and takedowns to the Supabase dashboard from the hunter.')
 param enableSupabaseSync bool = true
 
+@description('Sign evidence-ledger checkpoints from the hunter (Key Vault secret shineeye-ledger-signing-key, or ledgerSigningKey when useKeyVault is false). Off: the ledger is still kept, but unsigned.')
+param signLedger bool = false
+
+@description('Base64 Ed25519 private key for ledger checkpoints, only when useKeyVault is false. Never commit it.')
+@secure()
+param ledgerSigningKey string = ''
+
 @description('Seconds between syncs to Supabase when enableSupabaseSync is true.')
 @minValue(60)
 param syncEverySeconds int = 600
@@ -500,6 +507,15 @@ var dashboardSecretsInline = [
   { name: 'supabase-anon-key', value: supabaseAnonKey }
 ]
 var botSecrets = useKeyVault ? botSecretsFromVault : botSecretsInline
+var ledgerSecrets = signLedger ? (useKeyVault ? [
+  {
+    name: 'shineeye-ledger-signing-key'
+    keyVaultUrl: '${vaultUri}secrets/shineeye-ledger-signing-key'
+    identity: identity.id
+  }
+] : [
+  { name: 'shineeye-ledger-signing-key', value: ledgerSigningKey }
+]) : []
 var syncSecrets = enableSupabaseSync ? (useKeyVault ? syncSecretsFromVault : syncSecretsInline) : []
 var dashboardSecrets = useKeyVault ? dashboardSecretsFromVault : dashboardSecretsInline
 
@@ -696,6 +712,9 @@ var hunterSyncEnv = enableSupabaseSync ? [
   { name: 'SUPABASE_SERVICE_ROLE_KEY', secretRef: 'supabase-service-role-key' }
   { name: 'SHINEEYE_SYNC_EVERY', value: string(syncEverySeconds) }
 ] : []
+var hunterLedgerEnv = signLedger ? [
+  { name: 'SHINEEYE_LEDGER_SIGNING_KEY', secretRef: 'shineeye-ledger-signing-key' }
+] : []
 
 // Always-on background service (no ingress): Container Apps jobs are for tasks that finish.
 resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
@@ -708,7 +727,7 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
     configuration: {
       activeRevisionsMode: 'Single'
       registries: backendRegistries
-      secrets: concat(syncSecrets, backendRegistrySecrets)
+      secrets: concat(syncSecrets, ledgerSecrets, backendRegistrySecrets)
     }
     template: {
       containers: [
@@ -723,7 +742,7 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
           env: concat([
             // The feed runs as a sidecar in the same app, reachable on localhost.
             { name: 'CERTSTREAM_URL', value: 'ws://localhost:8080/domains-only' }
-          ], hunterSyncEnv)
+          ], hunterSyncEnv, hunterLedgerEnv)
           volumeMounts: dataMount
         }
         {

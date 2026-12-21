@@ -163,3 +163,16 @@ def test_dismissals_are_private(psql):
     for sql in ("select count(*) from dismissals", "insert into dismissals values ('x.com', now())"):
         result = psql(sql, role="anon", check=False)
         assert result.returncode != 0 and "permission denied" in result.stderr
+
+
+def test_ledger_checkpoints_are_public_to_read_and_written_only_by_sync(psql):
+    row = "insert into ledger_checkpoints values (7, '{h}', '2026-12-21T06:00Z', '0123456789abcdef', 'c2ln', 'cHVi') " \
+          "on conflict (seq) do update set signature = excluded.signature"
+    psql(row.format(h="a" * 64), role="service_role")
+    psql(row.format(h="a" * 64), role="service_role")  # the sync may push the same checkpoint again
+    assert psql("select seq, key_id from ledger_checkpoints", role="anon").stdout.strip() == "7|0123456789abcdef"
+    for sql in (row.format(h="b" * 64), "delete from ledger_checkpoints", "update ledger_checkpoints set signature = 'x'"):
+        result = psql(sql, role="anon", check=False)
+        assert result.returncode != 0 and "permission denied" in result.stderr
+    bad = psql(row.format(h="not-a-hash").replace("7,", "8,"), role="service_role", check=False)
+    assert bad.returncode != 0
