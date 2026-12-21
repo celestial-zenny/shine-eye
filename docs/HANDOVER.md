@@ -11,6 +11,7 @@ explanations are in `docs/azure.md` and the README; this page is the short versi
 | Dashboard on Azure (the URL to submit) | https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io |
 | Dashboard copy on Vercel | https://shine-eye-ng.vercel.app |
 | Repo (the other URL to submit) | https://github.com/celestial-zenny/shine-eye |
+| Repo homepage (GitHub, About, the gear, Website) | https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io (it still shows the old Vercel URL until you change it) |
 | Azure portal | https://portal.azure.com, resource group `rg-ai4elections-team-ShineEye` |
 | Azure Cloud Shell | https://shell.azure.com |
 | Supabase project | `shine-eye`, ref `icpjoacrzfjwtedtzwjp` |
@@ -41,6 +42,14 @@ export RG=rg-ai4elections-team-ShineEye LOCATION=southafricanorth
 export ACR=$(az deployment group show -g "$RG" -n shineeye --query properties.outputs.registryName.value -o tsv)
 ```
 
+```bash
+export KV=$(az deployment group show -g "$RG" -n shineeye --query properties.outputs.keyVaultName.value -o tsv)
+```
+```bash
+export OCR=$(az cognitiveservices account list -g "$RG" --query "[?kind=='FormRecognizer'].name | [0]" -o tsv)
+```
+
+`OCR` is empty until the Document Intelligence account exists (see "Screenshot reading" below).
 If `az` says the token expired, run `az login` again.
 
 ## Reviewing flags
@@ -80,15 +89,12 @@ az acr build --registry "$ACR" --image shineeye:"$TAG" .
 az acr build --registry "$ACR" --image shineeye-dashboard:"$TAG" --build-arg SUPABASE_URL=https://icpjoacrzfjwtedtzwjp.supabase.co dashboard
 ```
 ```bash
-az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" enableOcr=false
+az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR"
 ```
 
-Remove `enableOcr=false` only once the organisers have registered `Microsoft.CognitiveServices`.
-Check with:
-
-```bash
-az provider show -n Microsoft.CognitiveServices --query registrationState -o tsv
-```
+Screenshot reading is on by default (`enableOcr`). The bot reads its key and endpoint from Key
+Vault, so do the "Screenshot reading" steps below once before the first deploy with it. To turn it
+off for a deploy, add `enableOcr=false` and drop `ocrAccountName`.
 
 Did a deploy finish?
 
@@ -346,6 +352,58 @@ its database; sites already reported or taken down keep their status. The change
 5. An alert on `/review` is not proof of anything. Look at it, and if a name or issuer looks wrong, email
    iccc@inec.gov.ng with the name and time. Never open or test the address.
 
+### Screenshot reading (OCR): unblocked on 21 December
+
+The organisers registered `Microsoft.CognitiveServices` on our subscription (confirmed in Slack,
+21 Dec, 13:19), so the bot can now read the text in screenshots people forward. Images are capped
+at 4 MB, the free F0 tier's limit (WhatsApp allows 5 MB): a bigger picture is not sent to Azure,
+and the bot answers as it does for a picture with no text. Nothing is stored: the bot holds the picture in memory, and asks Azure to
+delete the picture and the result as soon as the text is read, instead of after 24 hours.
+
+1. Check the provider (expect `Registered`):
+
+   ```bash
+   az provider show -n Microsoft.CognitiveServices --query registrationState -o tsv
+   ```
+2. Create the Document Intelligence account, free F0 tier, in our resource group. The name must be
+   unused anywhere in Azure; the random part sees to that.
+
+   ```bash
+   export OCR=shineeye-ocr-$(openssl rand -hex 3)
+   az cognitiveservices account create -g "$RG" -n "$OCR" -l "$LOCATION" --kind FormRecognizer --sku F0 --custom-domain "$OCR" --yes
+   ```
+   Only one F0 account is allowed per subscription. If it says one exists, use that one
+   (`az cognitiveservices account list -g "$RG" -o table`), or use `--sku S0` (about $1.50 per
+   1,000 pages) and pass `ocrSku=S0` to the deploy.
+3. Put its key and endpoint in Key Vault. The key goes straight from Azure into the vault and is
+   never shown on screen:
+
+   ```bash
+   az keyvault secret set --vault-name "$KV" -n shineeye-ocr-key -o none --value "$(az cognitiveservices account keys list -g "$RG" -n "$OCR" --query key1 -o tsv)"
+   az keyvault secret set --vault-name "$KV" -n shineeye-ocr-endpoint -o none --value "$(az cognitiveservices account show -g "$RG" -n "$OCR" --query properties.endpoint -o tsv)"
+   ```
+4. Deploy with the usual command in "Updating Azure after a change" (no `enableOcr=false`; it
+   passes `ocrAccountName="$OCR"`, so the template uses this account instead of making another).
+5. Check it works, from the laptop, with the fabricated screenshot in the repo. Take the key from
+   Key Vault into the shell without printing it:
+
+   ```bash
+   export AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=$(az keyvault secret show --vault-name "$KV" -n shineeye-ocr-endpoint --query value -o tsv)
+   export AZURE_DOCUMENT_INTELLIGENCE_KEY=$(az keyvault secret show --vault-name "$KV" -n shineeye-ocr-key --query value -o tsv)
+   shineeye bot --simulate-image docs/examples/fabricated-scam-screenshot.png
+   unset AZURE_DOCUMENT_INTELLIGENCE_KEY
+   ```
+   Expected reply (the text in the picture is made up and names only a `.example` address):
+
+   ```
+   *🛑 DANGEROUS: likely scam*
+   • inec-pvc-verify[.]example looks like INEC but is not an official INEC website.
+   • I can't find this in INEC's press releases ...
+   ```
+   Once WhatsApp or Telegram is connected, send the same picture to the live bot: the reply should
+   be the same. The bot logs nothing about a picture it read; if reading fails, the log says
+`screenshot not read:` and why (never the text).
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).
@@ -362,15 +420,15 @@ Do 2 and 4 first: the build work wires these keys in, and uses fakes until they 
   in Key Vault and restart the hunter (`docs/azure.md` 2.3 and 2.7).
 - [ ] 2. Generate the ledger and registry signing keys on the laptop and put them in Key Vault with
   `read -rs`. Commit only the public keys.
-- [ ] 3. Make the repo public once the history secret scan is clean (`SECURITY.md`, CI job
-  `gitleaks`), then set the repo homepage to the Azure dashboard URL.
+- [x] 3. Make the repo public (done 21 Dec). Still to do: set the repo homepage to
+  https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
 - [ ] 4. Create the Telegram bot with @BotFather, put the token and webhook secret in Key Vault,
   then set the webhook.
 - [ ] 5. Keep trying the Meta business portfolio and test number. WhatsApp stays the main channel.
 - [ ] 6. Ask in writing (Slack thread, comms@risenetworks.org, and the mentor from 22 Dec): is
   passive certificate-log monitoring of public data acceptable under the Track 4 rules? Is optional
-  RDAP allowed? Can they register `Microsoft.CognitiveServices`? Keep the answers in
-  `docs/submission/`.
+  RDAP allowed? Keep the answers in `docs/submission/`. (`Microsoft.CognitiveServices` is
+  done: registered, confirmed in Slack on 21 Dec at 13:19.)
 - [ ] 7. Add reviewer emails in Supabase, and pick a second reviewer from the team for the
   two-person rule.
 - [ ] 8. Review the waiting flags.

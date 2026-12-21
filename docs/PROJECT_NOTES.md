@@ -32,8 +32,9 @@ Where things run:
   the Vercel copy of the dashboard still works.
 - The browser extension (#39), screenshot reading and voice-note input (#42) are merged on `main`.
 - Still waiting on: the Meta WhatsApp test number (the bot has never run live on WhatsApp), answers
-  from the organisers about live certificate-log monitoring and RDAP, `Microsoft.CognitiveServices`
-  registration on the hackathon subscription, and the remaining Efik voice clips.
+  from the organisers about live certificate-log monitoring and RDAP, and the remaining Efik voice
+  clips. `Microsoft.CognitiveServices` was registered on 21 Dec (organisers, Slack, 13:19), so
+  screenshot reading is on by default in the Bicep (`enableOcr`).
 
 How to work in this repo from a cloud session (learned the hard way):
 - **GitHub:** the MCP GitHub tools are retired; use `gh api` REST. `gh` porcelain and the Actions
