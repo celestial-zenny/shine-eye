@@ -28,6 +28,7 @@ built into the code and covered by tests.
 | Human review of flags | Team reviewers | Pseudonym (`R1`), decision, note; the name map stays on the reviewer's machine | Legitimate interest; reviewers agree when they join | Life of the project |
 | Review page sign-in | Team reviewers | Email in Supabase Auth and in `reviewers` with a pseudonym and role; a one-hour session cookie | Legitimate interest; reviewers are invited and agree | Until removed from the team |
 | Evidence ledger | Team reviewers (pseudonyms only) | Hash-chained entries with pseudonyms, hashes, scores; signed checkpoints | Legitimate interest in proving evidence was not changed | Life of the project; checkpoints are public |
+| What people are checking (bot counts, `/trends`) | The people who ask, only as counts | Per day: how many checked messages fell in each scam category; published weekly, any count under 10 shown as "fewer than 10" | Legitimate interest in warning the public about current scams; no person can be singled out | Counts kept; no personal data |
 
 ## Safe by design
 

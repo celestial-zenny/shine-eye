@@ -166,3 +166,8 @@ export async function getLatestCheckpoint(): Promise<Load<LedgerCheckpoint | nul
 export function getHunterDays() {
   return get<HunterDay[]>("hunter_daily?select=day,checked,top_score,last_seen&order=day.desc&limit=8");
 }
+
+/** Weekly "what people are checking" counts from the bot, newest weeks first. Counts under 10 are null. */
+export function getCheckTrends() {
+  return get<import("./trends").TrendRow[]>("check_trends?select=week,kind,key,count&order=week.desc&limit=200");
+}

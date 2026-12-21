@@ -52,6 +52,12 @@ CREATE TABLE IF NOT EXISTS bot_sender_counts (
     day   TEXT PRIMARY KEY,         -- days older than SENDER_DAYS: count only, no hashes
     count INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS bot_category_days (
+    day      TEXT NOT NULL,     -- YYYY-MM-DD (UTC)
+    category TEXT NOT NULL,     -- see bot/trends.py CATEGORIES; never the message
+    count    INTEGER NOT NULL,
+    PRIMARY KEY (day, category)
+);
 CREATE TABLE IF NOT EXISTS bot_rate_hits (
     sender_hash TEXT NOT NULL,     -- same keyed hash; rows older than the window are deleted
     at          REAL NOT NULL      -- unix time of one message
@@ -200,6 +206,22 @@ class BotStore:
             else:
                 conn.execute("INSERT OR REPLACE INTO bot_language_choice (sender_hash, language, used_at) "
                              "VALUES (?, ?, ?)", (sender_hash, language, now))
+
+    def record_categories(self, categories: list[str], day: str | None = None) -> None:
+        day = day or today()
+        with self._connect() as conn:
+            conn.executemany(
+                """INSERT INTO bot_category_days (day, category, count) VALUES (?, ?, 1)
+                   ON CONFLICT(day, category) DO UPDATE SET count = count + 1""",
+                [(day, c) for c in categories])
+
+    def trend_rows(self) -> list[tuple[str, str, str, int]]:
+        """(day, kind, key, count): categories, and verdicts summed over languages."""
+        with self._connect() as conn:
+            cats = conn.execute("SELECT day, 'category', category, count FROM bot_category_days").fetchall()
+            verdicts = conn.execute("SELECT day, 'verdict', verdict, SUM(count) FROM bot_verdicts "
+                                    "WHERE verdict NOT IN ('UNSUPPORTED', 'LANGUAGE') GROUP BY day, verdict").fetchall()
+        return cats + verdicts
 
     def stats(self) -> dict:
         with self._connect() as conn:

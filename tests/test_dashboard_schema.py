@@ -249,3 +249,14 @@ def test_reviewers_dismiss_and_restore(psql):
                    "select count(*) from dismissals where domain = 'dismiss-me.example'").stdout.strip() == "1"
     as_user(psql, "second@example.org", "delete from dismissals where domain = 'dismiss-me.example'")
     assert psql("select count(*) from dismissals where domain = 'dismiss-me.example'").stdout.strip() == "0"
+
+
+def test_check_trends_never_hold_a_count_under_ten(psql):
+    psql("insert into check_trends values ('2026-12-14', 'category', 'asks_for_money', 12), "
+         "('2026-12-14', 'category', 'fake_portal_link', null)", role="service_role")
+    assert psql("select key, count from check_trends order by key", role="anon").stdout.split() == \
+        ["asks_for_money|12", "fake_portal_link|"]
+    small = psql("insert into check_trends values ('2026-12-14', 'verdict', 'SAFE', 3)", role="service_role", check=False)
+    assert small.returncode != 0
+    denied = psql("insert into check_trends values ('2026-12-21', 'verdict', 'SAFE', 30)", role="anon", check=False)
+    assert denied.returncode != 0 and "permission denied" in denied.stderr

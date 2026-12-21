@@ -22,7 +22,7 @@ from shineeye_hunter.sync.collect import Snapshot
 BUCKET = "evidence"
 CHUNK = 500
 CONFLICT_KEYS = {"campaigns": "id", "sites": "id", "domains": "domain", "official_links": "domain",
-                 "hunter_daily": "day", "dismissals": "domain",
+                 "hunter_daily": "day", "dismissals": "domain", "check_trends": "week,kind,key",
                  "ledger_checkpoints": "seq"}
 PRUNE_ORDER = ("domains", "sites", "campaigns", "official_links")  # sites go before the campaigns they point at
 FILE_PREFIXES = ("screenshots", "packs")
@@ -155,6 +155,16 @@ def push_day_stats(snapshot: Snapshot, client: SupabaseClient) -> int:
     if snapshot.hunter_days:
         client.upsert("hunter_daily", snapshot.hunter_days)
     return len(snapshot.hunter_days)
+
+
+def push_trends(client: SupabaseClient, rows: list[dict]) -> int:
+    """Upsert the bot's weekly counts. Counts under 10 are checked again here and sent as null."""
+    from shineeye_hunter.bot.trends import publishable
+
+    rows = publishable(rows)
+    if rows:
+        client.upsert("check_trends", rows)
+    return len(rows)
 
 
 # ---- Dismissals made from another machine ----------------------------------------------------
