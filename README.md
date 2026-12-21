@@ -944,6 +944,18 @@ the guard against emptying the dashboard, and `--dry-run`.
 day buckets, and that the anon role can read but not write. The dashboard's own helpers have Node
 tests: `cd dashboard && npm test`.
 
+## Licence and security
+
+ShineEye is under the [Apache License 2.0](LICENSE). The exceptions are in [NOTICE](NOTICE): the
+recorded voices in `voices/` are used with each speaker's written permission and are not
+Apache-licensed ([voices/LICENSE](voices/LICENSE)), and Meta's MMS speech models (CC-BY-NC 4.0) are
+not included.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Every pull request runs
+`.github/workflows/security.yml`: gitleaks over the full history, `pip-audit`, `npm audit` and
+CycloneDX SBOMs. Actions are pinned to commit SHAs and Docker images to digests; Dependabot proposes
+weekly updates.
+
 ## Layout
 
 ```

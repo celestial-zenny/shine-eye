@@ -1,0 +1,28 @@
+# Weekly, grouped dependency updates. Every update still has to pass CI (tests and security.yml).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly, day: monday}
+    groups:
+      python: {patterns: ["*"]}
+  - package-ecosystem: npm
+    directory: /dashboard
+    schedule: {interval: weekly, day: monday}
+    groups:
+      dashboard: {patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: monday}
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: weekly, day: monday}
+    groups:
+      docker-backend: {patterns: ["*"]}
+  - package-ecosystem: docker
+    directory: /dashboard
+    schedule: {interval: weekly, day: monday}
+    groups:
+      docker-dashboard: {patterns: ["*"]}

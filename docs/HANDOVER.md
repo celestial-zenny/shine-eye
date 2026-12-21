@@ -164,6 +164,39 @@ record one new clip, `reasons_official_adhoc` (`shineeye bot --clips-script en` 
    `SHINEEYE_LIVE_FETCH=0: no page is opened`.
 4. On the laptop, `shineeye scan`, `shineeye takedown pack` and `shineeye campaigns enrich` now print
    a warning; add `--live` when you really mean to open a suspect site or look it up.
+### A4: publish-ready repo (and the end of Phase A)
+
+The full git history was scanned with gitleaks on 21 Dec 2026: **clean** (73 commits, every branch;
+the only match was a public Azure role ID, allowlisted in `.gitleaks.toml`). CI job
+`security / gitleaks` repeats the scan on every pull request.
+
+1. Make the repo public: GitHub, the repo, **Settings**, **General**, scroll to **Danger Zone**,
+   **Change repository visibility**, **Make public**. Before you click, open the **Actions** tab and
+   check that the newest `security` run on `main` is green.
+2. Turn on private vulnerability reporting: **Settings**, **Code security**, **Private vulnerability
+   reporting**, **Enable** (SECURITY.md points people there). Turn on **Dependabot alerts** on the same
+   page.
+3. Set the repo homepage to the Azure dashboard: on the repo's front page, the gear next to
+   **About**, **Website**:
+   `https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io`, Save.
+4. Redeploy so the pinned images are used (the commands in "Updating Azure after a change").
+   The certstream sidecar is now pinned by digest; check it still starts:
+
+   ```bash
+   az containerapp logs show -g "$RG" -n shineeye-hunter --container certstream --tail 20
+   ```
+
+   Expected: log lines about connected CT logs, no "image pull" errors. (If the container is named
+   differently, `az containerapp show -g "$RG" -n shineeye-hunter --query "properties.template.containers[].name"`
+   lists the names.)
+
+### Phase A deploy order, all in one place
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).
+2. Build both images and deploy (the four commands in "Updating Azure after a change"). `liveFetch`
+   defaults to `false`, so the bot stops opening links with no extra flag (A3).
+3. Check the bot log for `SHINEEYE_LIVE_FETCH=0`, and the dashboard for masked addresses (A3).
+4. Make the repo public and set the homepage (A4, steps 1 to 3 above).
 
 ## Only Ekuma can do these
 

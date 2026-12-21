@@ -112,7 +112,7 @@ param externalRegistryUsername string = ''
 param externalRegistryPassword string = ''
 
 @description('Self-hosted Certificate Transparency feed run next to the hunter (public data only).')
-param certstreamImage string = 'docker.io/0rickyy0/certstream-server-go:latest'
+param certstreamImage string = 'docker.io/0rickyy0/certstream-server-go@sha256:67d6cfe61aeb4a0c1e9e892c42dc2a8d22f4cdd9367a49199fe0cdf69e84d528' // :latest on 21 Dec 2026, pinned
 
 @description('Mirror flagged domains, scans and takedowns to the Supabase dashboard from the hunter.')
 param enableSupabaseSync bool = true

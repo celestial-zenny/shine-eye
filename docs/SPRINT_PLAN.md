@@ -11,8 +11,8 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 |---|---|---|---|
 | A1 | Save this plan, refresh the notes | 1 | merged (#59) |
 | A2 | Official INEC addresses from one source of truth | 1 | merged (#60); `inecpres-app.com` left out: no inecnigeria.org page names it on 21 Dec |
-| A3 | Judging-safe mode: no live fetch, nothing unreviewed in public | 1 | merged (this PR) |
-| A4 | Publish-ready repo and CI security | 1 | todo |
+| A3 | Judging-safe mode: no live fetch, nothing unreviewed in public | 1 | merged (#61) |
+| A4 | Publish-ready repo and CI security | 1 | merged (this PR); history clean |
 | B1 | Tamper-evident evidence ledger | 2 | todo |
 | B2 | Review page with two-person confirmation | 2 | todo |
 | B4 | Persistent rate limits, overload reply, load test, runbook | 2 | todo |
