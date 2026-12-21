@@ -14,6 +14,25 @@ DEFAULT_URL = "wss://certstream.calidog.io"
 log = logging.getLogger(__name__)
 
 
+class CertDomain(str):
+    """A domain from the feed that remembers its certificate's issuer (None when the feed has none)."""
+
+    issuer: str | None = None
+
+    def __new__(cls, value: str, issuer: str | None = None):
+        obj = super().__new__(cls, value)
+        obj.issuer = issuer
+        return obj
+
+
+def _issuer(data: dict) -> str | None:
+    issuer = (data.get("leaf_cert") or {}).get("issuer") or {}
+    if not isinstance(issuer, dict):
+        return None
+    value = issuer.get("O") or issuer.get("CN") or issuer.get("aggregated")
+    return str(value)[:200] if value else None
+
+
 def extract_domains(message: str | bytes) -> list[str]:
     """Pull domain names out of one certstream message.
 
@@ -30,13 +49,15 @@ def extract_domains(message: str | bytes) -> list[str]:
 
     kind = payload.get("message_type")
     data = payload.get("data")
+    issuer = None
     if kind == "certificate_update" and isinstance(data, dict):
         domains = (data.get("leaf_cert") or {}).get("all_domains") or []
+        issuer = _issuer(data)
     elif kind == "dns_entries" and isinstance(data, list):
-        domains = data
+        domains = data  # the domains-only feed carries no issuer
     else:
         return []
-    return [d for d in domains if isinstance(d, str) and d]
+    return [CertDomain(d, issuer) for d in domains if isinstance(d, str) and d]
 
 
 async def stream_domains(

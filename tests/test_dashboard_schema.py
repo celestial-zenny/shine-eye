@@ -270,3 +270,19 @@ def test_trainer_results_never_hold_fewer_than_ten_answers(psql):
         assert psql(f"insert into trainer_results values {bad}", role="service_role", check=False).returncode != 0, bad
     denied = psql("insert into trainer_results values ('v6', 30, 50)", role="anon", check=False)
     assert denied.returncode != 0 and "permission denied" in denied.stderr
+
+
+def test_official_cert_alerts_are_for_reviewers_only(psql):
+    psql(REVIEWERS)
+    psql("insert into official_cert_alerts values (1, 'newservice.inecnigeria.org', 'new_name', 'Example CA', null, "
+         "'2026-12-21T10:00:00Z')", role="service_role")
+    anon = psql("select count(*) from official_cert_alerts", role="anon", check=False)
+    assert anon.returncode != 0 and "permission denied" in anon.stderr
+    assert as_user(psql, "stranger@example.org", "select count(*) from official_cert_alerts").stdout.strip() == "0"
+    assert as_user(psql, "second@example.org", "select name from official_cert_alerts").stdout.strip() == \
+        "newservice.inecnigeria.org"
+    write = as_user(psql, "lead@example.org", "delete from official_cert_alerts", check=False)
+    assert write.returncode != 0 or "DELETE 0" in write.stdout
+    bad = psql("insert into official_cert_alerts values (2, 'x.inecnigeria.org', 'other', null, null, now())",
+               role="service_role", check=False)
+    assert bad.returncode != 0

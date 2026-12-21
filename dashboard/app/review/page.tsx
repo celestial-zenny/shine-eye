@@ -116,6 +116,29 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
             )}
           </section>
 
+          <section aria-labelledby="certs-title">
+            <h2 id="certs-title">Certificates for official INEC names ({state.certAlerts.length})</h2>
+            <p>
+              From public certificate logs only: a name under an INEC domain that is not on the official list, or a
+              change of the company that issued its certificate. Often innocent (a new INEC service, a new certificate
+              provider). If it looks wrong, tell INEC at iccc@inec.gov.ng with the name and time below.{" "}
+              <strong>Never open, resolve or test the address.</strong>
+            </p>
+            {state.certAlerts.length === 0 ? <p>No alerts.</p> : (
+              <ul className="review-dismissed">
+                {state.certAlerts.map((a) => (
+                  <li key={a.id}>
+                    <span translate="no">{a.name.replaceAll(".", "[.]")}</span>:{" "}
+                    {a.kind === "new_name"
+                      ? `new name, issuer ${a.issuer ?? "not given by the feed"}`
+                      : `issuer changed from ${a.previous_issuer} to ${a.issuer}`}
+                    , {formatDateTime(a.seen_at)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section aria-labelledby="dismissed-title">
             <h2 id="dismissed-title">Dismissed ({state.dismissals.length})</h2>
             {state.dismissals.length === 0 ? <p>Nothing dismissed.</p> : (

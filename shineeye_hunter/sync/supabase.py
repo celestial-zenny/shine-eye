@@ -23,7 +23,7 @@ BUCKET = "evidence"
 CHUNK = 500
 CONFLICT_KEYS = {"campaigns": "id", "sites": "id", "domains": "domain", "official_links": "domain",
                  "hunter_daily": "day", "dismissals": "domain", "check_trends": "week,kind,key",
-                 "trainer_results": "lesson_id",
+                 "trainer_results": "lesson_id", "official_cert_alerts": "id",
                  "ledger_checkpoints": "seq"}
 PRUNE_ORDER = ("domains", "sites", "campaigns", "official_links")  # sites go before the campaigns they point at
 FILE_PREFIXES = ("screenshots", "packs")
@@ -175,6 +175,13 @@ def push_trainer(client: SupabaseClient, rows: list[dict]) -> int:
     rows = checked(rows)
     if rows:
         client.upsert("trainer_results", rows)
+    return len(rows)
+
+
+def push_official_cert_alerts(client: SupabaseClient, rows: list[dict]) -> int:
+    """Upsert the official-domain certificate alerts (reviewers only can read them)."""
+    if rows:
+        client.upsert("official_cert_alerts", rows)
     return len(rows)
 
 

@@ -27,6 +27,8 @@ export type ReviewSite = {
 export type ReviewDomain = { domain: string; domain_score: number; reasons: string[]; first_seen: string };
 export type ReviewAction = { id: number; site_id: number; action: "confirm" | "reject"; reviewer: string; created_at: string };
 export type Dismissal = { domain: string; dismissed_at: string };
+export type CertAlert = { id: number; name: string; kind: "new_name" | "issuer_changed"; issuer: string | null;
+  previous_issuer: string | null; seen_at: string };
 
 export type ReviewState =
   | { kind: "signed-out" }
@@ -39,6 +41,7 @@ export type ReviewState =
       domains: ReviewDomain[];
       queued: ReviewAction[];
       dismissals: Dismissal[];
+      certAlerts: CertAlert[];
     };
 
 type Fetch = typeof fetch;
@@ -75,7 +78,11 @@ export async function loadReview(cfg: ReviewConfig | null, token: string | undef
       rest<ReviewAction[]>(cfg, token, "review_actions?select=id,site_id,action,reviewer,created_at&applied_at=is.null&order=id", {}, f),
       rest<Dismissal[]>(cfg, token, "dismissals?select=domain,dismissed_at&order=dismissed_at.desc&limit=200", {}, f),
     ]);
-    return { kind: "reviewer", pseudonym, sites, domains, queued, dismissals };
+    // Official-domain certificate alerts (C2). A project without the table yet shows none, not an error.
+    const certAlerts = await rest<CertAlert[]>(cfg, token,
+      "official_cert_alerts?select=id,name,kind,issuer,previous_issuer,seen_at&order=seen_at.desc&limit=50", {}, f)
+      .catch(() => [] as CertAlert[]);
+    return { kind: "reviewer", pseudonym, sites, domains, queued, dismissals, certAlerts };
   } catch (error) {
     // An expired token reads as 401: the reviewer signs in again.
     if (String(error).includes("HTTP 401")) return { kind: "signed-out" };

@@ -47,6 +47,11 @@ const nextConfig: NextConfig = {
       // Listed after the catch-all so its policy wins for these paths.
       { source: "/learn", headers: withCsp(learnCsp) },
       { source: "/check", headers: withCsp(learnCsp) },
+      // The signed official list: anyone may fetch it from anywhere (no cookies are involved).
+      { source: "/registry.json", headers: [{ key: "Access-Control-Allow-Origin", value: "*" },
+                                            { key: "Cache-Control", value: "public, max-age=300" }] },
+      { source: "/registry.json.sig", headers: [{ key: "Access-Control-Allow-Origin", value: "*" },
+                                                { key: "Cache-Control", value: "public, max-age=300" }] },
       { source: "/learn/:path*", headers: withCsp(learnCsp) },
       {
         source: "/review",

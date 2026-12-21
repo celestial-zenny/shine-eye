@@ -324,6 +324,28 @@ its database; sites already reported or taken down keep their status. The change
 2. After any change to the scorer or the official list, run `python extension/build_rules.py`. It rewrites
    the extension's rules and copies the scorer into `dashboard/lib/linkcheck/`; the tests fail if you forget.
 
+### C2: signed official list and the official-domain watch
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221050000_official_cert_alerts.sql`.
+2. Deploy the hunter and the dashboard as usual. `/registry.json` is live at once (unsigned), and the
+   hunter starts recording certificates for INEC names. Alerts show on `/review` after the next sync.
+3. Sign the list, once, on the laptop. The private key stays on the laptop (or a USB stick), never in
+   the repository or on Azure:
+
+   ```bash
+   shineeye registry keygen --private-out ~/shineeye-registry.key
+   export SHINEEYE_REGISTRY_SIGNING_KEY=$(cat ~/shineeye-registry.key)
+   shineeye registry sign
+   unset SHINEEYE_REGISTRY_SIGNING_KEY
+   git add registry/keys dashboard/public/registry.json dashboard/public/registry.json.sig
+   git commit -m "Sign the official list"
+   ```
+   After every change to `official_domains.yaml`, run `shineeye registry build`, then sign again; CI
+   fails until you do.
+4. Check it: `shineeye registry verify https://<dashboard>/registry.json` should say "signature OK".
+5. An alert on `/review` is not proof of anything. Look at it, and if a name or issuer looks wrong, email
+   iccc@inec.gov.ng with the name and time. Never open or test the address.
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).

@@ -241,6 +241,21 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
             console.print(f"[yellow]warning:[/] trainer results not published ({exc}). If the trainer_results "
                           "table is missing, apply the latest migration in dashboard/supabase/migrations")
 
+    # Certificates for official INEC names (from the CT feed only): alerts for reviewers, never public.
+    try:
+        import sqlite3 as _sqlite3
+
+        from shineeye_hunter.official_watch import OfficialCertWatch
+        from shineeye_hunter.sync.supabase import push_official_cert_alerts
+
+        with _sqlite3.connect(args.db) as conn:
+            alerts = OfficialCertWatch(conn).alerts(200)
+        if alerts and push_official_cert_alerts(client, alerts):
+            console.print(f"official-domain alerts: {len(alerts)} sent to the review page")
+    except Exception as exc:
+        console.print(f"[yellow]warning:[/] official-domain alerts not sent ({exc}). If the official_cert_alerts "
+                      "table is missing, apply the latest migration in dashboard/supabase/migrations")
+
     ledger_note = update_ledger(args.db, snap, remote_dismissed, client, console)
     if ledger_note:
         console.print(ledger_note)
