@@ -1,0 +1,51 @@
+name: ledger-anchor
+
+# Once a day, copy the newest signed ledger checkpoint from the public dashboard database into git
+# (ledger/checkpoints/YYYY-MM-DD.json). Git history then shows the checkpoint existed by that date,
+# outside anything the team controls alone. This workflow reads with the public anon key only and
+# never sees the signing key. Needs the repository secrets SUPABASE_URL and SUPABASE_ANON_KEY.
+
+on:
+  schedule:
+    - cron: "41 6 * * *"  # daily, 07:41 in Lagos
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Fetch the newest checkpoint
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets"; exit 1
+          fi
+          if [[ "$SUPABASE_ANON_KEY" == sb_* ]]; then auth=(); else auth=(-H "Authorization: Bearer $SUPABASE_ANON_KEY"); fi
+          curl -fsS --max-time 30 -o latest.json \
+            "$SUPABASE_URL/rest/v1/ledger_checkpoints?select=seq,entry_hash,ts,key_id,signature,public_key&order=seq.desc&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" "${auth[@]}"
+          python3 - <<'PY'
+          import json, datetime, pathlib
+          rows = json.load(open("latest.json"))
+          if not rows:
+              print("no checkpoint published yet"); raise SystemExit(0)
+          out = pathlib.Path("ledger/checkpoints") / f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d}.json"
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(rows[0], indent=2, sort_keys=True) + "\n")
+          print(f"wrote {out}: seq {rows[0]['seq']}")
+          PY
+      - name: Commit it
+        run: |
+          set -euo pipefail
+          git add ledger/checkpoints
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Ledger: anchor the newest signed checkpoint"
+          git push

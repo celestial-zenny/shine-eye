@@ -1,5 +1,10 @@
 # 3. Forwarding board ("what people are checking")
 
+> **Built on 21 December 2026 (sprint item B3).** Two changes from this brief: the table is
+> `check_trends(week, kind, key, count)` so it also holds verdicts, and the sync never reads the bot's
+> database. The bot writes `trends.json` next to its database with weekly totals already thresholded;
+> the sync reads only that file and applies the 10-or-more rule again. See `shineeye_hunter/bot/trends.py`.
+
 ## Why
 Knowing which scams are going around this week helps voters, journalists and INEC. It also
 gives the socials team a topic each week.

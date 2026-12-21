@@ -401,8 +401,8 @@ campaigns.
 
 ## WhatsApp bot: `shineeye bot`
 
-People forward a link or a message to the ShineEye WhatsApp number and get a
-verdict back in English, Nigerian Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
+People forward a link or a message to the ShineEye WhatsApp number (or, optionally, the Telegram
+bot) and get a verdict back in English, Nigerian Pidgin, Hausa, Yoruba, Igbo, Fulfulde or
 Efik/Ibibio:
 
 ```
@@ -658,10 +658,32 @@ these environment variables (credentials are read from env vars only):
 | `SHINEEYE_BOT_EMBEDDER` | `clip` (default) or `thumbnail` |
 | `SHINEEYE_BOT_MAX_SCANS` | Pages scanned at once (default 2) |
 | `SHINEEYE_SCANNER_URL` | Send page scans to a separate `shineeye scanner` service instead of opening pages in the bot process. The scanner needs no secrets, so a malicious page that escaped the browser would find none (on Azure: `separateScanner`) |
-| `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited) |
+| `SHINEEYE_BOT_MAX_PER_HOUR` | Messages per sender per hour (default 30, `0` = unlimited). Kept in the bot's SQLite (WAL), so a restart doesn't reset it; so is the record of message ids already answered |
+| `SHINEEYE_BOT_MAX_QUEUE` | Messages worked on at once (default 200). Over it, each new message gets a short text "very busy, send it again in 15 minutes" reply, never silence. Bicep `botMaxQueue` |
+| `SHINEEYE_NOTICE` | One line added under every reply, for news INEC published (empty by default). Bicep `botNotice`. See `docs/runbooks/election-week.md` |
 | `SHINEEYE_BOT_SENDER_DAYS` | Days to keep per-day hashed sender IDs before keeping only the count (default 30) |
 | `SHINEEYE_BOT_LANGUAGE_DAYS` | Days after last use before a picked reply language is forgotten (default 90) |
 | `SHINEEYE_BOT_REPLY` | `voice+text` (default), `voice` or `text`; see voice-note replies above |
+
+**Connecting Telegram (optional).** The same bot answers on Telegram at `POST /telegram`, with the same
+checks, voice notes, languages and rate limits. Create a bot with @BotFather, then:
+
+```bash
+read -rs TELEGRAM_BOT_TOKEN && export TELEGRAM_BOT_TOKEN
+export TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 32)
+shineeye bot --set-telegram-webhook https://<your-host>/telegram   # prints the bot's username, never the token
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | From @BotFather. Empty: no Telegram channel. Bicep `enableTelegram` (default `false`), Key Vault `shineeye-telegram-bot-token` |
+| `TELEGRAM_WEBHOOK_SECRET` | Telegram sends it with every update in `X-Telegram-Bot-Api-Secret-Token`; it is compared in constant time and anything else gets 401. Key Vault `shineeye-telegram-webhook-secret` |
+| `SHINEEYE_TELEGRAM_USERNAME` | Dashboard only: the bot's username, to show a "Check on Telegram" button. Bicep `telegramUsername` |
+
+Only private chats are answered; groups, edits and other bots are ignored. The chat id is hashed with
+the salt (prefixed so it never shares a hash with a phone number), and usernames, names and message
+text are never stored. `/start` and `/help` give a privacy and age notice, `/stop` forgets the chosen
+language, and the bot never messages anyone first.
 
 The webhook answers 200 straight away and replies from a background task,
 because a page scan can take longer than Meta waits before re-delivering. A
@@ -719,6 +741,61 @@ so a public page can't redirect or load resources into the private network eithe
   against the live Graph API. Synthesis runs on CPU, one reply at a time,
   and adds a second or more to the first reply of each kind.
 
+## "Spot the fake" trainer: `shineeye trainer`
+
+Short real-or-fake practice for four groups: voters, ad-hoc staff applicants, corps members and polling
+staff. The 24 lessons in `shineeye_hunter/trainer/data/lessons.yaml` (6 per group) are made up and
+reviewed. Each has a scenario, the answer, one or two clues and one habit, in English and Pidgin. A "real"
+lesson names only an official INEC address; a "fake" one uses reserved names (`.example`, `.test`) that
+lead nowhere. `shineeye trainer check` enforces both, and no party or candidate is ever named.
+
+- **In the chat.** Send `quiz` to the bot (or `/quiz` on Telegram; `quiz staff`, `quiz corps`, `quiz applicant`
+  for the other groups) for a 5-question round with Real/Fake buttons. Replying `1` or `2` also works. Feedback
+  shows the clues and the habit, then your score. Questions are voiced only from recorded clips
+  (`trainer.<id>`), never the speech model. Any other message ends the round and is checked as usual.
+- **On the web.** `/learn` runs the same lessons entirely in the browser. Its CSP is `connect-src 'none'`,
+  it sends nothing, and it keeps only your best score in `localStorage` (and works without it).
+- **On paper.** `shineeye trainer kit --audience polling_staff --out kit.pdf` (`--language pcm`; `.html`
+  for the HTML only) prints six cards with tick boxes and the answers at the back.
+- **What is kept.** One row per player under the keyed hash: the round's lesson ids, position and score.
+  It is deleted when the round ends, and after 24 hours in any case. Counts with no player: rounds started and
+  finished per group, answers and right answers per lesson. The bot writes per-lesson results with 10 or more
+  answers to `trainer.json` (share right rounded to 10%); `shineeye sync` publishes that file only, to
+  `/learn/results`.
+
+```bash
+shineeye trainer check                                   # validate the lessons
+shineeye trainer export                                  # refresh dashboard/lib/lessons.json after editing them
+shineeye bot --simulate quiz --answers 1,2,2,1,2          # play a round in the terminal (throwaway database)
+shineeye trainer kit --audience voter --out kit.pdf       # printable kit (needs Chromium)
+```
+
+## Signed official list and the official-domain watch: `shineeye registry`
+
+The dashboard serves the official list at `/registry.json`, built from `official_domains.yaml` with no
+timestamp (the same list always gives the same bytes). Next to it, `/registry.json.sig` is an Ed25519
+signature over those bytes. The signing key is separate from the ledger key; the public keys are in
+`registry/keys`. `tests/test_registry.py` fails when the published file differs from the YAML, the
+extension or `/check`, or when a committed signature no longer matches. So a changed list can't ship
+with a stale signature.
+
+```bash
+shineeye registry verify https://<dashboard>/registry.json   # signature and domains; refuses INEC hosts
+shineeye registry build                                       # after editing official_domains.yaml
+read -rs SHINEEYE_REGISTRY_SIGNING_KEY && export SHINEEYE_REGISTRY_SIGNING_KEY
+shineeye registry sign                                        # writes registry.json.sig; commit both
+```
+
+This is our list, not INEC's. [`docs/proposals/inec-verify-json.md`](docs/proposals/inec-verify-json.md)
+describes a file INEC could publish at `https://inecnigeria.org/.well-known/inec-official.json`.
+
+**Official-domain watch.** The hunter also records every certificate in the public CT feed for a name
+under an official INEC domain: the name, the issuer (when the feed gives it; the domains-only feed does
+not) and when it was first and last seen. A name that is not on the official list, or a changed issuer,
+raises an alert and an `official_cert_seen` ledger entry. `shineeye sync` sends the alerts to the
+`/review` page, for reviewers only. ShineEye never resolves, opens or tests these hosts; a reviewer
+decides whether to tell INEC (iccc@inec.gov.ng).
+
 ## Takedown evidence packs: `shineeye takedown`
 
 When a team member confirms that a flagged site is a fake, ShineEye builds an
@@ -736,12 +813,17 @@ shineeye takedown pack --all-confirmed       # every confirmed site without a pa
 shineeye takedown mark 7 reported            # after reporting; later: mark 7 down
 ```
 
-**Human review comes first.** `pack` refuses a site no reviewer has confirmed,
+**Human review comes first, by two people.** A site is a confirmed fake only after two
+different reviewers confirm it (`--reviewer R1`, then `--reviewer R2`); until then `list` shows
+"1 of 2". The same reviewer can't confirm twice, and any one reviewer can reject. Reviewers can also
+decide on the dashboard's private `/review` page (below). `pack` refuses a site not yet confirmed by two
+reviewers,
 and a site a reviewer rejected. `--draft` makes a review copy of an unconfirmed
 site instead. It is saved as `DRAFT_pack.pdf` with a red "do not send" banner
 and isn't recorded against the case. Official INEC domains are always refused,
-draft or not. The reviewer's name, decision, note and dates are stored in a
-`takedown_cases` table in the same SQLite file, along with each pack's path and
+draft or not. The reviewer's pseudonym (`R1`, `R2`: a name given to `--reviewer` is
+turned into one, and the mapping stays in `reviewers.local.json` next to the database), decision, note
+and dates are stored in a `takedown_cases` table in the same SQLite file, along with each pack's path and
 SHA-256. That table is also the takedown status for the dashboard.
 
 **What a pack contains**
@@ -790,14 +872,44 @@ of a PDF, for machines without Chromium.
 - Script and stylesheet hashes in the pack are the shortened values stored for
   campaigns, not full SHA-256 digests.
 
+## Evidence ledger: `shineeye ledger`
+
+Every change of state is written to an append-only `ledger` table in the hunter's SQLite file: a new
+flag, a dismissal and its undoing, each review decision, each evidence pack (with its PDF's SHA-256),
+each takedown status, and each change to the official list. Each entry holds the SHA-256 of the one
+before it, so editing, deleting, reordering or inserting an entry breaks the chain. Reviewers appear
+as `R1`, `R2`; no names, notes or phone numbers go into the ledger.
+
+Every 6 hours (and on demand) the hunter signs the newest entry with an Ed25519 key, a *checkpoint*.
+`shineeye sync` publishes checkpoints to the dashboard's public `ledger_checkpoints` table, and the
+daily `ledger-anchor` GitHub workflow commits the newest one to `ledger/checkpoints/`, so git history
+shows what the ledger said on each day. Public keys live in `ledger/keys/`; old keys stay after a
+rotation, so old checkpoints still verify. The dashboard's `/verify` page shows the newest checkpoint.
+
+```bash
+shineeye ledger verify --db shineeye_hits.db --checkpoints ledger/checkpoints   # chain + signatures
+shineeye ledger export --since 2026-12-21 > ledger.json   # entries without payload text
+shineeye ledger checkpoint            # sign now (needs SHINEEYE_LEDGER_SIGNING_KEY)
+shineeye ledger keygen --private-out ~/shineeye-ledger.key   # new key; public half into ledger/keys/
+```
+
+Without a signing key the ledger is still kept and chained, just not signed. Each evidence pack
+prints the ledger head and the newest checkpoint in section 9.
+
+What it does not prove: someone with the server and the key could rewrite the whole chain and sign
+it again. The daily git anchor limits that to the time since the last anchor.
+
 ## Dashboard and `shineeye sync`
 
 The public dashboard in [`dashboard/`](dashboard/README.md) is a Next.js app on Vercel that reads from
 Supabase Postgres. It is for INEC, fact-checkers, journalists and judges. Citizens check links through
-the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" button for that; there is
-no link-checking form on the web. It has four pages: an overview (totals, newest flagged domains, a
+the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" button for that. The one
+form on the web, `/check`, scores addresses in the visitor's own browser with the extension's scorer
+and sends nothing (CSP `connect-src 'none'`; it never opens the page). Its pages: an overview (totals, newest flagged domains, a
 chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
-takedowns (confirmed fakes, their status and evidence pack PDFs) and the official INEC links registry.
+takedowns (confirmed fakes, their status and evidence pack PDFs), the official INEC links registry,
+`/check` (address check in the browser), `/trends` (what people are checking, counts only), `/learn` (the "Spot the fake" trainer, which runs
+in the browser and sends nothing) and `/verify` (the signed evidence ledger).
 
 `shineeye sync` pushes the local SQLite data there:
 
@@ -818,6 +930,7 @@ shineeye sync
 | `--min-risk` | `40` | Unreviewed scanned sites below this are left out unless they belong to a campaign |
 | `--no-files` | off | Skip screenshot and PDF uploads |
 | `--allow-empty` | off | Allow syncing a database with nothing flagged, which empties the dashboard |
+| `--trends FILE` | `trends.json` beside `$SHINEEYE_BOT_DB`, if it exists | The bot's weekly counts for `/trends` (counts only, re-checked: under 10 goes out as "fewer than 10") |
 
 What gets published, and what doesn't:
 
@@ -831,8 +944,12 @@ What gets published, and what doesn't:
   `shineeye_hunter/data/official_domains.yaml`.
 - Sites a reviewer **rejected** are left out, along with their domain. Official INEC domains are
   never listed as flagged.
-- **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables,
-  never the bot's tables (the bot does not store its scans in the hunter database anyway). Reviewer
+- **What people are checking** (`/trends`): weekly counts per scam category and per bot answer. The
+  bot writes them to `trends.json` beside its database, with any count under 10 already replaced by
+  "fewer than 10"; sync reads only that file, checks the rule again, and the database refuses a number
+  under 10. No message, link, number or picture is ever in it. Measured in `eval/privacy_metrics.md`.
+- **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables
+  and the bot's `trends.json`, never the bot's database (the bot does not store its scans in the hunter database anyway). Reviewer
   names and review notes stay local. URLs lose their query string, fragment and user info, and runs of
   7 or more digits in the path (phone, NIN or BVN numbers in a personalised lure link) become
   `[number]`. The evidence pack PDF itself does name the reviewer who confirmed the site, because it
@@ -850,6 +967,18 @@ job. Run it after hunting, scanning or reviewing; a cron job every few minutes w
 
 Limits: sync mirrors the whole database on every run, which is fine at hackathon scale (thousands of
 rows), not at millions. Old files in the storage bucket are not deleted.
+
+### The review page: `/review`
+
+A private page on the dashboard where reviewers confirm, reject and dismiss from any browser. Sign-in
+is a one-time code emailed by Supabase Auth to invited accounts only; the session is an httpOnly
+cookie for one hour. The dashboard never holds the service key: every request runs with the
+reviewer's own token, and row level security (`20261221020000_review.sql`) decides. People in the
+`reviewers` table (email, pseudonym, role) read the full hostnames; only a `lead` adds reviewers.
+Confirm and reject go into a `review_actions` queue that the hunter's sync applies to its own
+database, writing the ledger entries. A suspect page is never a plain link: the reviewer opens a
+warning first. The page is not in the sitemap, is blocked in `robots.txt`, sends `noindex` and
+`no-store`, and is the only page whose security policy allows a form.
 
 ## Running on Azure
 
@@ -973,6 +1102,11 @@ shineeye_hunter/
     contacts.py where to report, from lookups and data/contacts.yaml
     pack.py     evidence gathering, HTML, PDF via Chromium, pack files
     data/       contacts.yaml (team-editable), pack.css (designer-editable)
+  ledger_cli.py `shineeye ledger verify / export / checkpoint / keygen`
+  ledger/
+    __init__.py hash-chained ledger table, Ed25519 checkpoints, verify
+    reviewers.py names -> R1, R2 (map kept in reviewers.local.json)
+    hooks.py    ledger entries for remote dismissals and official-list changes
   sync_cli.py `shineeye sync`
   demo_cli.py `shineeye demo`
   demo/
@@ -1008,6 +1142,7 @@ infra/        Azure Bicep: Container Apps, Files/Blob storage, Key Vault, Log An
 docs/         azure.md: deploying to Azure, privacy, costs, planned Azure features
 dashboard/    Next.js dashboard (Vercel) and its Supabase migration; see dashboard/README.md
 extension/    browser extension: warns before a fake INEC site opens (same score as scorer.py); see extension/README.md
+ledger/       public keys and daily-anchored signed checkpoints (see ledger/README.md)
 references/   genuine INEC screenshots (add your own)
 eval/         frozen synthetic test sets, run_eval.py and results (see eval/README.md)
 tests/

@@ -441,3 +441,48 @@ details[open] > summary { margin-bottom: 0.25rem; }
   .badge, .specimen, .cell { border: 1px solid CanvasText; }
   .comb-changed .cell-fake, .comb-added .cell-fake, .comb-borrowed .cell-fake { border-width: 3px; }
 }
+
+/* /review (reviewers only) */
+.review-message { background: var(--flagged-bg); color: var(--flagged-ink); padding: 0.6rem 0.9rem; max-width: var(--measure); }
+.review-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1rem 0; }
+.review-form input { font: inherit; padding: 0.45rem 0.6rem; min-width: 16rem; }
+.review-item { padding: 1rem 0; border-bottom: 1px solid var(--rule, #ccc); }
+.review-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.review-open { margin-top: 0.5rem; max-width: var(--measure); }
+.review-dismissed li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0.4rem 0; }
+.review-dismissed form { display: inline; }
+
+/* What people are checking */
+.trends { border-collapse: collapse; width: 100%; max-width: 36rem; margin: 0.75rem 0 1.25rem; font-size: 0.95rem; }
+.trends caption { text-align: left; color: var(--ink-muted); padding-bottom: 0.35rem; }
+.trends th, .trends td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line, #ddd); }
+.trends td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Spot the fake */
+.notice { border-left: 4px solid var(--spark, #e0a400); padding: 0.5rem 0.75rem; background: rgba(224, 164, 0, 0.08); }
+.learn { margin: 1rem 0 1.5rem; max-width: 40rem; }
+.learn button { font: inherit; min-height: 44px; padding: 0.5rem 1rem; border-radius: var(--radius); border: 1px solid var(--line);
+  background: transparent; color: inherit; cursor: pointer; margin: 0 0.5rem 0.5rem 0; }
+.learn button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
+.learn button:disabled { opacity: 0.6; cursor: default; }
+.learn .learn-big { background: var(--cta-bg); color: var(--cta-ink); border-color: transparent; font-weight: 700; }
+.learn-audiences { list-style: none; padding: 0; }
+.learn-best { color: var(--ink-muted); font-size: 0.9rem; }
+.learn-progress { color: var(--ink-muted); margin-bottom: 0.25rem; }
+.learn-scenario { margin: 0.5rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
+  font-size: 1.05rem; overflow-wrap: anywhere; }
+.learn-ask { font-weight: 700; }
+.learn-feedback { border-top: 1px solid var(--line); margin-top: 0.75rem; padding-top: 0.5rem; }
+.learn-cell { font-weight: 400; max-width: 28rem; overflow-wrap: anywhere; }
+
+/* Check a link */
+.checker label { display: block; font-weight: 700; margin-bottom: 0.35rem; }
+.checker textarea { width: 100%; max-width: 40rem; font: inherit; padding: 0.5rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: transparent; color: inherit; }
+.checker button { font: inherit; min-height: 44px; padding: 0.5rem 1.25rem; margin: 0.5rem 0 1rem; border: 0;
+  border-radius: var(--radius); background: var(--cta-bg); color: var(--cta-ink); font-weight: 700; cursor: pointer; }
+.check-result { border: 2px solid var(--line); border-radius: var(--radius); padding: 0.5rem 1rem; margin: 0.75rem 0; max-width: 40rem; }
+.check-result h2 { font-size: 1.1rem; margin: 0.25rem 0; }
+.check-official { border-color: #2e7d4f; }
+.check-danger { border-color: #b3261e; }
+.check-caution { border-color: #b26a00; }

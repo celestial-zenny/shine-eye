@@ -12,15 +12,15 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | A1 | Save this plan, refresh the notes | 1 | merged (#59) |
 | A2 | Official INEC addresses from one source of truth | 1 | merged (#60); `inecpres-app.com` left out: no inecnigeria.org page names it on 21 Dec |
 | A3 | Judging-safe mode: no live fetch, nothing unreviewed in public | 1 | merged (#61) |
-| A4 | Publish-ready repo and CI security | 1 | merged (this PR); history clean |
-| B1 | Tamper-evident evidence ledger | 2 | todo |
-| B2 | Review page with two-person confirmation | 2 | todo |
-| B4 | Persistent rate limits, overload reply, load test, runbook | 2 | todo |
-| B3 | Privacy metrics and forwarding board | 2 | todo |
-| C4 | Telegram channel | 3 | todo |
-| C1 | "Spot the fake" trainer | 3 | todo |
-| C5 | In-browser link checker `/check` | 3 | todo |
-| C2 | Signed official list and official-domain watch | 3 | todo |
+| A4 | Publish-ready repo and CI security | 1 | merged (#62); history clean |
+| B1 | Tamper-evident evidence ledger | 2 | merged (#66); signing off until signLedger=true |
+| B2 | Review page with two-person confirmation | 2 | merged (#67) |
+| B4 | Persistent rate limits, overload reply, load test, runbook | 2 | merged (#68) |
+| B3 | Privacy metrics and forwarding board | 2 | merged (#69) |
+| C4 | Telegram channel | 3 | merged (#70); off until enableTelegram=true |
+| C1 | "Spot the fake" trainer | 3 | merged (#71) |
+| C5 | In-browser link checker `/check` | 3 | merged (#72) |
+| C2 | Signed official list and official-domain watch | 3 | merged (this PR) |
 | C3 | Lookalike watchlist and fewer false alarms | 3 | todo |
 | C6 | Honest accuracy page | 3 | todo |
 | D1 | Judge tour `/tour` | 3 | todo |

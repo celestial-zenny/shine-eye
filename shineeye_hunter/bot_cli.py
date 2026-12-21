@@ -28,6 +28,9 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
                            "the reply (needs AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT and _KEY)")
     mode.add_argument("--serve", action="store_true", help="run the webhook server (uvicorn)")
     mode.add_argument("--stats", action="store_true", help="print anonymous verdict counts")
+    mode.add_argument("--set-telegram-webhook", metavar="URL",
+                      help="point Telegram at URL (https://.../telegram) with $TELEGRAM_WEBHOOK_SECRET; "
+                           "needs $TELEGRAM_BOT_TOKEN")
     mode.add_argument("--check-translations", action="store_true", help="list missing or broken reply templates")
     mode.add_argument("--clips-script", metavar="CODE",
                       help="write the recording script for a language (every sentence a speaker records)")
@@ -41,6 +44,9 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
                         help="--simulate: reply in this language (en, pcm, ha, yo, ig, ff, efi) instead of detecting it")
     parser.add_argument("--voice-out", metavar="FILE.ogg", default=None,
                         help="--simulate: also write the voice-note reply to FILE.ogg (needs requirements-voice.txt and ffmpeg)")
+    parser.add_argument("--answers", metavar="1,2,...", default=None,
+                        help='--simulate quiz: answers to play the round with (1 = real, 2 = fake); '
+                             "without it, you are asked in the terminal")
     parser.add_argument("--no-scan", action="store_true", help="--simulate: score domains only, skip page scans")
     parser.add_argument("--live", action="store_true",
                         help="--simulate: open forwarded links for a page scan (off unless this or SHINEEYE_LIVE_FETCH=1)")
@@ -86,6 +92,37 @@ def render_simulation(verdict, reply: str, console: Console) -> None:
     console.print(table)
 
 
+def set_telegram_webhook(url: str, console, http=None) -> int:
+    """setWebhook with the secret from the environment. Never prints the token or the secret."""
+    from shineeye_hunter.bot import telegram as tg
+
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+    if not tg.valid_token(token):
+        console.print("[bold red]error:[/] set TELEGRAM_BOT_TOKEN first (read -rs TELEGRAM_BOT_TOKEN; export it)")
+        return 2
+    if not tg.valid_secret(secret):
+        console.print("[bold red]error:[/] TELEGRAM_WEBHOOK_SECRET must be 16 to 256 of A-Z, a-z, 0-9, _ and - "
+                      "(for example: openssl rand -hex 32)")
+        return 2
+    if not url.rstrip("/").endswith("/telegram"):
+        console.print("[bold red]error:[/] the URL must end in /telegram, for example https://<bot host>/telegram")
+        return 2
+    try:
+        client = tg.TelegramClient(token, http=http)
+        client.set_webhook(url.rstrip("/"), secret)
+        me = client.get_me()
+    except ValueError as exc:
+        console.print(f"[bold red]error:[/] {exc}")
+        return 2
+    except Exception as exc:  # the exception text can hold the URL, which holds the token
+        console.print(f"[bold red]error:[/] Telegram refused the request ({type(exc).__name__})")
+        return 1
+    console.print(f"[green]Telegram webhook set.[/] Bot username: @{me.get('username')}. "
+                  "Set SHINEEYE_TELEGRAM_USERNAME to that name on the dashboard to show its button.")
+    return 0
+
+
 def main(argv: list[str], prog: str = "shineeye") -> int:
     args = build_parser(prog).parse_args(argv)
     console = Console()
@@ -119,6 +156,9 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         console.print("[green]translations OK[/]" if not problems else f"{len(problems)} problem(s)")
         return 1 if problems else 0
 
+    if args.set_telegram_webhook:
+        return set_telegram_webhook(args.set_telegram_webhook, console)
+
     if args.stats:
         stats = BotStore(os.environ.get("SHINEEYE_BOT_DB", "shineeye_bot.db")).stats()
         if args.json:
@@ -146,6 +186,11 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         # No access log: the verification request carries the verify token in its query string.
         uvicorn.run(create_app(), host=args.host, port=args.port, access_log=False)
         return 0
+
+    from shineeye_hunter.bot.quiz import start_audience
+
+    if args.simulate and start_audience(args.simulate):
+        return simulate_quiz(args.simulate, args.answers, args.language or "en", console)
 
     from shineeye_hunter.bot.checker import Checker, PageScanner
     from shineeye_hunter.bot.service import Bot
@@ -186,6 +231,46 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     if args.voice_out:
         return write_voice_note(bot, speech, verdict.language, args.voice_out, console, clips)
     return 0
+
+
+def simulate_quiz(start: str, answers: str | None, language: str, console: Console) -> int:
+    """Play one "Spot the fake" round in the terminal, on a throwaway database (nothing is kept)."""
+    import tempfile
+
+    from shineeye_hunter.bot.config import BotConfig
+    from shineeye_hunter.bot.service import Bot
+    from shineeye_hunter.bot.whatsapp import IncomingMessage
+
+    given = [a.strip() for a in answers.split(",")] if answers else None
+    with tempfile.TemporaryDirectory() as tmp:
+        config = BotConfig(db=f"{tmp}/quiz.db", hash_salt=b"simulate", scan=False, reply_mode="text",
+                           statements=False)
+        bot = Bot(config)
+        if language != "en":
+            bot.store.set_language(bot.who(IncomingMessage("x", "simulator", "text", "")), language)
+
+        def say(text: str, n: int) -> str:
+            reply = bot.respond(IncomingMessage(f"sim-{n}", "simulator", "text", text))
+            console.print(reply.text, markup=False, highlight=False)
+            if reply.buttons:
+                console.print("[dim]buttons: " + " | ".join(t for _, t in reply.buttons) + "[/]")
+            console.print()
+            return reply.text
+
+        out = say(start, 0)
+        n = 0
+        while bot.store.quiz_get(bot.who(IncomingMessage("x", "simulator", "text", ""))) is not None:
+            n += 1
+            if given is not None:
+                if n > len(given):
+                    console.print("[yellow]not enough --answers for the round[/]")
+                    return 1
+                answer = given[n - 1]
+            else:
+                answer = input("your answer (1 = real, 2 = fake): ")
+            console.print(f"[bold]> {answer}[/]")
+            out = say(answer, n)
+        return 0 if out else 1
 
 
 def read_screenshot(path: str, console: Console) -> str | None:

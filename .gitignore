@@ -9,3 +9,5 @@ dist/
 packs/
 screenshots/
 demo_out/
+reviewers.local.json
+*.key

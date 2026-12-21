@@ -44,7 +44,10 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
 | Forged webhook calls pretending to be WhatsApp, to make the bot send messages or fill its counts | M / M | Every call is checked against Meta's `X-Hub-Signature-256` with the app secret. Unsigned or bad calls get 403 (`bot/whatsapp.py`, `tests/test_bot_webhook.py`). The verify token is needed for the handshake. | Low, if the app secret stays secret. |
+| Forged calls to `POST /telegram` | M / M | Telegram sends our secret in `X-Telegram-Bot-Api-Secret-Token`; it is compared in constant time and anything else gets 401 before the body is read. No secret set: every call refused (`bot/telegram.py`, `tests/test_telegram.py`). Only private chats are answered. | Low, if the secret stays secret. The bot token sits in every Bot API URL, so httpx's request log is held at WARNING and errors are logged by type only. |
 | A scam site pretends to be an official INEC link to get a SAFE verdict | M / H | SAFE only for exact hosts of website, portal and download entries in `shineeye_hunter/data/official_domains.yaml` (one list for the hunter, the bot and the extension), matched after normalisation. Lookalikes, subdomain tricks (`inecnigeria.org.verify-ng.xyz`) and punycode are scored instead (`tests/test_bot.py`, eval set). | The registry is our own list: INEC publishes none. If an official domain lapsed and a scammer registered it, ShineEye would call it SAFE. Each entry cites the inecnigeria.org page that names it (checked 21 Dec 2026). `inecpres-app.com` (INEC's old INECPRES download host) is left out because no current INEC page names it. |
+| Someone edits ShineEye's published official list (on the dashboard or a mirror) to add a scam domain | L / H | `/registry.json` is signed with Ed25519 (a key kept apart from the ledger key, never on a server); `shineeye registry verify` checks the signature and compares with the bundled list. CI fails if the file drifts from the YAML or the signature goes stale (`tests/test_registry.py`). | The signature only helps people who check it, and the list is ours, not INEC's (see `docs/proposals/inec-verify-json.md`). |
+| A certificate is issued for an INEC name to someone other than INEC (a mis-issued certificate or a taken-over subdomain) | L / H | The hunter records every CT certificate for official names; a name not on the list or a changed issuer alerts reviewers on `/review` and is ledgered (`official_watch.py`). The host is never resolved or opened. | The domains-only feed used on Azure has no issuer, so only new names alert there. Reviewers must tell INEC; ShineEye cannot act. |
 | Scammers set up a fake "ShineEye" WhatsApp number or dashboard | M / M | Every reply ends with "ShineEye is an automatic check and can make mistakes". The dashboard's "Check a link on WhatsApp" button will carry the one real number. | Not mitigated technically. Depends on publicising one official number (the dashboard button stays hidden until the bot has one). |
 
 ### Tampering
@@ -52,7 +55,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
 | A phishing page injects content into its own takedown pack (HTML/JS in its title or field names) | M / H | Everything from the page is HTML-escaped. The PDF is printed from our own HTML with JavaScript off and every request aborted (`takedown/pack.py`, `tests/test_takedown.py`). | Low. |
-| Someone changes the evidence after it was captured | L / H | The pack records the screenshot's SHA-256 and the PDF's SHA-256. The review decision is stored with name and time (`takedown/cases.py`). The sync skips a pack whose hash changed. | The hashes live in the same database an attacker with server access could edit. No external timestamping. |
+| Someone changes the evidence after it was captured | L / H | The pack records the screenshot's SHA-256 and the PDF's SHA-256. Every flag, review, pack and status change goes into a hash-chained ledger; the newest entry is signed with an Ed25519 key every 6 hours and published, and a daily GitHub workflow commits the newest signature to git (`shineeye_hunter/ledger/`, `tests/test_ledger.py`). | Someone with the server and the signing key could rebuild the chain and re-sign it, but only for entries since the last git anchor (at most a day). |
 | Changes to scoring rules, the registry or translations sneak in | L / H | All of them are YAML in the repo, changed by pull request, with CI and secret scanning. | One developer reviews their own changes. |
 | A forwarded message is crafted to push the classifier to a wrong verdict | H / M | Rules are simple and published. A message that names INEC but links elsewhere gets extra points. | **Open.** Scammers can avoid the listed phrases. The [evaluation](../../eval/README.md) shows scams with few keywords and no link getting NO_SIGNS. |
 
@@ -60,7 +63,7 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
-| "Nobody confirmed this site; ShineEye accused us automatically" | M / M | A pack cannot be built until a named reviewer confirms the site (`takedown pack` refuses, `tests/test_takedown.py`). The pack shows who confirmed it and when. Nothing is sent automatically. | Reviewer names appear in public pack PDFs: see Information disclosure. |
+| "Nobody confirmed this site; ShineEye accused us automatically" | M / M | Two different reviewers must confirm a site before it is shown as fake or a pack is built; the same person can't count twice (`takedown/cases.py`, database index on `review_actions`). A pack cannot be built until then (`takedown pack` refuses, `tests/test_takedown.py`). The pack shows which reviewer (by pseudonym) confirmed it and when, and the ledger proves the order of events. Nothing is sent automatically. | Low. |
 | A scammer claims the evidence was faked | L / M | Fresh screenshot with capture time and SHA-256, plus registry data with its source (RDAP or WHOIS). | No third-party attestation of capture time. |
 
 ### Information disclosure
@@ -71,14 +74,15 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 | Hashed sender IDs are linked across days | L / M | Keyed hash, so it cannot be reversed without the salt. Salt from Key Vault. | Sender hashes use the same salt every day, so someone holding the database can link one person's activity across up to 30 days. After that a day's hashes are replaced by a plain count, and a picked language is deleted 90 days after last use. |
 | **Scanning a forwarded link tells the scammer it was opened.** A link with a per-victim token (`?id=...`) gets a request from our server | M / M | The scanner sends no cookies, never submits forms, and answers every non-GET with an empty 204 inside the browser. Results are cached for 6 h by URL hash, so repeats are not re-fetched. | **Open.** The page GET itself still reaches the scammer, with the full URL. This confirms that *someone* checked that link, though not who. Planned: let users ask for a "domain-only" check that never opens the page. |
 | Personal data found on scam pages ends up on the public dashboard | M / M | Sync strips query strings, fragments and runs of 7+ digits from URLs. Registrant data is never collected. Rejected sites and reviewer notes are never published (`sync/collect.py`, `tests/test_sync.py`). | Screenshots of a page could show personal data a scammer typed into it. Low likelihood, but nothing blurs them. |
-| Reviewer names are published | M / L | Names appear only in pack PDFs, not in the dashboard rows. | **Open:** pack PDFs are in a public bucket and name the reviewer, who could then be targeted by the scammers. Planned: role names ("ShineEye reviewer 1") in public packs. |
+| Reviewer names are published | M / L | Reviewers are stored, ledgered and printed in packs as pseudonyms (`R1`, `R2`). The name-to-pseudonym map stays in `reviewers.local.json` on the reviewer's machine (`ledger/reviewers.py`, `tests/test_ledger.py`). | Low. Someone who knows who is on the team can guess. |
+| Someone signs in to the review page and confirms or dismisses | L / H | Codes go only to invited Supabase Auth accounts; only emails in `reviewers` get any rights, enforced by row level security, not the page (`tests/test_dashboard_schema.py`). A reviewer can only act as their own pseudonym. Confirming needs two reviewers. Every action is ledgered. | A reviewer's email account is the weak point: a stolen mailbox gives one reviewer's rights for an hour. |
 | Credentials leak | L / H | Environment variables or Key Vault only, through a managed identity. `BotConfig` hides secrets from `repr`. GitGuardian scans every PR. The dashboard holds only the read-only anon key, server-side. | Laptop compromise of the developer would expose the Supabase service key. |
 
 ### Denial of service
 
 | Threat | L / I | Mitigation in place | Residual |
 | --- | --- | --- | --- |
-| Message floods during an election | M / H | 30 messages per sender per hour. At most 3 links per message and 2 page scans at a time. The webhook answers 200 at once and works in the background. Duplicate deliveries are ignored. | Limits are in memory, so only one replica can run. A flood from many numbers would queue scans; Meta's own limits are the real ceiling. |
+| Message floods during an election | M / H | 30 messages per sender per hour and the record of answered message ids are kept in the bot's SQLite (WAL), so restarts don't reset them. Over `SHINEEYE_BOT_MAX_QUEUE` (200) messages in progress, new ones get a short "busy" text reply, never silence. Page scans are off in election week. The webhook answers 200 at once and works in the background. A local load test had no errors at 50 messages a second (`eval/load_test.md`). | One replica only (the limits live in one SQLite file). Meta's own limits and our Azure plan are the real ceiling; not tested beyond our own process. |
 | A page built to hang or crash the scanner (endless loading, huge pages) | M / M | Hard timeout (15 s) on every capture. Scripts and stylesheets above 2 MB are not hashed; text is capped at 20,000 characters. Dialogs are dismissed. Downloads and service workers are off. | A memory-hungry page could still crash Chromium; the scan fails and the bot falls back to the domain score. |
 | Certificate-feed floods or outage | M / L | Domain-only scoring is cheap; duplicates are skipped. A self-hosted certstream server can replace the public feed. | If the feed is down, new fakes are not seen until it returns. |
 | The free Supabase project pauses after a week idle | H / L | A scheduled keep-alive workflow. | The dashboard goes stale if the workflow fails. The bot does not depend on it. |
@@ -117,19 +121,26 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 
 ## 5. Privacy metrics
 
-Measured from the code and schema on 11 December 2026.
+Measured on 21 December 2026 by `eval/privacy_metrics.py` (offline, on a throwaway database with the 88
+fabricated messages in `eval/messages.csv`); the full output is `eval/privacy_metrics.md`.
 
 | Metric | Value | Where it is checked |
 | --- | --- | --- |
-| Personal fields stored per bot message | **0** (no phone number, no text, no URL) | `bot/store.py` schema; `tests/test_bot.py` greps the database and logs |
+| Fields written per bot check | **5 tables, counts and keyed hashes only**: `bot_verdicts` (day, verdict, language, count), `bot_category_days` (day, category, count), `bot_senders` (day, sender hash), `bot_rate_hits` (sender hash, time), `bot_seen_messages` (hash of the platform's message id, time) | `eval/privacy_metrics.py`, section 1 |
+| Message text or phone number in the database files | **None found** (the script searches the raw files) | `eval/privacy_metrics.py`; `tests/test_trends.py` |
 | Sender identifier kept | HMAC-SHA256 with a secret salt, cut to **64 bits** | `bot/store.py: hash_sender` |
 | Retention of message content | **None**: processed in memory, then dropped | `bot/service.py` |
-| Retention of page-scan cache | **6 hours**, keyed by SHA-256 of the URL, summary only | `bot/store.py: CACHE_TTL` |
-| Retention of hashed senders and language choices | **Indefinite** (to fix: see residual risk 5) | `bot/store.py` |
-| Bot data published | **0 tables**: sync never reads bot tables | `sync/collect.py`, `tests/test_sync.py` |
+| Retention per table | Sender hashes 30 days, then a plain count; language choice 90 days after last use; rate-limit times 1 day; message-id hashes 2 days; scan cache 6 hours; counts kept | `eval/privacy_metrics.py`, section 2 |
+| Smallest count ever published (k) | **10**: under 10 shows as "fewer than 10". Checked in the bot, again in the sync, again by a database check constraint | `bot/trends.py`, `sync_cli.py`, migration `20261221030000_check_trends.sql` |
+| Share of cells hidden by the threshold | **40%** (4 of 10 weekly cells) when the whole eval set is one week; smallest published count 12 | `eval/privacy_metrics.py`, section 3 |
+| Linking one person across days | Possible **only** for someone holding both the bot database and its salt, for up to 30 days; nothing published allows it | `eval/privacy_metrics.py`, section 4 |
+| Bot data published | **Weekly totals only**, from `trends.json`; the sync never opens the bot's database | `sync_cli.py`, `tests/test_trends.py` |
 | Registrant personal data collected for packs | **0 fields** (registrar, dates and abuse contacts only) | `takedown/lookup.py`, `tests/test_takedown.py` |
 | Requests leaving the machine in the offline demo | **0**: browser DNS disabled, Python sockets off, every request served from local files | `tests/test_demo.py` |
 | Data sent to outside AI services | **0**: CLIP and speech run locally | `clone/embedding.py`, `bot/voice.py` |
+
+The 40% figure is from a small fabricated set. With real traffic most weekly categories should pass 10,
+but a quiet week will show mostly "fewer than 10". That is the intended trade-off.
 
 ## 6. How to reproduce the claims here
 
@@ -137,4 +148,5 @@ Measured from the code and schema on 11 December 2026.
 pytest -q                     # all tests, offline
 shineeye demo                 # the full pipeline on fabricated sites, network off
 python eval/run_eval.py       # the false-alarm and miss figures quoted above
+python eval/privacy_metrics.py  # the privacy figures in section 5
 ```

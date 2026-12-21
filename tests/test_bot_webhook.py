@@ -84,7 +84,7 @@ def test_verify_refuses_when_no_token_configured(tmp_path):
 def test_text_message_gets_reply(setup):
     client, sender, _ = setup
     r = post(client, payload(text_message("Forward this to 10 groups or your PVC will be cancelled")))
-    assert r.status_code == 200 and r.json() == {"status": "ok", "queued": 1}
+    assert r.status_code == 200 and r.json() == {"status": "ok", "queued": 1, "busy": 0}
     assert len(sender.sent) == 1
     sent = sender.sent[0]
     assert sent["to"] == "2348011112222" and sent["reply_to"] == "wamid.A1"

@@ -80,6 +80,14 @@ param speechSku string = 'F0'
 @description('Let the bot open forwarded links (page scans) and re-read INEC\'s press page. Off: the bot answers from the address score, the text rules, the official list and the saved INEC statements, and opens nothing (the setting for judging and election week).')
 param liveFetch bool = false
 
+@description('Messages the bot works on at once; over this each new message gets a short "busy" text reply (SHINEEYE_BOT_MAX_QUEUE).')
+@minValue(1)
+param botMaxQueue int = 200
+
+@description('One line added under every bot reply in election week, e.g. a portal closure INEC announced (SHINEEYE_NOTICE). Empty: none.')
+@maxLength(300)
+param botNotice string = ''
+
 @description('Run page scans in a separate Container App with no secrets (internal ingress only). Needs a registry login that can only pull: accessMode keyVaultRbac, or images from another registry (backendImage).')
 param separateScanner bool = false
 
@@ -116,6 +124,27 @@ param certstreamImage string = 'docker.io/0rickyy0/certstream-server-go@sha256:6
 
 @description('Mirror flagged domains, scans and takedowns to the Supabase dashboard from the hunter.')
 param enableSupabaseSync bool = true
+
+@description('Sign evidence-ledger checkpoints from the hunter (Key Vault secret shineeye-ledger-signing-key, or ledgerSigningKey when useKeyVault is false). Off: the ledger is still kept, but unsigned.')
+param signLedger bool = false
+
+@description('Base64 Ed25519 private key for ledger checkpoints, only when useKeyVault is false. Never commit it.')
+@secure()
+param ledgerSigningKey string = ''
+
+@description('Answer on Telegram as well as WhatsApp (POST /telegram on the bot). Key Vault secrets shineeye-telegram-bot-token and shineeye-telegram-webhook-secret, or the two parameters below when useKeyVault is false. Off: no Telegram.')
+param enableTelegram bool = false
+
+@description('Telegram bot token from @BotFather, only when useKeyVault is false. Never commit it.')
+@secure()
+param telegramBotToken string = ''
+
+@description('Secret Telegram sends with every update (16 to 256 of A-Z a-z 0-9 _ -), only when useKeyVault is false.')
+@secure()
+param telegramWebhookSecret string = ''
+
+@description('The Telegram bot username (without @) for the dashboard button. Empty: no Telegram button.')
+param telegramUsername string = ''
 
 @description('Seconds between syncs to Supabase when enableSupabaseSync is true.')
 @minValue(60)
@@ -500,6 +529,34 @@ var dashboardSecretsInline = [
   { name: 'supabase-anon-key', value: supabaseAnonKey }
 ]
 var botSecrets = useKeyVault ? botSecretsFromVault : botSecretsInline
+var ledgerSecrets = signLedger ? (useKeyVault ? [
+  {
+    name: 'shineeye-ledger-signing-key'
+    keyVaultUrl: '${vaultUri}secrets/shineeye-ledger-signing-key'
+    identity: identity.id
+  }
+] : [
+  { name: 'shineeye-ledger-signing-key', value: ledgerSigningKey }
+]) : []
+var telegramSecrets = enableTelegram ? (useKeyVault ? [
+  {
+    name: 'shineeye-telegram-bot-token'
+    keyVaultUrl: '${vaultUri}secrets/shineeye-telegram-bot-token'
+    identity: identity.id
+  }
+  {
+    name: 'shineeye-telegram-webhook-secret'
+    keyVaultUrl: '${vaultUri}secrets/shineeye-telegram-webhook-secret'
+    identity: identity.id
+  }
+] : [
+  { name: 'shineeye-telegram-bot-token', value: telegramBotToken }
+  { name: 'shineeye-telegram-webhook-secret', value: telegramWebhookSecret }
+]) : []
+var botTelegramEnv = enableTelegram ? [
+  { name: 'TELEGRAM_BOT_TOKEN', secretRef: 'shineeye-telegram-bot-token' }
+  { name: 'TELEGRAM_WEBHOOK_SECRET', secretRef: 'shineeye-telegram-webhook-secret' }
+] : []
 var syncSecrets = enableSupabaseSync ? (useKeyVault ? syncSecretsFromVault : syncSecretsInline) : []
 var dashboardSecrets = useKeyVault ? dashboardSecretsFromVault : dashboardSecretsInline
 
@@ -635,7 +692,7 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         allowInsecure: false
       }
       registries: backendRegistries
-      secrets: concat(botSecrets, backendRegistrySecrets, botOcrSecrets, botSpeechSecrets)
+      secrets: concat(botSecrets, backendRegistrySecrets, botOcrSecrets, botSpeechSecrets, telegramSecrets)
     }
     template: {
       containers: [
@@ -656,8 +713,10 @@ resource bot 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'WHATSAPP_API_VERSION', value: whatsappApiVersion }
             { name: 'SHINEEYE_BOT_REPLY', value: botReplyMode }
             { name: 'SHINEEYE_LIVE_FETCH', value: liveFetch ? '1' : '0' }
+            { name: 'SHINEEYE_BOT_MAX_QUEUE', value: string(botMaxQueue) }
+            { name: 'SHINEEYE_NOTICE', value: botNotice }
             { name: 'PORT', value: '8000' }
-          ], botOcrEnv, botSpeechEnv, botScannerEnv)
+          ], botOcrEnv, botSpeechEnv, botScannerEnv, botTelegramEnv)
           volumeMounts: dataMount
           probes: [
             {
@@ -696,6 +755,9 @@ var hunterSyncEnv = enableSupabaseSync ? [
   { name: 'SUPABASE_SERVICE_ROLE_KEY', secretRef: 'supabase-service-role-key' }
   { name: 'SHINEEYE_SYNC_EVERY', value: string(syncEverySeconds) }
 ] : []
+var hunterLedgerEnv = signLedger ? [
+  { name: 'SHINEEYE_LEDGER_SIGNING_KEY', secretRef: 'shineeye-ledger-signing-key' }
+] : []
 
 // Always-on background service (no ingress): Container Apps jobs are for tasks that finish.
 resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
@@ -708,7 +770,7 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
     configuration: {
       activeRevisionsMode: 'Single'
       registries: backendRegistries
-      secrets: concat(syncSecrets, backendRegistrySecrets)
+      secrets: concat(syncSecrets, ledgerSecrets, backendRegistrySecrets)
     }
     template: {
       containers: [
@@ -723,7 +785,7 @@ resource hunter 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
           env: concat([
             // The feed runs as a sidecar in the same app, reachable on localhost.
             { name: 'CERTSTREAM_URL', value: 'ws://localhost:8080/domains-only' }
-          ], hunterSyncEnv)
+          ], hunterSyncEnv, hunterLedgerEnv)
           volumeMounts: dataMount
         }
         {
@@ -783,6 +845,7 @@ resource dashboard 'Microsoft.App/containerApps@2024-03-01' = if (deployApps && 
             { name: 'SUPABASE_URL', secretRef: 'supabase-url' }
             { name: 'SUPABASE_ANON_KEY', secretRef: 'supabase-anon-key' }
             { name: 'SHINEEYE_WHATSAPP_NUMBER', value: whatsappNumber }
+            { name: 'SHINEEYE_TELEGRAM_USERNAME', value: telegramUsername }
             { name: 'SHINEEYE_SITE_URL', value: dashboardSiteUrl }
             { name: 'PORT', value: '3000' }
             { name: 'HOSTNAME', value: '0.0.0.0' }

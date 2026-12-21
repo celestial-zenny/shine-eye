@@ -75,9 +75,10 @@ def db(tmp_path):
     return path
 
 
-def confirm(db, site_id, reviewer="Zenny"):
+def confirm(db, site_id, reviewers=("R1", "R2")):
     cases = CaseStore(db)
-    cases.review(site_id, True, reviewer, "PVC lure")
+    for reviewer in reviewers:  # two-person rule
+        cases.review(site_id, True, reviewer, "PVC lure")
     cases.close()
 
 
@@ -230,10 +231,11 @@ def test_case_rules(db):
         cases.review(1, True, "  ")
     with pytest.raises(ValueError, match="not been confirmed"):
         cases.set_status(1, "reported")
-    cases.review(1, False, "Zenny")
+    cases.review(1, False, "R1")
     with pytest.raises(ValueError, match="not been confirmed"):
         cases.set_status(1, "down")
-    cases.review(1, True, "Zenny")
+    cases.review(1, True, "R1")
+    cases.review(1, True, "R2")
     assert cases.set_status(1, "reported").status == "reported"
     assert cases.set_status(1, "down", "registrar suspended it").note == "registrar suspended it"
     cases.close()
@@ -245,7 +247,7 @@ def test_gather_confirmed(db):
     confirm(db, 1)
     ev = gather(1, db, **GATHER)
     assert ev.pack_id.startswith("SE-0001-")
-    assert ev.case.reviewer == "Zenny"
+    assert ev.case.reviewer == "R2" and ev.case.confirmed_by == ("R1", "R2")
     assert ev.campaign is not None and {m.host for m in ev.campaign.members} >= {"inec-adhoc.netlify.app"}
     assert ev.registration.registrar == "Example Registrar Ltd (synthetic)"
     assert ev.screenshot == PNG and ev.scan["risk_score"] == 81
@@ -301,7 +303,7 @@ def test_write_pack_html(db, tmp_path):
     meta = json.loads(result.json.read_text())
     assert meta["screenshot"]["sha256"] == hashlib.sha256(PNG).hexdigest()
     assert result.screenshot.read_bytes() == PNG
-    assert meta["review"]["reviewer"] == "Zenny"
+    assert meta["review"]["reviewer"] == "R2"
 
 
 # --- PDF (needs headless Chromium) ----------------------------------------------
@@ -343,8 +345,11 @@ def test_cli_flow(db, tmp_path, capsys):
                  "--out", str(tmp_path / "p")]) == 1
     assert "not reviewed" in capsys.readouterr().out
 
-    assert main(["takedown", "review", "1", "--confirm", "--reviewer", "Zenny", "--db", str(db)]) == 0
-    assert main(["takedown", "review", "3", "--confirm", "--reviewer", "Zenny", "--db", str(db)]) == 1
+    assert main(["takedown", "review", "1", "--confirm", "--reviewer", "R1", "--db", str(db)]) == 0
+    assert main(["takedown", "mark", "1", "reported", "--db", str(db)]) == 1  # 1 of 2
+    assert main(["takedown", "review", "1", "--confirm", "--reviewer", "R1", "--db", str(db)]) == 1  # same person
+    assert main(["takedown", "review", "1", "--confirm", "--reviewer", "R2", "--db", str(db)]) == 0
+    assert main(["takedown", "review", "3", "--confirm", "--reviewer", "R1", "--db", str(db)]) == 1
     assert main(["takedown", "mark", "4", "reported", "--db", str(db)]) == 1
     assert main(["takedown", "mark", "1", "reported", "--db", str(db)]) == 0
     capsys.readouterr()
@@ -353,3 +358,38 @@ def test_cli_flow(db, tmp_path, capsys):
     rows = {r["id"]: r for r in json.loads(capsys.readouterr().out)}
     assert rows[1]["status"] == "reported" and rows[1]["campaign"] == "C1"
     assert rows[4]["status"] == "unreviewed"
+
+
+def test_two_person_rule(db):
+    cases = CaseStore(db)
+    first = cases.review(1, True, "R1")
+    assert first.status == "pending" and first.progress == "1 of 2"
+    with pytest.raises(ValueError, match="already confirmed"):
+        cases.review(1, True, "R1")
+    with pytest.raises(PackRefused, match="1 of 2"):
+        gather(1, db, **GATHER)
+    assert gather(1, db, draft=True, **GATHER).draft  # a draft copy is still allowed
+    second = cases.review(1, True, "R2")
+    assert second.status == "confirmed" and second.confirmed_by == ("R1", "R2")
+    assert not gather(1, db, **GATHER).draft
+    # Any single reviewer can reject; confirming starts again from zero.
+    assert cases.review(1, False, "R3").status == "rejected"
+    assert cases.review(1, True, "R1").progress == "1 of 2"
+    cases.close()
+
+
+def test_one_person_confirmations_from_before_the_rule_go_back_to_pending(db):
+    import sqlite3
+
+    conn = sqlite3.connect(db)
+    CaseStore(db).close()
+    conn.execute("INSERT INTO takedown_cases VALUES (1, 'confirmed', 'R1', '', '2026-12-20T10:00:00+00:00', "
+                 "'2026-12-20T10:00:00+00:00', NULL, NULL)")
+    conn.execute("INSERT INTO takedown_cases VALUES (2, 'reported', 'R1', '', '2026-12-20T10:00:00+00:00', "
+                 "'2026-12-20T10:00:00+00:00', NULL, NULL)")
+    conn.commit()
+    cases = CaseStore(db)
+    assert cases.get(1).progress == "1 of 2" and cases.get(2).status == "reported"
+    assert cases.review(1, True, "R2").status == "confirmed"
+    cases.close()
+    CaseStore(db).close()  # idempotent

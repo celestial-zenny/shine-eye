@@ -7,6 +7,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from shineeye_hunter.ledger import Ledger
 from shineeye_hunter.scorer import ScoreResult
 
 SCHEMA = """
@@ -21,9 +22,10 @@ CREATE TABLE IF NOT EXISTS hits (
 
 class HitStore:
     def __init__(self, path: str | Path = "shineeye_hits.db") -> None:
-        self.conn = sqlite3.connect(str(path))
+        self.conn = sqlite3.connect(str(path), timeout=30)
         self.conn.execute(SCHEMA)
         self.conn.commit()
+        self.ledger = Ledger(self.conn)
 
     def save(self, result: ScoreResult, seen_at: datetime | None = None) -> bool:
         """Insert a hit. Returns True if the domain was not stored before.
@@ -46,7 +48,10 @@ class HitStore:
         )
         row = cur.fetchone()
         self.conn.commit()
-        return row is not None and row[0] == seen_at.isoformat()
+        new = row is not None and row[0] == seen_at.isoformat()
+        if new:
+            self.ledger.append("flag", result.domain, {"score": result.score})
+        return new
 
     def all(self) -> list[tuple[str, int, list[str], str]]:
         rows = self.conn.execute(
@@ -169,6 +174,13 @@ class Dismissals:
         self.conn = conn
         self.conn.execute(DISMISS_SCHEMA)
         self.conn.commit()
+        self.ledger = Ledger(conn)
+
+    def _pseudonym(self, reviewer: str) -> str:
+        from shineeye_hunter.ledger.hooks import db_path
+        from shineeye_hunter.ledger.reviewers import pseudonym
+
+        return pseudonym(db_path(self.conn) or "shineeye_hits.db", reviewer)
 
     def dismiss(self, domain: str, reviewer: str, note: str, at: datetime | None = None) -> str:
         domain = canonical_domain(domain)
@@ -182,11 +194,15 @@ class Dismissals:
             (domain, reviewer.strip(), note.strip(), at.isoformat(timespec="seconds")),
         )
         self.conn.commit()
+        self.ledger.append("dismiss", domain, {"reviewer": self._pseudonym(reviewer)})  # the note stays local
         return domain
 
     def restore(self, domain: str) -> bool:
-        cur = self.conn.execute("DELETE FROM dismissed_hits WHERE domain = ?", (canonical_domain(domain),))
+        domain = canonical_domain(domain)
+        cur = self.conn.execute("DELETE FROM dismissed_hits WHERE domain = ?", (domain,))
         self.conn.commit()
+        if cur.rowcount > 0:
+            self.ledger.append("restore", domain, {})
         return cur.rowcount > 0
 
     def all(self) -> dict[str, dict]:

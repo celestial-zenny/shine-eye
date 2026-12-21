@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -26,6 +27,8 @@ from pathlib import Path
 CACHE_TTL = 6 * 3600
 SENDER_DAYS = 30     # keep per-day sender hashes this long, then keep only the count
 LANGUAGE_DAYS = 90   # forget a picked language this long after it was last used
+SEEN_DAYS = 2        # Meta re-delivers a webhook for up to about a day
+QUIZ_HOURS = 24      # a quiz round is forgotten after this, finished or not
 DAY = 86400
 
 SCHEMA = """
@@ -49,6 +52,35 @@ CREATE TABLE IF NOT EXISTS bot_senders (
 CREATE TABLE IF NOT EXISTS bot_sender_counts (
     day   TEXT PRIMARY KEY,         -- days older than SENDER_DAYS: count only, no hashes
     count INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bot_quiz (
+    sender_hash TEXT PRIMARY KEY, -- keyed hash; the row is deleted when the round ends or after 24 hours
+    audience    TEXT NOT NULL,
+    items       TEXT NOT NULL,    -- lesson ids of this round, comma-separated
+    position    INTEGER NOT NULL, -- questions answered so far
+    score       INTEGER NOT NULL,
+    started_at  REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bot_quiz_counts (
+    kind  TEXT NOT NULL,          -- started, finished (key = audience), answered, correct (key = lesson id)
+    key   TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (kind, key)
+);
+CREATE TABLE IF NOT EXISTS bot_category_days (
+    day      TEXT NOT NULL,     -- YYYY-MM-DD (UTC)
+    category TEXT NOT NULL,     -- see bot/trends.py CATEGORIES; never the message
+    count    INTEGER NOT NULL,
+    PRIMARY KEY (day, category)
+);
+CREATE TABLE IF NOT EXISTS bot_rate_hits (
+    sender_hash TEXT NOT NULL,     -- same keyed hash; rows older than the window are deleted
+    at          REAL NOT NULL      -- unix time of one message
+);
+CREATE INDEX IF NOT EXISTS bot_rate_hits_sender ON bot_rate_hits (sender_hash, at);
+CREATE TABLE IF NOT EXISTS bot_seen_messages (
+    id_hash TEXT PRIMARY KEY,      -- SHA-256 of the messaging platform's message id, cut short
+    seen_at REAL NOT NULL          -- forgotten after SEEN_DAYS
 );
 CREATE TABLE IF NOT EXISTS bot_language_choice (
     sender_hash TEXT PRIMARY KEY,  -- same keyed hash as bot_senders
@@ -81,6 +113,11 @@ class BotStore:
         self.sender_days = sender_days
         self.language_days = language_days
         with self._connect() as conn:
+            # WAL: the webhook and background replies read and write at the same time. The bot is one
+            # process on one host, which WAL needs; SHINEEYE_BOT_WAL=0 falls back to SQLite's default
+            # journal if the file share ever misbehaves with WAL's shared-memory file.
+            if os.environ.get("SHINEEYE_BOT_WAL", "1").strip() != "0":
+                conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(bot_language_choice)")}
             if "used_at" not in columns:  # database from before expiry: start the clock now
@@ -101,6 +138,66 @@ class BotStore:
             )
             conn.execute("DELETE FROM bot_senders WHERE day < ?", (cutoff,))
             conn.execute("DELETE FROM bot_language_choice WHERE used_at < ?", (now - self.language_days * DAY,))
+            conn.execute("DELETE FROM bot_seen_messages WHERE seen_at < ?", (now - SEEN_DAYS * DAY,))
+            conn.execute("DELETE FROM bot_rate_hits WHERE at < ?", (now - DAY,))
+            conn.execute("DELETE FROM bot_quiz WHERE started_at < ?", (now - QUIZ_HOURS * 3600,))
+
+    # --- "Spot the fake" quiz: one row per sender for 24 hours at most, and counts with no sender at all.
+
+    def quiz_get(self, sender_hash: str, now: float | None = None) -> dict | None:
+        now = time.time() if now is None else now
+        with self._connect() as conn:
+            row = conn.execute("SELECT audience, items, position, score, started_at FROM bot_quiz WHERE sender_hash = ?",
+                               (sender_hash,)).fetchone()
+        if row is None or row[4] < now - QUIZ_HOURS * 3600:
+            return None
+        return {"audience": row[0], "items": row[1].split(","), "position": row[2], "score": row[3]}
+
+    def quiz_start(self, sender_hash: str, audience: str, items: list[str], now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        with self._connect() as conn:
+            conn.execute("INSERT OR REPLACE INTO bot_quiz VALUES (?, ?, ?, 0, 0, ?)",
+                         (sender_hash, audience, ",".join(items), now))
+        self.quiz_count("started", audience)
+
+    def quiz_advance(self, sender_hash: str, position: int, score: int) -> None:
+        with self._connect() as conn:
+            conn.execute("UPDATE bot_quiz SET position = ?, score = ? WHERE sender_hash = ?", (position, score, sender_hash))
+
+    def quiz_end(self, sender_hash: str) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM bot_quiz WHERE sender_hash = ?", (sender_hash,))
+
+    def quiz_count(self, kind: str, key: str) -> None:
+        with self._connect() as conn:
+            conn.execute("INSERT INTO bot_quiz_counts VALUES (?, ?, 1) "
+                         "ON CONFLICT(kind, key) DO UPDATE SET count = count + 1", (kind, key))
+
+    def quiz_counts(self) -> list[tuple[str, str, int]]:
+        with self._connect() as conn:
+            return conn.execute("SELECT kind, key, count FROM bot_quiz_counts ORDER BY kind, key").fetchall()
+
+    def first_time_seen(self, message_id: str, now: float | None = None) -> bool:
+        """True the first time a message id arrives; False for a re-delivery (survives restarts)."""
+        now = time.time() if now is None else now
+        id_hash = hashlib.sha256(message_id.encode()).hexdigest()[:32]
+        with self._connect() as conn:
+            cur = conn.execute("INSERT OR IGNORE INTO bot_seen_messages VALUES (?, ?)", (id_hash, now))
+            return cur.rowcount == 1
+
+    def allow_hit(self, sender_hash: str, limit: int, window: float, now: float | None = None) -> bool:
+        """Sliding-window rate limit kept in SQLite, so it survives restarts."""
+        if limit <= 0:
+            return True
+        now = time.time() if now is None else now
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("DELETE FROM bot_rate_hits WHERE sender_hash = ? AND at <= ?", (sender_hash, now - window))
+            (count,) = conn.execute("SELECT COUNT(*) FROM bot_rate_hits WHERE sender_hash = ?", (sender_hash,)).fetchone()
+            if count >= limit:
+                return False
+            conn.execute("INSERT INTO bot_rate_hits VALUES (?, ?)", (sender_hash, now))
+            return True
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.path, timeout=10)
@@ -161,6 +258,22 @@ class BotStore:
                 conn.execute("INSERT OR REPLACE INTO bot_language_choice (sender_hash, language, used_at) "
                              "VALUES (?, ?, ?)", (sender_hash, language, now))
 
+    def record_categories(self, categories: list[str], day: str | None = None) -> None:
+        day = day or today()
+        with self._connect() as conn:
+            conn.executemany(
+                """INSERT INTO bot_category_days (day, category, count) VALUES (?, ?, 1)
+                   ON CONFLICT(day, category) DO UPDATE SET count = count + 1""",
+                [(day, c) for c in categories])
+
+    def trend_rows(self) -> list[tuple[str, str, str, int]]:
+        """(day, kind, key, count): categories, and verdicts summed over languages."""
+        with self._connect() as conn:
+            cats = conn.execute("SELECT day, 'category', category, count FROM bot_category_days").fetchall()
+            verdicts = conn.execute("SELECT day, 'verdict', verdict, SUM(count) FROM bot_verdicts "
+                                    "WHERE verdict NOT IN ('UNSUPPORTED', 'LANGUAGE', 'QUIZ') GROUP BY day, verdict").fetchall()
+        return cats + verdicts
+
     def stats(self) -> dict:
         with self._connect() as conn:
             verdicts = conn.execute(
@@ -178,8 +291,18 @@ class BotStore:
         }
 
 
+class PersistentRateLimiter:
+    """Sliding window per hashed sender, kept in the bot's SQLite (survives restarts)."""
+
+    def __init__(self, store: "BotStore", limit: int, window: float = 3600) -> None:
+        self.store, self.limit, self.window = store, limit, window
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        return self.store.allow_hit(key, self.limit, self.window, now)
+
+
 class RateLimiter:
-    """In-memory sliding window per hashed sender."""
+    """In-memory sliding window per hashed sender (tests and tools; the bot uses PersistentRateLimiter)."""
 
     MAX_KEYS = 50_000
 
