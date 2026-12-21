@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from pathlib import Path
 
 from rich.console import Console
 
@@ -25,6 +26,8 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     parser.add_argument("--registry", default=None, help="official links YAML (default: the bot's registry)")
     parser.add_argument("--min-risk", type=int, default=40,
                         help="scanned sites below this risk are left out unless reviewed or in a campaign (default: 40)")
+    parser.add_argument("--trends", default=None,
+                        help="the bot's weekly counts file (default: trends.json next to $SHINEEYE_BOT_DB, if it exists)")
     parser.add_argument("--no-files", action="store_true", help="skip screenshots and evidence pack PDFs")
     parser.add_argument("--dry-run", action="store_true", help="show what would be sent; contact nothing")
     parser.add_argument("--json", action="store_true", help="with --dry-run: print the rows as JSON")
@@ -208,6 +211,21 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
                           "dismissals table is missing, apply the latest migration in dashboard/supabase/migrations")
         counts, summary = snap.counts(), summarize()
         stats_only = not counts["domains"] and not counts["sites"] and not args.allow_empty and not snap.dismissed
+
+    trends_file = args.trends or (str(Path(os.environ["SHINEEYE_BOT_DB"]).with_name("trends.json"))
+                                  if os.environ.get("SHINEEYE_BOT_DB") else None)
+    if trends_file and Path(trends_file).is_file():
+        # Only this small file of counts (10 or more, else "fewer than 10"); never the bot's database.
+        from shineeye_hunter.bot.trends import read as read_trends
+        from shineeye_hunter.sync.supabase import push_trends
+
+        try:
+            sent = push_trends(client, read_trends(Path(trends_file)))
+            if sent:
+                console.print(f"trends: {sent} weekly count(s) published")
+        except Exception as exc:
+            console.print(f"[yellow]warning:[/] trends not published ({exc}). If the check_trends table is "
+                          "missing, apply the latest migration in dashboard/supabase/migrations")
 
     ledger_note = update_ledger(args.db, snap, remote_dismissed, client, console)
     if ledger_note:

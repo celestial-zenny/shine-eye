@@ -273,6 +273,16 @@ its database; sites already reported or taken down keep their status. The change
 4. Optional, on the laptop: `python eval/load_test.py` (local process only, about 40 seconds) rewrites
    `eval/load_test.md`.
 
+### B3: what people are checking
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221030000_check_trends.sql`.
+2. Deploy the bot and the hunter as usual. The bot writes `trends.json` next to its database within a
+   minute of the first check; the hunter's sync picks it up from `$SHINEEYE_BOT_DB`'s folder. Nothing
+   to set.
+3. Until the bot is on WhatsApp, `/trends` says there is nothing to show yet. Don't fill it with test
+   data.
+4. Optional: `python eval/privacy_metrics.py` rewrites `eval/privacy_metrics.md` (offline, seconds).
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).

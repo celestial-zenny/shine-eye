@@ -118,19 +118,26 @@ Likelihood and impact are the team's judgement: **L**ow, **M**edium, **H**igh.
 
 ## 5. Privacy metrics
 
-Measured from the code and schema on 11 December 2026.
+Measured on 21 December 2026 by `eval/privacy_metrics.py` (offline, on a throwaway database with the 88
+fabricated messages in `eval/messages.csv`); the full output is `eval/privacy_metrics.md`.
 
 | Metric | Value | Where it is checked |
 | --- | --- | --- |
-| Personal fields stored per bot message | **0** (no phone number, no text, no URL) | `bot/store.py` schema; `tests/test_bot.py` greps the database and logs |
+| Fields written per bot check | **5 tables, counts and keyed hashes only**: `bot_verdicts` (day, verdict, language, count), `bot_category_days` (day, category, count), `bot_senders` (day, sender hash), `bot_rate_hits` (sender hash, time), `bot_seen_messages` (hash of the platform's message id, time) | `eval/privacy_metrics.py`, section 1 |
+| Message text or phone number in the database files | **None found** (the script searches the raw files) | `eval/privacy_metrics.py`; `tests/test_trends.py` |
 | Sender identifier kept | HMAC-SHA256 with a secret salt, cut to **64 bits** | `bot/store.py: hash_sender` |
 | Retention of message content | **None**: processed in memory, then dropped | `bot/service.py` |
-| Retention of page-scan cache | **6 hours**, keyed by SHA-256 of the URL, summary only | `bot/store.py: CACHE_TTL` |
-| Retention of hashed senders and language choices | **Indefinite** (to fix: see residual risk 5) | `bot/store.py` |
-| Bot data published | **0 tables**: sync never reads bot tables | `sync/collect.py`, `tests/test_sync.py` |
+| Retention per table | Sender hashes 30 days, then a plain count; language choice 90 days after last use; rate-limit times 1 day; message-id hashes 2 days; scan cache 6 hours; counts kept | `eval/privacy_metrics.py`, section 2 |
+| Smallest count ever published (k) | **10**: under 10 shows as "fewer than 10". Checked in the bot, again in the sync, again by a database check constraint | `bot/trends.py`, `sync_cli.py`, migration `20261221030000_check_trends.sql` |
+| Share of cells hidden by the threshold | **40%** (4 of 10 weekly cells) when the whole eval set is one week; smallest published count 12 | `eval/privacy_metrics.py`, section 3 |
+| Linking one person across days | Possible **only** for someone holding both the bot database and its salt, for up to 30 days; nothing published allows it | `eval/privacy_metrics.py`, section 4 |
+| Bot data published | **Weekly totals only**, from `trends.json`; the sync never opens the bot's database | `sync_cli.py`, `tests/test_trends.py` |
 | Registrant personal data collected for packs | **0 fields** (registrar, dates and abuse contacts only) | `takedown/lookup.py`, `tests/test_takedown.py` |
 | Requests leaving the machine in the offline demo | **0**: browser DNS disabled, Python sockets off, every request served from local files | `tests/test_demo.py` |
 | Data sent to outside AI services | **0**: CLIP and speech run locally | `clone/embedding.py`, `bot/voice.py` |
+
+The 40% figure is from a small fabricated set. With real traffic most weekly categories should pass 10,
+but a quiet week will show mostly "fewer than 10". That is the intended trade-off.
 
 ## 6. How to reproduce the claims here
 
@@ -138,4 +145,5 @@ Measured from the code and schema on 11 December 2026.
 pytest -q                     # all tests, offline
 shineeye demo                 # the full pipeline on fabricated sites, network off
 python eval/run_eval.py       # the false-alarm and miss figures quoted above
+python eval/privacy_metrics.py  # the privacy figures in section 5
 ```

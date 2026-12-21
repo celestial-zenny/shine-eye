@@ -831,7 +831,8 @@ Supabase Postgres. It is for INEC, fact-checkers, journalists and judges. Citize
 the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" button for that; there is
 no link-checking form on the web. It has four pages: an overview (totals, newest flagged domains, a
 chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
-takedowns (confirmed fakes, their status and evidence pack PDFs) and the official INEC links registry.
+takedowns (confirmed fakes, their status and evidence pack PDFs), the official INEC links registry,
+`/trends` (what people are checking, counts only) and `/verify` (the signed evidence ledger).
 
 `shineeye sync` pushes the local SQLite data there:
 
@@ -852,6 +853,7 @@ shineeye sync
 | `--min-risk` | `40` | Unreviewed scanned sites below this are left out unless they belong to a campaign |
 | `--no-files` | off | Skip screenshot and PDF uploads |
 | `--allow-empty` | off | Allow syncing a database with nothing flagged, which empties the dashboard |
+| `--trends FILE` | `trends.json` beside `$SHINEEYE_BOT_DB`, if it exists | The bot's weekly counts for `/trends` (counts only, re-checked: under 10 goes out as "fewer than 10") |
 
 What gets published, and what doesn't:
 
@@ -865,8 +867,12 @@ What gets published, and what doesn't:
   `shineeye_hunter/data/official_domains.yaml`.
 - Sites a reviewer **rejected** are left out, along with their domain. Official INEC domains are
   never listed as flagged.
-- **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables,
-  never the bot's tables (the bot does not store its scans in the hunter database anyway). Reviewer
+- **What people are checking** (`/trends`): weekly counts per scam category and per bot answer. The
+  bot writes them to `trends.json` beside its database, with any count under 10 already replaced by
+  "fewer than 10"; sync reads only that file, checks the rule again, and the database refuses a number
+  under 10. No message, link, number or picture is ever in it. Measured in `eval/privacy_metrics.md`.
+- **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables
+  and the bot's `trends.json`, never the bot's database (the bot does not store its scans in the hunter database anyway). Reviewer
   names and review notes stay local. URLs lose their query string, fragment and user info, and runs of
   7 or more digits in the path (phone, NIN or BVN numbers in a personalised lure link) become
   `[number]`. The evidence pack PDF itself does name the reviewer who confirmed the site, because it

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from dataclasses import dataclass
+from pathlib import Path
 
 from shineeye_hunter.bot.checker import Checker, PageScanner, RemoteScanner, Verdict
 from shineeye_hunter.bot.config import BotConfig
@@ -29,6 +31,14 @@ class Reply:
     speech: str    # what the voice note says (model voice)
     language: str  # picks the voice
     clips: tuple[str, ...] = ()  # recorded clips that make up the voice note, in order
+
+
+TRENDS_EVERY = 60.0  # seconds between rewrites of the weekly trends file
+
+
+def trends_path(db: str) -> Path:
+    """Publishable weekly counts, next to the bot's database (the hunter's sync reads this file only)."""
+    return Path(db).with_name("trends.json")
 
 
 class Bot:
@@ -61,6 +71,7 @@ class Bot:
         if transcriber is None and config.speech_endpoint and config.speech_key:
             transcriber = SpeechTranscriber(config.speech_endpoint, config.speech_key)
         self.transcriber = transcriber  # voice notes -> text; None = voice notes get "send text or a link"
+        self._trends_written = float("-inf")
 
     def transcribe(self, message: IncomingMessage, language: str | None) -> str:
         """Words in a received voice note; "" when it can't be transcribed. In memory only, never logged."""
@@ -157,6 +168,7 @@ class Bot:
             return plain(command_reply, self.store.get_language(who) or language)
         verdict, reply = self.check(message.text, chosen, screenshot=read_picture)
         self.store.record(who, verdict.verdict, verdict.language)
+        self.record_trends(verdict)
         log.info("checked sender=%s verdict=%s language=%s links=%d",
                  who, verdict.verdict, verdict.language, len(verdict.links))
         # A line not yet translated would be read out in English by this language's voice, which is hard
@@ -175,6 +187,19 @@ class Bot:
         if read_picture:  # say what happened to the picture, after the verdict (text reply only)
             reply = f"{reply}\n🖼️ {self.translations.message(verdict.language, 'screenshot_read')}"
         return Reply(reply, speech, voice_language, clips)
+
+    def record_trends(self, verdict) -> None:
+        """Count the message's categories (never its text), and refresh the publishable weekly file."""
+        from shineeye_hunter.bot import trends
+
+        try:
+            self.store.record_categories(trends.categories(verdict))
+            now = time.monotonic()
+            if now - self._trends_written >= TRENDS_EVERY:
+                self._trends_written = now
+                trends.write_atomically(trends_path(self.config.db), trends.weekly(self.store.trend_rows()))
+        except Exception as exc:  # counting must never stop a reply
+            log.error("could not update trends: %s", type(exc).__name__)
 
     def with_notice(self, reply: Reply) -> Reply:
         """SHINEEYE_NOTICE, the operator's one line of election-week news, goes under every text reply."""

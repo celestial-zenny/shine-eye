@@ -48,9 +48,10 @@ class FakeSupabase:
         if path.startswith("/rest/v1/"):
             table = self.tables.setdefault(path.removeprefix("/rest/v1/"), {})
             if request.method == "POST" and "on_conflict" in query:
-                key = query["on_conflict"][0]
+                cols = query["on_conflict"][0].split(",")
                 for row in json.loads(request.content):
-                    table[row[key]] = {**table.get(row[key], {}), **row}
+                    k = row[cols[0]] if len(cols) == 1 else tuple(row[c] for c in cols)
+                    table[k] = {**table.get(k, {}), **row}
                 return httpx.Response(201)
             if request.method == "POST":
                 row = json.loads(request.content)
