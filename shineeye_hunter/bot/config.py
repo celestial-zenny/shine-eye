@@ -58,6 +58,8 @@ class BotConfig:
     live_fetch: bool = False
     max_queue: int = 200        # SHINEEYE_BOT_MAX_QUEUE: messages being worked on; over it, a short "busy" text reply
     notice: str = ""            # SHINEEYE_NOTICE: one line added to every reply (election-week news); empty = none
+    telegram_token: str = field(default="", repr=False)   # TELEGRAM_BOT_TOKEN: empty = no Telegram channel
+    telegram_secret: str = field(default="", repr=False)  # TELEGRAM_WEBHOOK_SECRET: checked on every POST /telegram
 
     def __post_init__(self) -> None:
         if not self.live_fetch:
@@ -75,7 +77,8 @@ class BotConfig:
                 f"db={self.db!r}, live_fetch={self.live_fetch}, scan={self.scan}, embedder={self.embedder!r}, reply_mode={self.reply_mode!r}, "
                 f"ocr={bool(self.ocr_endpoint and self.ocr_key)}, "
                 f"transcribe={bool(self.speech_endpoint and self.speech_key)}, "
-                f"scanner={'remote' if self.scanner_url else 'local'})")
+                f"scanner={'remote' if self.scanner_url else 'local'}, "
+                f"telegram={bool(self.telegram_token and self.telegram_secret)})")
 
     @classmethod
     def from_env(cls) -> "BotConfig":
@@ -111,6 +114,8 @@ class BotConfig:
             live_fetch=_flag("SHINEEYE_LIVE_FETCH", False),
             max_queue=max(1, int(env.get("SHINEEYE_BOT_MAX_QUEUE", "200"))),
             notice=" ".join(env.get("SHINEEYE_NOTICE", "").split())[:300],
+            telegram_token=env.get("TELEGRAM_BOT_TOKEN", "").strip(),
+            telegram_secret=env.get("TELEGRAM_WEBHOOK_SECRET", "").strip(),
         )
 
     def describe_fetch(self) -> str:
