@@ -8,6 +8,21 @@ Live dashboard on Microsoft Azure: https://shineeye-dashboard.yellowbeach-bbd459
 
 Copy on Vercel: https://shine-eye-ng.vercel.app
 
+## Try it in a minute
+
+| What | How |
+| --- | --- |
+| See confirmed fakes, takedowns and campaigns | Open the [dashboard](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io). Addresses nobody has confirmed yet are masked (`ine•••.org`). |
+| Check a link in your browser | [`/check`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/check) scores the address on your device and sends nothing. |
+| See how often it is wrong | [`/accuracy`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/accuracy): frozen test results with their margins of error, and live reviewed counts. |
+| Verify the evidence chain | [`/verify`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/verify), or `shineeye ledger verify` on a copy. |
+| Run the whole chain offline | `pip install -e . && shineeye demo` (fabricated sites, no network). |
+| Ask the bot, offline | `shineeye bot --simulate "Pay N2,500 at inec-pvc-portal.example to collect your PVC" --no-scan` |
+
+The WhatsApp and Telegram bots are built and tested, but not yet connected to a live number or bot
+account (see [`docs/HANDOVER.md`](docs/HANDOVER.md)), so try the bot with `--simulate` for now. How we
+meet each rule is in [`docs/submission/`](docs/submission/README.md).
+
 ## The problem
 
 Scam sites copy INEC to collect PVC details, charge "registration fees" or recruit fake ad-hoc
