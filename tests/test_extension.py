@@ -30,6 +30,13 @@ def test_rules_js_is_generated_from_the_python_scorer():
         "extension/rules.js is out of date: run python extension/build_rules.py"
 
 
+def test_dashboard_check_page_uses_the_extension_scorer_unchanged():
+    copy = EXT.parent / "dashboard" / "lib" / "linkcheck"
+    for name in ("rules.js", "scorer.js", "punycode.js"):
+        assert (copy / name).read_bytes() == (EXT / name).read_bytes(), \
+            f"dashboard/lib/linkcheck/{name} differs from the extension's: run python extension/build_rules.py"
+
+
 def test_manifest_asks_for_little_and_loads_nothing_remote():
     manifest = json.loads((EXT / "manifest.json").read_text())
     assert manifest["manifest_version"] == 3

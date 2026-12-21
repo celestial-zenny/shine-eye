@@ -18,8 +18,8 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | B4 | Persistent rate limits, overload reply, load test, runbook | 2 | merged (#68) |
 | B3 | Privacy metrics and forwarding board | 2 | merged (#69) |
 | C4 | Telegram channel | 3 | merged (#70); off until enableTelegram=true |
-| C1 | "Spot the fake" trainer | 3 | merged (this PR) |
-| C5 | In-browser link checker `/check` | 3 | todo |
+| C1 | "Spot the fake" trainer | 3 | merged (#71) |
+| C5 | In-browser link checker `/check` | 3 | merged (this PR) |
 | C2 | Signed official list and official-domain watch | 3 | todo |
 | C3 | Lookalike watchlist and fewer false alarms | 3 | todo |
 | C6 | Honest accuracy page | 3 | todo |

@@ -318,6 +318,12 @@ its database; sites already reported or taken down keep their status. The change
    and `shineeye trainer export`, and commit both files. Keep every example made up, and never name a
    party or candidate.
 
+### C5: check a link in the browser (`/check`)
+
+1. Deploy the dashboard as usual. Nothing to set.
+2. After any change to the scorer or the official list, run `python extension/build_rules.py`. It rewrites
+   the extension's rules and copies the scorer into `dashboard/lib/linkcheck/`; the tests fail if you forget.
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).

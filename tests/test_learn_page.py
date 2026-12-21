@@ -1,4 +1,4 @@
-"""The dashboard's /learn trainer, in a real browser against `next start`: it sends nothing.
+"""The dashboard's /learn trainer and /check page, in a real browser against `next start`: they send nothing.
 
 Needs a production build (`cd dashboard && npm run build`) and Playwright's Chromium; skipped otherwise.
 """
@@ -80,5 +80,38 @@ def test_a_full_round_makes_no_requests(server):
             assert requests == [], requests
             best = page.evaluate("() => window.localStorage.getItem('shineeye-learn-best')")
             assert best and "polling_staff" in best
+        finally:
+            browser.close()
+
+
+def test_check_page_scores_in_the_browser_without_requests(server):
+    from playwright.sync_api import sync_playwright
+
+    with urllib.request.urlopen(f"{server}/check") as r:
+        assert "connect-src 'none'" in r.headers["Content-Security-Policy"]
+        assert "Under 18? Do this with a parent, guardian or teacher." in r.read().decode()
+    launch = {"headless": True}
+    if os.environ.get("SHINEEYE_CHROMIUM_PATH"):
+        launch["executable_path"] = os.environ["SHINEEYE_CHROMIUM_PATH"]
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**launch)
+        try:
+            page = browser.new_page()
+            requests = []
+            page.on("request", lambda req: requests.append(req.url))
+            page.goto(f"{server}/check", wait_until="networkidle")
+            requests.clear()
+            box = page.get_by_label("Paste a link")
+            box.fill("Pay now: https://inecnigeria.org.verify-ng.xyz/pay and see cvr.inecnigeria.org or example.com")
+            page.get_by_role("button", name="Check", exact=True).click()
+            page.wait_for_timeout(300)
+            text = page.locator(".checker").inner_text()
+            assert "Dangerous: likely a fake INEC website" in text
+            assert "Official INEC website" in text
+            assert "No warning signs found. That does not mean it is safe." in text
+            assert page.url.endswith("/check")  # the form never submitted
+            # Only the page's own static files may load (a font used by the result); nothing carries the text.
+            assert all(u.startswith(f"{server}/_next/static/") for u in requests), requests
+            assert not any(word in u for u in requests for word in ("verify-ng", "inecnigeria", "example.com", "pay"))
         finally:
             browser.close()

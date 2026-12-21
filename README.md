@@ -877,11 +877,12 @@ it again. The daily git anchor limits that to the time since the last anchor.
 
 The public dashboard in [`dashboard/`](dashboard/README.md) is a Next.js app on Vercel that reads from
 Supabase Postgres. It is for INEC, fact-checkers, journalists and judges. Citizens check links through
-the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" button for that; there is
-no link-checking form on the web. It has four pages: an overview (totals, newest flagged domains, a
+the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" button for that. The one
+form on the web, `/check`, scores addresses in the visitor's own browser with the extension's scorer
+and sends nothing (CSP `connect-src 'none'`; it never opens the page). Its pages: an overview (totals, newest flagged domains, a
 chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
 takedowns (confirmed fakes, their status and evidence pack PDFs), the official INEC links registry,
-`/trends` (what people are checking, counts only), `/learn` (the "Spot the fake" trainer, which runs
+`/check` (address check in the browser), `/trends` (what people are checking, counts only), `/learn` (the "Spot the fake" trainer, which runs
 in the browser and sends nothing) and `/verify` (the signed evidence ledger).
 
 `shineeye sync` pushes the local SQLite data there:
