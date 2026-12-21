@@ -770,6 +770,32 @@ shineeye bot --simulate quiz --answers 1,2,2,1,2          # play a round in the 
 shineeye trainer kit --audience voter --out kit.pdf       # printable kit (needs Chromium)
 ```
 
+## Signed official list and the official-domain watch: `shineeye registry`
+
+The dashboard serves the official list at `/registry.json`, built from `official_domains.yaml` with no
+timestamp (the same list always gives the same bytes). Next to it, `/registry.json.sig` is an Ed25519
+signature over those bytes. The signing key is separate from the ledger key; the public keys are in
+`registry/keys`. `tests/test_registry.py` fails when the published file differs from the YAML, the
+extension or `/check`, or when a committed signature no longer matches. So a changed list can't ship
+with a stale signature.
+
+```bash
+shineeye registry verify https://<dashboard>/registry.json   # signature and domains; refuses INEC hosts
+shineeye registry build                                       # after editing official_domains.yaml
+read -rs SHINEEYE_REGISTRY_SIGNING_KEY && export SHINEEYE_REGISTRY_SIGNING_KEY
+shineeye registry sign                                        # writes registry.json.sig; commit both
+```
+
+This is our list, not INEC's. [`docs/proposals/inec-verify-json.md`](docs/proposals/inec-verify-json.md)
+describes a file INEC could publish at `https://inecnigeria.org/.well-known/inec-official.json`.
+
+**Official-domain watch.** The hunter also records every certificate in the public CT feed for a name
+under an official INEC domain: the name, the issuer (when the feed gives it; the domains-only feed does
+not) and when it was first and last seen. A name that is not on the official list, or a changed issuer,
+raises an alert and an `official_cert_seen` ledger entry. `shineeye sync` sends the alerts to the
+`/review` page, for reviewers only. ShineEye never resolves, opens or tests these hosts; a reviewer
+decides whether to tell INEC (iccc@inec.gov.ng).
+
 ## Takedown evidence packs: `shineeye takedown`
 
 When a team member confirms that a flagged site is a fake, ShineEye builds an

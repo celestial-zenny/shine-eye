@@ -40,8 +40,12 @@ test("a reviewer's requests carry their own token, never a service key", async (
   const state = await loadReview(cfg, "user-token", fakeFetch({
     "/rest/v1/rpc/reviewer_pseudonym": "R2", "/rest/v1/sites": [], "/rest/v1/domains": [],
     "/rest/v1/review_actions": [], "/rest/v1/dismissals": [],
+    "/rest/v1/official_cert_alerts": [{ id: 1, name: "new.inecnigeria.org", kind: "new_name", issuer: "Example CA",
+      previous_issuer: null, seen_at: "2026-12-21T10:00:00Z" }],
   }, calls));
   assert.equal(state.kind, "reviewer");
+  assert.equal(state.kind === "reviewer" && state.certAlerts.length, 1);
+  assert.ok(calls.some((c) => c.url.includes("/rest/v1/official_cert_alerts")));
   for (const call of calls) {
     const headers = call.init?.headers as Record<string, string>;
     assert.equal(headers.Authorization, "Bearer user-token");
@@ -85,4 +89,14 @@ test("actions: the database fills in the reviewer; dismiss records, then removes
   assert.match(calls[1].url, /dismissals\?on_conflict=domain$/);
   assert.equal(calls[2].init?.method, "DELETE");
   assert.match(calls[2].url, /domains\?domain=eq\.inec-pvc\.example&source=eq\.certstream$/);
+});
+
+test("a project without the alerts table still loads the review page", async () => {
+  const state = await loadReview(cfg, "user-token", fakeFetch({
+    "/rest/v1/rpc/reviewer_pseudonym": "R1", "/rest/v1/sites": [], "/rest/v1/domains": [],
+    "/rest/v1/review_actions": [], "/rest/v1/dismissals": [],
+    "/rest/v1/official_cert_alerts": new Response("missing", { status: 404 }),
+  }));
+  assert.equal(state.kind, "reviewer");
+  assert.deepEqual(state.kind === "reviewer" && state.certAlerts, []);
 });
