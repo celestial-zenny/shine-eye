@@ -95,6 +95,6 @@ electoral deployment**. It must not be used to make or automate decisions about 
 or people during an election without the conditions in section 5 being met, and without the agreement
 of the Independent National Electoral Commission.
 
-Team representative: ______________________ (Zenny, team lead)
+Team representative: ______________________ (Ekuma Kelechi Azubuike, team lead)
 
 Date: ______________________

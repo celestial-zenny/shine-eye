@@ -20,7 +20,7 @@ The Vercel copy of the dashboard can stay up as a backup.
 | Part | Today | On Azure |
 | --- | --- | --- |
 | WhatsApp bot (FastAPI webhook) | Not running publicly | Container App `shineeye-bot`, always on, public HTTPS |
-| Hunter (certstream watcher) | Zenny's laptop + Docker | Container App `shineeye-hunter`, always on, no public access, with its own certstream feed as a sidecar |
+| Hunter (certstream watcher) | A team laptop + Docker (before 18 Dec) | Container App `shineeye-hunter`, always on, no public access, with its own certstream feed as a sidecar |
 | Sync to the dashboard | By hand on the laptop | Inside the hunter, every 10 minutes |
 | Page scans for the bot | Inside the bot | Container App `shineeye-scanner` (`separateScanner`, on in `main.bicepparam`): internal-only HTTPS, no secrets, no Key Vault, no data volume, its own pull-only identity. The bot sends it `POST /scan` |
 | Scans, takedown packs | Laptop | Same image, run on demand with `az containerapp exec` |

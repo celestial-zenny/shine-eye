@@ -54,7 +54,7 @@ read -rs SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY SUPABASE_
 shineeye hits list --remote
 ```
 ```bash
-shineeye hits dismiss --remote ineco2.example --reviewer Zenny --note "why it is not a fake"
+shineeye hits dismiss --remote ineco2.example --reviewer R1 --note "why it is not a fake"
 ```
 
 Look at each address before dismissing it. Open it only in a browser you don't mind, never
@@ -121,19 +121,37 @@ Commit, push, and redeploy (the steps above). `voices/README.md` has the details
 
 ## Still to do
 
-1. Rotate the Supabase secret key (Supabase, Project Settings, API keys), then set the new one in
-   Key Vault and restart the hunter (`docs/azure.md` 2.3 and 2.7).
-2. Submit the repo URL and the Azure dashboard URL when the organisers share the link. The
-   submission documents are in `docs/submission/`.
-3. Get the Meta WhatsApp test number, then follow `docs/azure.md` 2.6 to connect the bot.
-4. Sign the safety document in `docs/submission/SAFETY_AND_LIMITATIONS.md`.
-5. Have native speakers check the Hausa and Efik text.
-6. Record the demo video if the team reaches the final.
-7. Build the review page, so flags can be dismissed from a browser. It must sit behind a login,
-   and it has to send dismissals to the hunter's sync (as `--remote` does), not only edit Supabase,
-   or the next sync puts them back.
-8. Feature briefs for what to build next are in `docs/briefs/`.
-9. Delete old branches on GitHub (Branches page, the bin icon) once their pull requests are merged.
+The build plan for 21 December and the status of each item are in
+[`docs/SPRINT_PLAN.md`](SPRINT_PLAN.md). The deploy steps for what was merged that day are added
+below as each item lands.
+
+## Only Ekuma can do these
+
+Do 2 and 4 first: the build work wires these keys in, and uses fakes until they exist.
+
+- [ ] 1. Rotate the Supabase secret key (Supabase, Project Settings, API keys), then set the new one
+  in Key Vault and restart the hunter (`docs/azure.md` 2.3 and 2.7).
+- [ ] 2. Generate the ledger and registry signing keys on the laptop and put them in Key Vault with
+  `read -rs`. Commit only the public keys.
+- [ ] 3. Make the repo public once the history secret scan is clean (`SECURITY.md`, CI job
+  `gitleaks`), then set the repo homepage to the Azure dashboard URL.
+- [ ] 4. Create the Telegram bot with @BotFather, put the token and webhook secret in Key Vault,
+  then set the webhook.
+- [ ] 5. Keep trying the Meta business portfolio and test number. WhatsApp stays the main channel.
+- [ ] 6. Ask in writing (Slack thread, comms@risenetworks.org, and the mentor from 22 Dec): is
+  passive certificate-log monitoring of public data acceptable under the Track 4 rules? Is optional
+  RDAP allowed? Can they register `Microsoft.CognitiveServices`? Keep the answers in
+  `docs/submission/`.
+- [ ] 7. Add reviewer emails in Supabase, and pick a second reviewer from the team for the
+  two-person rule.
+- [ ] 8. Review the waiting flags.
+- [ ] 9. Collect the remaining voice clips, with written consent only, and have native speakers
+  review the Hausa and Efik text and the trainer items.
+- [ ] 10. Sign `docs/submission/SAFETY_AND_LIMITATIONS.md`.
+- [ ] 11. Deploy everything merged on 21 Dec with the ordered list in this file.
+- [ ] 12. Submit on 7 Jan (deadline Fri 8 Jan): repo URL and Azure dashboard URL.
+- [ ] Record the demo video if the team reaches the final.
+- [ ] Delete old branches on GitHub (Branches page, the bin icon) once their pull requests are merged.
 
 ## Rules the project keeps
 
