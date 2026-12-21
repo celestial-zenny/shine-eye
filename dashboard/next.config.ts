@@ -25,7 +25,7 @@ const policy = (formAction: string, connect = "'self'") => [
 // Only the private /review page has forms (posted back to this site).
 const csp = policy("'none'");
 const reviewCsp = policy("'self'");
-// The trainer runs entirely in the browser and must never send anything: no fetch, no beacon.
+// The trainer and the link checker run entirely in the browser and must never send anything.
 const learnCsp = policy("'none'", "'none'");
 
 const nextConfig: NextConfig = {
@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
       { source: "/((?!review).*)", headers: withCsp(csp) },
       // Listed after the catch-all so its policy wins for these paths.
       { source: "/learn", headers: withCsp(learnCsp) },
+      { source: "/check", headers: withCsp(learnCsp) },
       { source: "/learn/:path*", headers: withCsp(learnCsp) },
       {
         source: "/review",

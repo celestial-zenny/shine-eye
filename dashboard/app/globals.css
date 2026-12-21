@@ -474,3 +474,15 @@ details[open] > summary { margin-bottom: 0.25rem; }
 .learn-ask { font-weight: 700; }
 .learn-feedback { border-top: 1px solid var(--line); margin-top: 0.75rem; padding-top: 0.5rem; }
 .learn-cell { font-weight: 400; max-width: 28rem; overflow-wrap: anywhere; }
+
+/* Check a link */
+.checker label { display: block; font-weight: 700; margin-bottom: 0.35rem; }
+.checker textarea { width: 100%; max-width: 40rem; font: inherit; padding: 0.5rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: transparent; color: inherit; }
+.checker button { font: inherit; min-height: 44px; padding: 0.5rem 1.25rem; margin: 0.5rem 0 1rem; border: 0;
+  border-radius: var(--radius); background: var(--cta-bg); color: var(--cta-ink); font-weight: 700; cursor: pointer; }
+.check-result { border: 2px solid var(--line); border-radius: var(--radius); padding: 0.5rem 1rem; margin: 0.75rem 0; max-width: 40rem; }
+.check-result h2 { font-size: 1.1rem; margin: 0.25rem 0; }
+.check-official { border-color: #2e7d4f; }
+.check-danger { border-color: #b3261e; }
+.check-caution { border-color: #b26a00; }
