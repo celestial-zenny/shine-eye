@@ -2,18 +2,27 @@
 
 The public view of ShineEye's detection work, for INEC, fact-checkers, journalists and hackathon
 judges. Citizens check links through the WhatsApp bot. Every page has a "Check a link on WhatsApp"
-button for that, and there is no link-checking form on the web.
+button for that. `/check` also checks an address in the visitor's own browser, with the extension's
+scorer copied byte for byte into `lib/linkcheck/` by `python extension/build_rules.py`. It sends nothing
+(CSP `connect-src 'none'`) and never opens the page, and "no signs found" is never called safe.
 
 | Page | Shows |
 | --- | --- |
 | `/` Overview | Flagged domains, confirmed fakes, campaigns and sites taken down; newest flagged domains; new flagged domains per day (last 30 days, Nigerian time) |
 | `/campaigns` | Groups of sites built from one phishing kit, with confidence and shared signals |
 | `/campaigns/C<id>` | Member sites with screenshot, status, risk and kit fingerprint; the links between them |
-| `/takedowns` | Sites a team member confirmed as fake: confirmed / reported / taken down, and the evidence pack PDF |
+| `/takedowns` | Sites two team members confirmed as fake: confirmed / reported / taken down, and the evidence pack PDF |
 | `/official-links` | The official INEC links registry the bot trusts, including whether each has been confirmed on INEC's site yet |
+| `/check` | Paste a link or message: each address is scored in the browser (official, dangerous, suspicious, or "no warning signs found", which is never called safe). Sends nothing |
+| `/learn` | "Spot the fake": 5 real-or-fake questions per group, in the browser, English or Pidgin. Sends nothing; best score in `localStorage` |
+| `/learn/results` | Per question: answers and share right from the WhatsApp quiz, "fewer than 10" under 10 answers |
+| `/trends` | What people are checking: weekly counts per scam category and bot answer, "fewer than 10" under 10 |
+| `/verify` | The newest signed checkpoint of the evidence ledger, and how to check a pack against it |
+| `/review` | Private, reviewers only (email code sign-in): confirm, reject and dismiss. Not in the sitemap, blocked in robots.txt |
 
 Data comes from Supabase Postgres, which `shineeye sync` fills from the local SQLite database (see the
-main README). The dashboard only reads.
+main README). Public pages only read. `/review` writes, with the signed-in reviewer's own token and
+row level security, into queues the hunter's sync applies (see the main README).
 
 ## Privacy and safety
 

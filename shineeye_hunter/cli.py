@@ -98,6 +98,9 @@ def run_test_mode(console: Console) -> int:
 
 async def hunt(args: argparse.Namespace, console: Console) -> None:
     store = HitStore(args.db)
+    from shineeye_hunter.official_watch import OfficialCertWatch, official_parent
+
+    watch = OfficialCertWatch(store.conn, ledger_db=args.db)
     # Daily totals for the dashboard, from the live feed only: a file of test domains is not "checked today".
     stats = None if args.input else DayStats(store.conn)
     recent: OrderedDict[str, None] = OrderedDict()  # cert renewals repeat a lot
@@ -121,6 +124,11 @@ async def hunt(args: argparse.Namespace, console: Console) -> None:
                 if processed % 500 == 0:
                     spinner.update(f"{processed:,} domains scanned, {flagged} flagged")
                 key = domain.lower()
+                if official_parent(key) is not None:
+                    # Certificates for INEC's own names: recorded, never resolved or opened.
+                    alert = watch.observe(key, getattr(domain, "issuer", None))
+                    if alert:
+                        status(f"official-domain alert for reviewers: {alert['kind']} {alert['name']}")
                 if key in recent:
                     continue
                 recent[key] = None
@@ -182,6 +190,18 @@ def main(argv: list[str] | None = None) -> int:
         from shineeye_hunter import sync_cli
 
         return sync_cli.main(argv[1:])
+    if argv and argv[0] == "registry":
+        from shineeye_hunter import registry_cli
+
+        return registry_cli.main(argv[1:])
+    if argv and argv[0] == "trainer":
+        from shineeye_hunter import trainer_cli
+
+        return trainer_cli.main(argv[1:])
+    if argv and argv[0] == "ledger":
+        from shineeye_hunter import ledger_cli
+
+        return ledger_cli.main(argv[1:])
     if argv and argv[0] == "hits":
         from shineeye_hunter import hits_cli
 

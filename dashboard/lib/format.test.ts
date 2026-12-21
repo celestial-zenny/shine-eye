@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  compareToOfficial, fillDays, formatDate, formatDateTime, formatTime, hostAndPath, plural, storageUrl, summarizeHunter, whatsappLink,
+  compareToOfficial, fillDays, formatDate, formatDateTime, formatTime, hostAndPath, plural, storageUrl, summarizeHunter, telegramLink, whatsappLink,
 } from "./format.ts";
 
 test("whatsappLink accepts international numbers only", () => {
@@ -122,4 +122,14 @@ test("summarizeHunter totals the last 7 Lagos days and spots a silent hunter", (
 
 test("formatTime shows Lagos time", () => {
   assert.equal(formatTime("2026-12-18T13:35:00Z"), "14:35 WAT");
+});
+
+test("telegramLink accepts bot usernames only", () => {
+  assert.equal(telegramLink("@ShineEyeCheckBot"), "https://t.me/ShineEyeCheckBot");
+  assert.equal(telegramLink("shineeye_bot"), "https://t.me/shineeye_bot");
+  assert.equal(telegramLink(""), null);
+  assert.equal(telegramLink(undefined), null);
+  assert.equal(telegramLink("someperson"), null); // not a bot name
+  assert.equal(telegramLink("https://evil.test/bot"), null);
+  assert.equal(telegramLink("1abcbot"), null);
 });

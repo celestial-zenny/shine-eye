@@ -135,7 +135,8 @@ How to work in this repo from a cloud session (learned the hard way):
   `dashboard/supabase/migrations/` (RLS: anon read-only, views `dashboard_counts` and
   `detections_daily` in Lagos time, public `evidence` bucket). Pages: overview, campaigns + detail,
   takedowns, official links. "Check a link on WhatsApp" wa.me button on every page
-  (`SHINEEYE_WHATSAPP_NUMBER`), no web form. Server-rendered with 60 s ISR, anon key server-side
+  (`SHINEEYE_WHATSAPP_NUMBER`). The only form is `/check`, which scores addresses in the browser and
+  sends nothing (CSP `connect-src 'none'`). Server-rendered with 60 s ISR, anon key server-side
   only, suspect domains defanged and never linked, self-hosted Noto Sans, no analytics, strict CSP,
   plain `globals.css` with tokens for the designer. Never show anything about bot users.
   Design (2026-12-12 pass, see `dashboard/README.md` Design): the overview centrepiece is a letter-box

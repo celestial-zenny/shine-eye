@@ -43,7 +43,14 @@ export ACR=$(az deployment group show -g "$RG" -n shineeye --query properties.ou
 
 If `az` says the token expired, run `az login` again.
 
-## Reviewing flags (until the review page is built)
+## Reviewing flags
+
+From any browser, phone included: `/review` on the dashboard (sign in with your email; set up in
+"B2" below). A site is a confirmed fake only after **two different reviewers** confirm it; one
+reviewer can reject it. Actions on the page are applied by the hunter's next sync (10 minutes).
+
+From the laptop, the same rules: `shineeye takedown review 7 --confirm --reviewer R1`, and a second
+person runs it with `--reviewer R2`. The terminal route for dismissing still works:
 
 Load the Supabase key without it showing on screen (paste it, press Enter):
 
@@ -189,6 +196,155 @@ the only match was a public Azure role ID, allowlisted in `.gitleaks.toml`). CI 
    Expected: log lines about connected CT logs, no "image pull" errors. (If the container is named
    differently, `az containerapp show -g "$RG" -n shineeye-hunter --query "properties.template.containers[].name"`
    lists the names.)
+
+### B1: evidence ledger
+
+The hunter now keeps a hash-chained ledger of every flag, review, pack and status change in its own
+SQLite file. It works with no setup; these steps add the signatures.
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221010000_ledger_checkpoints.sql`.
+2. On the laptop, make the signing key (it prints only the public key id):
+
+   ```bash
+   shineeye ledger keygen --private-out ~/shineeye-ledger.key
+   ```
+
+   This writes `ledger/keys/<key_id>.pub`. Commit that file (`git add ledger/keys && git commit -m
+   "Ledger: public key" && git push`, or through a pull request).
+3. Put the private key in Key Vault, then keep the laptop copy somewhere offline (a USB stick), not in
+   the repo folder:
+
+   ```bash
+   export KV=$(az deployment group show -g "$RG" -n shineeye --query properties.outputs.keyVaultName.value -o tsv)
+   ```
+   ```bash
+   az keyvault secret set --vault-name "$KV" --name shineeye-ledger-signing-key --file ~/shineeye-ledger.key --output none
+   ```
+4. Deploy with `signLedger=true` added to the `az deployment group create` line in "Updating Azure
+   after a change". Check after the next sync (10 minutes) that the dashboard's `/verify` page shows a
+   checkpoint.
+5. The `ledger-anchor` workflow runs daily at 07:41 Lagos time with the `SUPABASE_URL` and
+   `SUPABASE_ANON_KEY` repository secrets the keep-alive workflow already uses. To try it now:
+   **Actions**, **ledger-anchor**, **Run workflow**. A new file appears in `ledger/checkpoints/`.
+6. Reviewers: from now on pass `--reviewer R1` (or your name, which is turned into `R1` and kept only
+   in `reviewers.local.json` next to the database). Keep that file private.
+
+Rotating the key: run step 2 again with a new file name, commit the new `.pub`, replace the Key Vault
+secret, redeploy. Keep the old `.pub` file: old checkpoints are checked with it.
+
+### B2: review page with two-person confirmation
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221020000_review.sql`.
+2. Add yourself as lead, and each reviewer (SQL editor; use your real emails, R-numbers in order):
+
+   ```sql
+   insert into reviewers (email, pseudonym, role) values ('lead-email-here', 'R1', 'lead');
+   insert into reviewers (email, pseudonym, role) values ('second-reviewer-email', 'R2', 'reviewer');
+   ```
+
+   Use the same R-number a person already uses with `--reviewer` on the laptop.
+3. Supabase, **Authentication**, **Users**, **Add user**, **Send invitation**, for each reviewer email.
+   The page never creates accounts, so only invited people can get a sign-in code.
+4. Supabase, **Authentication**, **Emails**, **Magic Link** template: add the line
+   `Your ShineEye sign-in code: {{ .Token }}` and save. (The page asks for this code; it never
+   uses the link.)
+5. Deploy the dashboard and the hunter (the commands in "Updating Azure after a change").
+6. Check: open `/review` signed out (a sign-in form, no data). Sign in, confirm a test site, wait for
+   the hunter's sync, and see "1 of 2". `shineeye ledger verify` on the laptop's copy, or the hunter's
+   log line `review page: R1 confirmed site #N (1 of 2)`.
+
+Sites that one person confirmed before today go back to "1 of 2" the first time the new hunter opens
+its database; sites already reported or taken down keep their status. The change is in the ledger.
+
+### B4: election-week resilience
+
+1. Deploy the bot as usual. Nothing else is needed: the bot's database gains two tables on start, and
+   `botMaxQueue` (200) and `botNotice` (empty) have safe defaults.
+   After the deploy, check the bot's log for "database is locked" or "disk I/O error". The bot's
+   database is on the Azure file share, and WAL mode needs its shared-memory file to behave there. If
+   either error shows, turn WAL off and restart:
+
+   ```bash
+   az containerapp update -g "$RG" -n shineeye-bot --set-env-vars SHINEEYE_BOT_WAL=0
+   ```
+2. Read `docs/runbooks/election-week.md` and fill in the rota names before the election week.
+3. To put a line under every reply (only INEC's own news), add `botNotice="..."` to the deploy command,
+   or for a quick change see the runbook's "The switches".
+4. Optional, on the laptop: `python eval/load_test.py` (local process only, about 40 seconds) rewrites
+   `eval/load_test.md`.
+
+### B3: what people are checking
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221030000_check_trends.sql`.
+2. Deploy the bot and the hunter as usual. The bot writes `trends.json` next to its database within a
+   minute of the first check; the hunter's sync picks it up from `$SHINEEYE_BOT_DB`'s folder. Nothing
+   to set.
+3. Until the bot is on WhatsApp, `/trends` says there is nothing to show yet. Don't fill it with test
+   data.
+4. Optional: `python eval/privacy_metrics.py` rewrites `eval/privacy_metrics.md` (offline, seconds).
+
+### C4: Telegram channel (optional, off by default)
+
+1. On your phone, open Telegram, message @BotFather, send `/newbot`, and pick a username ending in `bot`.
+   Keep the token it gives you out of chat and screenshots.
+2. Put the two secrets in Key Vault (the token typed, never pasted into a file):
+
+   ```bash
+   read -rs TG_TOKEN
+   az keyvault secret set --vault-name "$KV" -n shineeye-telegram-bot-token --value "$TG_TOKEN" -o none
+   az keyvault secret set --vault-name "$KV" -n shineeye-telegram-webhook-secret --value "$(openssl rand -hex 32)" -o none
+   unset TG_TOKEN
+   ```
+3. Deploy with `enableTelegram=true telegramUsername=<the bot username>` added to the usual deploy command.
+4. Point Telegram at the bot (once). On the laptop:
+
+   ```bash
+   read -rs TELEGRAM_BOT_TOKEN && export TELEGRAM_BOT_TOKEN
+   export TELEGRAM_WEBHOOK_SECRET=$(az keyvault secret show --vault-name "$KV" -n shineeye-telegram-webhook-secret --query value -o tsv)
+   shineeye bot --set-telegram-webhook "https://$(az containerapp show -g "$RG" -n shineeye-bot --query properties.configuration.ingress.fqdn -o tsv)/telegram"
+   unset TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET
+   ```
+5. Send the bot `/start`, then a fabricated scam message. You should get a voice note and a text reply.
+
+### C1: "Spot the fake" trainer
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221040000_trainer_results.sql`.
+2. Deploy the bot, the hunter and the dashboard as usual. Nothing to set: `quiz` works in the bot at once,
+   `/learn` is a static page, and the sync publishes `trainer.json` when the bot has written one.
+3. Try it: send `quiz` to the bot and answer five questions, or on the laptop
+   `shineeye bot --simulate quiz --answers 1,2,2,1,2`.
+4. For a workshop, print a kit: `shineeye trainer kit --audience corps_member --out corps-kit.pdf`.
+5. To change a lesson: edit `shineeye_hunter/trainer/data/lessons.yaml`, run `shineeye trainer check`
+   and `shineeye trainer export`, and commit both files. Keep every example made up, and never name a
+   party or candidate.
+
+### C5: check a link in the browser (`/check`)
+
+1. Deploy the dashboard as usual. Nothing to set.
+2. After any change to the scorer or the official list, run `python extension/build_rules.py`. It rewrites
+   the extension's rules and copies the scorer into `dashboard/lib/linkcheck/`; the tests fail if you forget.
+
+### C2: signed official list and the official-domain watch
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221050000_official_cert_alerts.sql`.
+2. Deploy the hunter and the dashboard as usual. `/registry.json` is live at once (unsigned), and the
+   hunter starts recording certificates for INEC names. Alerts show on `/review` after the next sync.
+3. Sign the list, once, on the laptop. The private key stays on the laptop (or a USB stick), never in
+   the repository or on Azure:
+
+   ```bash
+   shineeye registry keygen --private-out ~/shineeye-registry.key
+   export SHINEEYE_REGISTRY_SIGNING_KEY=$(cat ~/shineeye-registry.key)
+   shineeye registry sign
+   unset SHINEEYE_REGISTRY_SIGNING_KEY
+   git add registry/keys dashboard/public/registry.json dashboard/public/registry.json.sig
+   git commit -m "Sign the official list"
+   ```
+   After every change to `official_domains.yaml`, run `shineeye registry build`, then sign again; CI
+   fails until you do.
+4. Check it: `shineeye registry verify https://<dashboard>/registry.json` should say "signature OK".
+5. An alert on `/review` is not proof of anything. Look at it, and if a name or issuer looks wrong, email
+   iccc@inec.gov.ng with the name and time. Never open or test the address.
 
 ### Phase A deploy order, all in one place
 

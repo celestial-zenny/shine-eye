@@ -1,0 +1,62 @@
+{
+ "domains": [
+  {
+   "checked_on": "2026-12-21",
+   "domain": "cvr.inecnigeria.org",
+   "include_subdomains": false,
+   "kind": "portal",
+   "name": "INEC CVR portal (voter registration)",
+   "named_on": "https://inecnigeria.org/",
+   "url": "https://cvr.inecnigeria.org"
+  },
+  {
+   "checked_on": "2026-12-21",
+   "domain": "inec.gov.ng",
+   "include_subdomains": true,
+   "kind": "email",
+   "name": "INEC email domain",
+   "named_on": "https://inecnigeria.org/privacy-policy",
+   "url": "https://inecnigeria.org"
+  },
+  {
+   "checked_on": "2026-12-21",
+   "domain": "inecelectionresults.ng",
+   "include_subdomains": true,
+   "kind": "portal",
+   "name": "INEC Result Viewing Portal (IReV)",
+   "named_on": "https://inecnigeria.org/",
+   "url": "https://inecelectionresults.ng"
+  },
+  {
+   "checked_on": "2026-12-21",
+   "domain": "inecnews.com",
+   "include_subdomains": false,
+   "kind": "newsletter",
+   "name": "INEC News (INEC's newsletter)",
+   "named_on": "https://inecnigeria.org/",
+   "url": "https://inecnews.com"
+  },
+  {
+   "checked_on": "2026-12-21",
+   "domain": "inecnigeria.org",
+   "include_subdomains": true,
+   "kind": "website",
+   "name": "INEC website",
+   "named_on": "https://inecnigeria.org/",
+   "url": "https://inecnigeria.org"
+  },
+  {
+   "checked_on": "2026-12-21",
+   "domain": "pres.inecnigeria.org",
+   "include_subdomains": false,
+   "kind": "portal",
+   "name": "INEC ad-hoc staff portal (INECPRES)",
+   "named_on": "https://inecnigeria.org/recruitment/inecpres",
+   "url": "https://pres.inecnigeria.org"
+  }
+ ],
+ "format": "shineeye-official-list/1",
+ "how_to_verify": "https://github.com/celestial-zenny/shine-eye/blob/main/registry/README.md",
+ "publisher": "Team ShineEye (a volunteer project, not INEC)",
+ "source": "https://github.com/celestial-zenny/shine-eye/blob/main/shineeye_hunter/data/official_domains.yaml"
+}

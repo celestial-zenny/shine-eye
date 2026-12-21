@@ -18,6 +18,23 @@ built into the code and covered by tests.
   sync step never reads the bot's data. It strips query strings and long numbers (which could be phone,
   NIN or BVN numbers) from URLs, and keeps reviewer notes private.
 
+## Lawful basis for each processing activity (NDPA 2023)
+
+| Activity | Whose data | What is kept | Lawful basis | Kept for |
+| --- | --- | --- | --- | --- |
+| Checking a forwarded message or link (bot) | The person who asks | Keyed hash of the sender per day, daily verdict counts, chosen language | Legitimate interest in protecting voters from fraud; the person starts the check | Hashes 30 days, language 90 days after last use |
+| Checking a message on Telegram (bot) | The person who asks | The same as on WhatsApp: a keyed hash of the chat id (prefixed `tg:`), daily counts, chosen language. Usernames, names and text are never stored | Legitimate interest in protecting voters from fraud; the person starts the check. `/start` shows a privacy and age notice; `/stop` forgets the language | As on WhatsApp |
+| "Spot the fake" quiz in the chat | The person who plays | One row under the keyed hash: lesson ids, position, score. Counts per group and per lesson with no player | Legitimate interest in teaching people to spot election scams; the person starts the quiz. The final message carries the age notice | The row: until the round ends, 24 hours at most. Counts kept; per-lesson results published only with 10 or more answers |
+| "Spot the fake" on the web (`/learn`) | The visitor | Nothing on our side. The best score per group stays in the visitor's own browser (`localStorage`) | No processing by us: the page sends nothing (CSP `connect-src 'none'`) | Until the visitor clears it |
+| Checking an address on the web (`/check`) | The visitor | Nothing: the address is scored in the visitor's browser and never sent | No processing by us (CSP `connect-src 'none'`, tested in a real browser) | Not kept |
+| Rate limiting and duplicate detection (bot) | The person who asks | The same keyed sender hash with the time of each message; a SHA-256 of the platform's message id | Legitimate interest in keeping the service up for everyone | Message times 1 day at most (1 hour used), message-id hashes 2 days |
+| Hunting lookalike domains | None (public certificate logs) | Domain names, scores | Not personal data | Until dismissed or taken down |
+| Watching certificates for official INEC names | None (public Certificate Transparency logs) | Certificate names under INEC domains, issuer, first and last seen; alerts for reviewers | Not personal data | Life of the project |
+| Human review of flags | Team reviewers | Pseudonym (`R1`), decision, note; the name map stays on the reviewer's machine | Legitimate interest; reviewers agree when they join | Life of the project |
+| Review page sign-in | Team reviewers | Email in Supabase Auth and in `reviewers` with a pseudonym and role; a one-hour session cookie | Legitimate interest; reviewers are invited and agree | Until removed from the team |
+| Evidence ledger | Team reviewers (pseudonyms only) | Hash-chained entries with pseudonyms, hashes, scores; signed checkpoints | Legitimate interest in proving evidence was not changed | Life of the project; checkpoints are public |
+| What people are checking (bot counts, `/trends`) | The people who ask, only as counts | Per day: how many checked messages fell in each scam category; published weekly, any count under 10 shown as "fewer than 10" | Legitimate interest in warning the public about current scams; no person can be singled out | Counts kept; no personal data |
+
 ## Safe by design
 
 - **Strictly defensive and non-partisan.** ShineEye checks links and messages that claim to be from
@@ -35,8 +52,8 @@ built into the code and covered by tests.
 
 ## Human in the loop
 
-- **No takedown request is ever sent automatically.** A named team member must confirm a site is fake
-  before an evidence pack can be built, and a person files each report.
+- **No takedown request is ever sent automatically.** Two different team members must confirm a site
+  is fake before it is shown as one or an evidence pack can be built, and a person files each report.
 - **The bot never calls an unknown link "safe".** Only links on the checked official registry get SAFE.
   Otherwise the best answer is "No signs found", plus a tip to check INEC's official site.
 - **Verdicts are explainable.** Every verdict comes with its reasons: points from simple, published

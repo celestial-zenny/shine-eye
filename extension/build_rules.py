@@ -1,6 +1,7 @@
 """Write extension/rules.js from shineeye_hunter/scorer.py, so the extension and the bot share one
-set of rules. Run after changing the scorer: python extension/build_rules.py
-(tests/test_extension.py fails if rules.js is out of date)."""
+set of rules, and copy the extension's scorer into the dashboard for its in-browser /check page.
+Run after changing the scorer: python extension/build_rules.py
+(tests/test_extension.py fails if rules.js or the dashboard copy is out of date)."""
 
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shineeye_hunter import scorer  # noqa: E402
 
 OUT = Path(__file__).with_name("rules.js")
+DASHBOARD_COPY = Path(__file__).resolve().parents[1] / "dashboard" / "lib" / "linkcheck"
+COPIED = ("rules.js", "scorer.js", "punycode.js")  # byte for byte, so /check scores exactly like the extension
 
 
 def rules() -> dict:
@@ -42,3 +45,7 @@ def render() -> str:
 if __name__ == "__main__":
     OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}")
+    DASHBOARD_COPY.mkdir(parents=True, exist_ok=True)
+    for name in COPIED:
+        (DASHBOARD_COPY / name).write_bytes((OUT.parent / name).read_bytes())
+        print(f"copied {name} to {DASHBOARD_COPY}")

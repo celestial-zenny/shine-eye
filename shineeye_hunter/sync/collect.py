@@ -202,6 +202,7 @@ def collect(db: str | Path, *, screenshots: str | Path = DEFAULT_SCREENSHOTS, re
             "scanned_at": f.scanned_at,
             "campaign_id": campaign_of.get(f.id),
             "status": status,
+            "confirmations": case.confirmations if case and case.status != "rejected" else 0,
             "confirmed_at": case.reviewed_at if status != "flagged" else None,
             "status_updated_at": case.updated_at if status != "flagged" else None,
             "pack_id": None, "pack_path": None, "pack_sha256": None,

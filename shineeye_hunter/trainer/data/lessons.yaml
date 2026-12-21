@@ -1,0 +1,327 @@
+# "Spot the fake" trainer: 24 fabricated items, 6 per audience. Reviewed by the team before use.
+#
+# Rules for every item (tests/test_trainer.py checks them):
+# - Fabricated. No real person, candidate or party, ever, even in a fake.
+# - A "real" item points only at an official INEC address from shineeye_hunter/data/official_domains.yaml.
+# - A "fake" item's links use reserved names only (.example, .test), so nothing here can lead anywhere.
+# - Phone and account numbers are obviously fake (0000..., 0800 000 0000).
+# - 1 or 2 clues, one habit. English and Pidgin first; other languages come after review.
+#
+# Fields: id, audience (voter, adhoc_applicant, corps_member, polling_staff), answer (real or fake),
+# scenario / clues / habit as {en, pcm}.
+
+lessons:
+  # --- voter ------------------------------------------------------------------------------------
+  - id: v1
+    audience: voter
+    answer: fake
+    scenario:
+      en: "INEC NOTICE: Your PVC is ready. Pay N1,500 activation fee before Friday or it will be cancelled. Pay at http://pvc-activation.example"
+      pcm: "INEC NOTICE: Your PVC don ready. Pay N1,500 activation fee before Friday or dem go cancel am. Pay for http://pvc-activation.example"
+    clues:
+      - en: "INEC never charges for a PVC. Collection is free."
+        pcm: "INEC no dey collect money for PVC. Collection na free."
+      - en: "The link is not inecnigeria.org."
+        pcm: "Di link no be inecnigeria.org."
+    habit:
+      en: "Never pay anyone for a voter card."
+      pcm: "No ever pay anybody for voter card."
+  - id: v2
+    audience: voter
+    answer: real
+    scenario:
+      en: "To check where to collect your PVC or to update your registration, go to the INEC registration portal: cvr.inecnigeria.org"
+      pcm: "To check where you go collect your PVC or update your registration, enter INEC registration portal: cvr.inecnigeria.org"
+    clues:
+      - en: "cvr.inecnigeria.org is INEC's own registration portal."
+        pcm: "cvr.inecnigeria.org na INEC own registration portal."
+    habit:
+      en: "Type INEC's address yourself instead of tapping a forwarded link."
+      pcm: "Type INEC address by yourself, no just press link wey dem forward give you."
+  - id: v3
+    audience: voter
+    answer: fake
+    scenario:
+      en: "URGENT: INEC is linking voter cards to bank accounts. Reply with your BVN, NIN and ATM PIN to keep your card active."
+      pcm: "URGENT: INEC dey join voter card with bank account. Send your BVN, NIN and ATM PIN make your card no die."
+    clues:
+      - en: "Nobody genuine asks for your ATM PIN, ever."
+        pcm: "No real person go ever ask for your ATM PIN."
+      - en: "A voter card has nothing to do with your bank."
+        pcm: "Voter card no get anything to do with your bank."
+    habit:
+      en: "Keep your BVN, NIN, PIN and OTP to yourself."
+      pcm: "Keep your BVN, NIN, PIN and OTP for yourself."
+  - id: v4
+    audience: voter
+    answer: fake
+    scenario:
+      en: "Forward this to 10 groups to receive N50,000 voter support grant from INEC. Claim here: https://voter-grant.test"
+      pcm: "Forward this message give 10 groups make you collect N50,000 voter support grant from INEC. Claim am here: https://voter-grant.test"
+    clues:
+      - en: "INEC does not give cash to voters."
+        pcm: "INEC no dey give voters money."
+      - en: "\"Forward to 10 groups\" is how chain scams spread."
+        pcm: "\"Forward am give 10 groups\" na how chain scam dey spread."
+    habit:
+      en: "Don't forward a message just because it promises money."
+      pcm: "No forward message because say e promise money."
+  - id: v5
+    audience: voter
+    answer: real
+    scenario:
+      en: "For INEC press releases and official announcements, read them on INEC's website: inecnigeria.org"
+      pcm: "For INEC press release and official announcement, read dem for INEC website: inecnigeria.org"
+    clues:
+      - en: "inecnigeria.org is INEC's main website."
+        pcm: "inecnigeria.org na INEC main website."
+    habit:
+      en: "Check big news on inecnigeria.org before you share it."
+      pcm: "Check big news for inecnigeria.org before you share am."
+  - id: v6
+    audience: voter
+    answer: fake
+    scenario:
+      en: "INEC: Polling units in your area have moved. Download the new list on this app: http://inec-unit-locator.example/app.apk"
+      pcm: "INEC: Dem don move polling units for your area. Download di new list for this app: http://inec-unit-locator.example/app.apk"
+    clues:
+      - en: "An .apk from a strange website can take over your phone."
+        pcm: "Apk from strange website fit take over your phone."
+      - en: "The address is not an INEC website."
+        pcm: "Di address no be INEC website."
+    habit:
+      en: "Install apps only from the official app store, and only INEC's own."
+      pcm: "Install app only from official app store, and na only INEC own."
+  # --- adhoc_applicant ----------------------------------------------------------------------------
+  - id: a1
+    audience: adhoc_applicant
+    answer: fake
+    scenario:
+      en: "INEC Ad-hoc Recruitment: You have been shortlisted. Pay N5,000 for your training kit within 24 hours: Acct 0000000000"
+      pcm: "INEC Ad-hoc Recruitment: Dem don shortlist you. Pay N5,000 for your training kit inside 24 hours: Acct 0000000000"
+    clues:
+      - en: "INEC does not ask applicants to pay."
+        pcm: "INEC no dey ask applicants make dem pay."
+      - en: "A short deadline is there to rush you."
+        pcm: "Short deadline na to rush you."
+    habit:
+      en: "Never pay to get or keep an election job."
+      pcm: "No ever pay to get or keep election work."
+  - id: a2
+    audience: adhoc_applicant
+    answer: fake
+    scenario:
+      en: "Apply for INEC ad-hoc staff here and upload your BVN and bank login to receive allowances: https://inec-adhoc-portal.example"
+      pcm: "Apply for INEC ad-hoc staff here, upload your BVN and bank login make you collect allowance: https://inec-adhoc-portal.example"
+    clues:
+      - en: "No employer needs your bank login."
+        pcm: "No employer need your bank login."
+      - en: "The portal is not on an INEC address."
+        pcm: "Di portal no dey INEC address."
+    habit:
+      en: "Find job portals by going to inecnigeria.org first."
+      pcm: "Find job portal by going inecnigeria.org first."
+  - id: a3
+    audience: adhoc_applicant
+    answer: real
+    scenario:
+      en: "Recruitment of ad-hoc staff is announced on INEC's website. Read the notice at inecnigeria.org before you apply anywhere."
+      pcm: "INEC dey announce ad-hoc staff recruitment for dia website. Read di notice for inecnigeria.org before you apply anywhere."
+    clues:
+      - en: "It sends you to inecnigeria.org and asks for nothing."
+        pcm: "E send you go inecnigeria.org and e no ask you for anything."
+    habit:
+      en: "Start from inecnigeria.org, not from a link in a group."
+      pcm: "Start from inecnigeria.org, no be from link wey dey group."
+  - id: a4
+    audience: adhoc_applicant
+    answer: fake
+    scenario:
+      en: "Congratulations! You passed the INEC ad-hoc test. Send your NIN slip and a N2,000 recharge card to 0800 000 0000 to confirm your posting."
+      pcm: "Congrats! You don pass INEC ad-hoc test. Send your NIN slip and N2,000 recharge card to 0800 000 0000 make dem confirm your posting."
+    clues:
+      - en: "Recharge cards are a common way scammers take money."
+        pcm: "Recharge card na one way wey scammers dey take collect money."
+    habit:
+      en: "Don't send money, airtime or ID to a number you don't know."
+      pcm: "No send money, airtime or ID give number wey you no know."
+  - id: a5
+    audience: adhoc_applicant
+    answer: fake
+    scenario:
+      en: "INEC needs 5,000 workers today only! Click to apply before the portal closes in 1 hour: https://inec-jobs-today.test"
+      pcm: "INEC need 5,000 workers today only! Click make you apply before portal close for 1 hour: https://inec-jobs-today.test"
+    clues:
+      - en: "\"Today only\" and \"1 hour\" are pressure tricks."
+        pcm: "\"Today only\" and \"1 hour\" na pressure trick."
+      - en: "The link is not an INEC address."
+        pcm: "Di link no be INEC address."
+    habit:
+      en: "Slow down when a message rushes you."
+      pcm: "Calm down when message dey rush you."
+  - id: a6
+    audience: adhoc_applicant
+    answer: real
+    scenario:
+      en: "Election results are published on INEC's results website: inecelectionresults.ng"
+      pcm: "INEC dey put election result for dia result website: inecelectionresults.ng"
+    clues:
+      - en: "inecelectionresults.ng is on INEC's official list."
+        pcm: "inecelectionresults.ng dey INEC official list."
+    habit:
+      en: "When unsure, check the address against INEC's own list."
+      pcm: "If you no sure, check di address against INEC own list."
+  # --- corps_member -------------------------------------------------------------------------------
+  - id: c1
+    audience: corps_member
+    answer: fake
+    scenario:
+      en: "Corps members on election duty: fill the allowance form with your bank login and OTP to be paid today: https://corps-allowance.example"
+      pcm: "Corpers wey dey election duty: fill allowance form with your bank login and OTP make dem pay you today: https://corps-allowance.example"
+    clues:
+      - en: "An OTP is only for you. Anyone who asks for it wants your money."
+        pcm: "OTP na only for you. Anybody wey ask for am want your money."
+      - en: "The form is not on an INEC address."
+        pcm: "Di form no dey INEC address."
+    habit:
+      en: "Never share an OTP, even with someone who sounds official."
+      pcm: "No ever share OTP, even with person wey sound like oga."
+  - id: c2
+    audience: corps_member
+    answer: fake
+    scenario:
+      en: "Your posting as presiding officer is cancelled. Pay N3,000 reinstatement fee to the coordinator: 0000000000."
+      pcm: "Dem don cancel your posting as presiding officer. Pay N3,000 reinstatement fee give di coordinator: 0000000000."
+    clues:
+      - en: "There is no fee to keep an election posting."
+        pcm: "No fee dey to keep election posting."
+    habit:
+      en: "Confirm changes with your official supervisor in person."
+      pcm: "Confirm any change with your official supervisor face to face."
+  - id: c3
+    audience: corps_member
+    answer: real
+    scenario:
+      en: "INEC's news and updates are also published on its news site: inecnews.com"
+      pcm: "INEC dey also put news and update for dia news site: inecnews.com"
+    clues:
+      - en: "inecnews.com is on INEC's official list."
+        pcm: "inecnews.com dey INEC official list."
+    habit:
+      en: "Keep a short list of INEC's real addresses on your phone."
+      pcm: "Keep small list of INEC real address for your phone."
+  - id: c4
+    audience: corps_member
+    answer: fake
+    scenario:
+      en: "Download the BVAS training app to practise before election day: http://bvas-training.test/bvas.apk"
+      pcm: "Download BVAS training app make you practise before election day: http://bvas-training.test/bvas.apk"
+    clues:
+      - en: "Training materials come through your official training, not a random link."
+        pcm: "Training material dey come through your official training, no be random link."
+      - en: "An .apk from an unknown site can steal what is on your phone."
+        pcm: "Apk from site wey you no know fit thief wetin dey your phone."
+    habit:
+      en: "Use only the materials your trainers give you."
+      pcm: "Use only di material wey your trainers give you."
+  - id: c5
+    audience: corps_member
+    answer: fake
+    scenario:
+      en: "Group message: \"Results have changed at your polling unit. Share this screenshot everywhere now!\" The screenshot has no source."
+      pcm: "Group message: \"Result don change for your polling unit. Share this screenshot everywhere now!\" Di screenshot no get source."
+    clues:
+      - en: "A screenshot with no source can be edited by anyone."
+        pcm: "Screenshot wey no get source, anybody fit edit am."
+      - en: "\"Share everywhere now\" is pressure."
+        pcm: "\"Share am everywhere now\" na pressure."
+    habit:
+      en: "Check results on inecelectionresults.ng before you share."
+      pcm: "Check result for inecelectionresults.ng before you share."
+  - id: c6
+    audience: corps_member
+    answer: real
+    scenario:
+      en: "Reminder: INEC's main website is inecnigeria.org. Official portals sit under it, for example cvr.inecnigeria.org."
+      pcm: "Reminder: INEC main website na inecnigeria.org. Official portals dey under am, like cvr.inecnigeria.org."
+    clues:
+      - en: "Both addresses are on INEC's official list."
+        pcm: "Both address dey INEC official list."
+    habit:
+      en: "Look at the end of the address: inecnigeria.org, not something added after it."
+      pcm: "Look di end of di address: inecnigeria.org, no be something wey dem add after am."
+  # --- polling_staff ------------------------------------------------------------------------------
+  - id: p1
+    audience: polling_staff
+    answer: fake
+    scenario:
+      en: "Polling staff: confirm your duty by logging in at http://inecnigeria.org.staff-login.example with your phone number and PIN."
+      pcm: "Polling staff: confirm your duty, login for http://inecnigeria.org.staff-login.example with your phone number and PIN."
+    clues:
+      - en: "The real address ends in staff-login.example, not inecnigeria.org."
+        pcm: "Di real address end with staff-login.example, no be inecnigeria.org."
+    habit:
+      en: "Read the address from the right: what comes last is who owns it."
+      pcm: "Read di address from right: wetin come last na who get am."
+  - id: p2
+    audience: polling_staff
+    answer: fake
+    scenario:
+      en: "Your allowance is held. Send your BVN and a photo of your ATM card to release it today."
+      pcm: "Dem hold your allowance. Send your BVN and photo of your ATM card make dem release am today."
+    clues:
+      - en: "Nobody needs a photo of your ATM card to pay you."
+        pcm: "Nobody need photo of your ATM card to pay you."
+    habit:
+      en: "Ask your supervisor about allowance problems, never a stranger."
+      pcm: "Ask your supervisor about allowance wahala, no ask stranger."
+  - id: p3
+    audience: polling_staff
+    answer: real
+    scenario:
+      en: "Results uploaded from polling units can be viewed by the public on INEC's results website, inecelectionresults.ng."
+      pcm: "Public fit see result wey dem upload from polling units for INEC result website, inecelectionresults.ng."
+    clues:
+      - en: "inecelectionresults.ng is INEC's own results site."
+        pcm: "inecelectionresults.ng na INEC own result site."
+    habit:
+      en: "Point people to INEC's own site instead of forwarding screenshots."
+      pcm: "Show people INEC own site instead to forward screenshot."
+  - id: p4
+    audience: polling_staff
+    answer: fake
+    scenario:
+      en: "BVAS update needed! Call 0800 000 0000 and read out the code on your device so we can fix it remotely."
+      pcm: "BVAS need update! Call 0800 000 0000 and read di code wey dey your device make we fix am from far."
+    clues:
+      - en: "Never read codes from election equipment to a caller."
+        pcm: "No ever read code from election machine give person wey call you."
+      - en: "Technical problems go through your official chain, not a phone number in a message."
+        pcm: "Technical wahala dey pass through your official channel, no be phone number for message."
+    habit:
+      en: "Report odd calls about equipment to your supervisor at once."
+      pcm: "Report strange call about machine to your supervisor sharp sharp."
+  - id: p5
+    audience: polling_staff
+    answer: real
+    scenario:
+      en: "INEC's site inec.gov.ng is on INEC's official list of web addresses."
+      pcm: "INEC site inec.gov.ng dey INEC official list of web address."
+    clues:
+      - en: "inec.gov.ng is on the official list."
+        pcm: "inec.gov.ng dey di official list."
+    habit:
+      en: "When in doubt, forward the link to ShineEye to check it."
+      pcm: "If you get doubt, forward di link give ShineEye make e check am."
+  - id: p6
+    audience: polling_staff
+    answer: fake
+    scenario:
+      en: "INEC directive: all presiding officers must join this new WhatsApp group for instructions and send a selfie with their ID card: https://chat-invite.example/join"
+      pcm: "INEC directive: all presiding officers must join this new WhatsApp group for instruction and send selfie with dia ID card: https://chat-invite.example/join"
+    clues:
+      - en: "A selfie with your ID card can be used to pretend to be you."
+        pcm: "Selfie with your ID card fit make person pretend say na you."
+    habit:
+      en: "Take instructions only from your known official channels."
+      pcm: "Collect instruction only from official channel wey you know."
