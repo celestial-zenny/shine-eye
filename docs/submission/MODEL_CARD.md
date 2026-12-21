@@ -88,9 +88,10 @@ them changes no headline figure by more than 1 point.
 
 | Slice | n | Precision | Recall | F1 | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Domains, all | 319 | 98.7% (96–100) | 94.3% (91–97) | 96.5% | 3 false alarms of 74 negatives (4.1%) |
-| Domains, typosquat families | 165 fakes | – | 99.4% | – | 1 miss (`inencigeria.org`, score 30) |
-| Domains, brand + keyword | 45 fakes | – | 95.6% | – | `verifyinec.org.ng` and `verifyinecng.site` missed |
+| Domains, all | 319 | 100% (98–100) | 94.3% (91–97) | 97.1% | 0 false alarms of 74 negatives since C3 (was 3: `inec.cr`, `www.inec.cr`, `inec.gob.pa`; 98.7% precision). This set is not held out for the C3 fixes |
+| Domains, held out for C3 (`live_fp.csv`) | 57 | 100% (88–100) | 90.0% (74–97) | 94.7% | 0 false alarms of 27 (was 13 of 27, precision 67.5%); same person wrote the set and the fixes |
+| Domains, typosquat families | 165 fakes | – | 100% | – | `inencigeria.org` now caught by the watchlist (same families as the set, so not independent) |
+| Domains, brand + keyword | 45 fakes | – | 93.3% | – | `verifyinec.org.ng`, `verifyinecng.site` missed, and since C3 `portalinecng.online` ("portal-ine-c" holds the word "line") |
 | Domains, free hosting and subdomain abuse | 23 fakes | – | 100% | – | |
 | Domains, **no "inec" in the name** | 12 fakes | – | **8.3%** | – | The domain score depends on the brand word |
 | Domains, genuine INEC | 5 | – | – | – | 0 flagged |

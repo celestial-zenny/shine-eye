@@ -38,7 +38,8 @@ changed afterwards. Method, data and every error: [`eval/README.md`](../../eval/
 
 | Detector | Test set | Precision (95% CI) | Recall (95% CI) | False alarms | Naive baseline ("contains inec") |
 | --- | --- | --- | --- | --- | --- |
-| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 98.7% (96–100) | 94.3% (91–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
+| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 100% (98–100); 98.7% before C3 | 94.3% (91–97) |
+| Domain score, held out for C3 | 57 domains (`live_fp.csv`): 30 lookalikes, 27 benign | 100% (88–100); 67.5% before C3 | 90.0% (74–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
 | WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 95.3% (85–99) | 91.1% (79–96) | 2 of 43 (4.7%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
 
 What these numbers hide:
@@ -108,7 +109,7 @@ the YAML, the scorer, the bot and the extension.
 ## Offline end-to-end demo
 
 `shineeye demo` runs the whole pipeline in about 20 seconds with **no network**: 22 synthetic
-certificate domains, 9 flagged, 5 fabricated sites scanned (all risk 70+), 1 three-site campaign found,
+certificate domains, 8 flagged (9 before the C3 precision fixes), 5 fabricated sites scanned (all risk 70+), 1 three-site campaign found,
 5 bot replies (3 DANGEROUS, 1 SAFE official link, 1 NO_SIGNS), and 2 evidence packs after a human
 confirmation (the 3 unreviewed sites are refused). `tests/test_demo.py` runs it in CI and fails if any
 browser request is passed through to the network.

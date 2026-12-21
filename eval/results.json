@@ -3,24 +3,24 @@
     "overall": {
       "n": 319,
       "tp": 231,
-      "fp": 3,
+      "fp": 0,
       "fn": 14,
-      "tn": 71,
-      "precision": 0.9871794871794872,
+      "tn": 74,
+      "precision": 1.0,
       "precision_ci": [
-        0.9629906568654427,
-        0.9956305431264847
+        0.983641739793972,
+        1.0
       ],
       "recall": 0.9428571428571428,
       "recall_ci": [
         0.9063808456495943,
         0.9656598420810745
       ],
-      "f1": 0.9645093945720251,
-      "false_positive_rate": 0.04054054054054054,
+      "f1": 0.9705882352941176,
+      "false_positive_rate": 0.0,
       "fpr_ci": [
-        0.013882179579595547,
-        0.11254893180557639
+        0.0,
+        0.049351503566216516
       ]
     },
     "baseline": {
@@ -84,7 +84,7 @@
       },
       "benign/other_inec_agencies": {
         "n": 3,
-        "flagged": 3,
+        "flagged": 0,
         "baseline_flagged": 3
       },
       "fake/bitsquatting": {
@@ -94,7 +94,7 @@
       },
       "fake/brand_keyword": {
         "n": 45,
-        "flagged": 43,
+        "flagged": 42,
         "baseline_flagged": 45
       },
       "fake/free_hosting": {
@@ -154,7 +154,7 @@
       },
       "fake/transposition": {
         "n": 16,
-        "flagged": 15,
+        "flagged": 16,
         "baseline_flagged": 10
       },
       "fake/vowel_swap": {
@@ -170,17 +170,17 @@
     },
     "misses": [
       {
-        "domain": "inencigeria.org",
-        "category": "transposition",
-        "score": 30
-      },
-      {
         "domain": "verifyinec.org.ng",
         "category": "brand_keyword",
-        "score": 10
+        "score": 25
       },
       {
         "domain": "verifyinecng.site",
+        "category": "brand_keyword",
+        "score": 25
+      },
+      {
+        "domain": "portalinecng.online",
         "category": "brand_keyword",
         "score": 25
       },
@@ -240,32 +240,7 @@
         "score": 10
       }
     ],
-    "false_alarms": [
-      {
-        "domain": "inec.cr",
-        "category": "other_inec_agencies",
-        "score": 40,
-        "reasons": [
-          "+40 brand 'inec' in 'inec'"
-        ]
-      },
-      {
-        "domain": "inec.gob.pa",
-        "category": "other_inec_agencies",
-        "score": 40,
-        "reasons": [
-          "+40 brand 'inec' in 'inec'"
-        ]
-      },
-      {
-        "domain": "www.inec.cr",
-        "category": "other_inec_agencies",
-        "score": 40,
-        "reasons": [
-          "+40 brand 'inec' in 'inec'"
-        ]
-      }
-    ],
+    "false_alarms": [],
     "genuine_flagged": []
   },
   "messages": {
@@ -1102,5 +1077,104 @@
         "text": "E ma gba ifiranse iro gbo. Fi BVN re ranse si wa lati jerisi kaadi idibo re."
       }
     ]
+  },
+  "live_fp": {
+    "overall": {
+      "n": 57,
+      "tp": 27,
+      "fp": 0,
+      "fn": 3,
+      "tn": 27,
+      "precision": 1.0,
+      "precision_ci": [
+        0.8754409628553641,
+        1.0
+      ],
+      "recall": 0.9,
+      "recall_ci": [
+        0.7437855868473339,
+        0.9654007400402839
+      ],
+      "f1": 0.9473684210526316,
+      "false_positive_rate": 0.0,
+      "fpr_ci": [
+        6.938893903907228e-18,
+        0.12455903714463581
+      ]
+    },
+    "baseline": {
+      "n": 57,
+      "tp": 28,
+      "fp": 25,
+      "fn": 2,
+      "tn": 2,
+      "precision": 0.5283018867924528,
+      "precision_ci": [
+        0.3965985230075645,
+        0.6561797239101858
+      ],
+      "recall": 0.9333333333333333,
+      "recall_ci": [
+        0.7867618227892791,
+        0.9815233646723066
+      ],
+      "f1": 0.6746987951807228,
+      "false_positive_rate": 0.9259259259259259,
+      "fpr_ci": [
+        0.7663002270926937,
+        0.9794457783026165
+      ]
+    },
+    "by_category": {
+      "benign/dictionary_word": {
+        "n": 15,
+        "flagged": 0,
+        "baseline_flagged": 14
+      },
+      "benign/other_inec": {
+        "n": 8,
+        "flagged": 0,
+        "baseline_flagged": 7
+      },
+      "benign/unrelated_brand": {
+        "n": 4,
+        "flagged": 0,
+        "baseline_flagged": 4
+      },
+      "fake/nigeria_context": {
+        "n": 8,
+        "flagged": 7,
+        "baseline_flagged": 8
+      },
+      "fake/watchlist_inecgov": {
+        "n": 10,
+        "flagged": 9,
+        "baseline_flagged": 9
+      },
+      "fake/watchlist_inecnews": {
+        "n": 12,
+        "flagged": 11,
+        "baseline_flagged": 11
+      }
+    },
+    "misses": [
+      {
+        "domain": "inecnevs.com",
+        "category": "watchlist_inecnews",
+        "score": 30
+      },
+      {
+        "domain": "lnec.gov.ng.com",
+        "category": "watchlist_inecgov",
+        "score": 35
+      },
+      {
+        "domain": "myinec-ng.com",
+        "category": "nigeria_context",
+        "score": 25
+      }
+    ],
+    "false_alarms": [],
+    "genuine_flagged": []
   }
 }

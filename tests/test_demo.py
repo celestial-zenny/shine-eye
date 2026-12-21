@@ -92,6 +92,7 @@ def test_demo_runs_end_to_end_offline(offline_browser, tmp_path, monkeypatch):
     flagged = {h["domain"] for h in result.hits}
     assert "inec-pvc-verify.xyz" in flagged and "shop.konga.com" not in flagged
     assert not flagged & {"cvr.inecnigeria.org", "www.inecnigeria.org", "inecelectionresults.ng"}
+    assert "inec.cr" not in flagged and len(flagged) == 8  # Costa Rica's INEC: below the line since C3
     assert len(result.scans) == 5 and all(s["risk_score"] >= 70 for s in result.scans)
     assert [sorted(c["sites"]) for c in result.campaigns] == [
         ["cvr-inecnigeria.site", "inec-pvc-verify.xyz", "inecnigeria-recruitment.online"]]

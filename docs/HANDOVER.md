@@ -352,6 +352,29 @@ its database; sites already reported or taken down keep their status. The change
 5. An alert on `/review` is not proof of anything. Look at it, and if a name or issuer looks wrong, email
    iccc@inec.gov.ng with the name and time. Never open or test the address.
 
+### C3: lookalike watchlist and fewer false alarms
+
+No migration and no new setting. The scorer changed, so all three places that score need the new
+build: the hunter and bot image, the dashboard image (`/check`) and the browser extension.
+
+1. Build both images and deploy as in "Updating Azure after a change".
+2. Extension: `extension/rules.js` is already rebuilt in the repo. Reload it in the browser
+   (`chrome://extensions`, the reload arrow), or zip `extension/` again for the store.
+3. Check it on the laptop:
+
+   ```bash
+   shineeye --score inec.cr inec-news.com vaccinecentre-portal.xyz
+   ```
+   Expect `inec.cr` 30 (not flagged), `inec-news.com` 100 with a "watchlist" reason, and
+   `vaccinecentre-portal.xyz` under 40.
+4. See which lookalikes the hunter has already seen (reads the database only, looks nothing up):
+
+   ```bash
+   shineeye watchlist report --db /data/shineeye_hits.db
+   ```
+   On Azure, run it in the hunter's console (Azure portal, `shineeye-hunter`, Console). Each name it
+   lists still needs a person to review it, like any other flag.
+
 ### Screenshot reading (OCR): unblocked on 21 December
 
 The organisers registered `Microsoft.CognitiveServices` on our subscription (confirmed in Slack,

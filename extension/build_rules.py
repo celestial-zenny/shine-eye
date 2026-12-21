@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from shineeye_hunter import scorer  # noqa: E402
+from shineeye_hunter import scorer, watchlist  # noqa: E402
 
 OUT = Path(__file__).with_name("rules.js")
 DASHBOARD_COPY = Path(__file__).resolve().parents[1] / "dashboard" / "lib" / "linkcheck"
@@ -34,6 +34,13 @@ def rules() -> dict:
         "multiSuffixes": sorted(scorer.MULTI_SUFFIXES),
         "unicodeConfusables": dict(sorted(scorer.UNICODE_CONFUSABLES.items())),
         "asciiLookalikes": {chr(k): v for k, v in sorted(scorer.ASCII_LOOKALIKES.items())},
+        "ineWords": list(scorer.INE_WORDS),
+        "nigeriaContext": list(scorer.NIGERIA_CONTEXT),
+        "bareBrandPoints": scorer.BARE_BRAND_POINTS,
+        "governmentLabels": sorted(scorer.GOVERNMENT_LABELS),
+        "watchlistPoints": watchlist.POINTS,
+        "watchlistKinds": watchlist.KIND_WORDS,
+        "watchlist": {name: list(hit) for name, hit in scorer.WATCHLIST.items()},
     }
 
 

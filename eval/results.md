@@ -9,7 +9,7 @@ Flag rule: domain score ≥ 40. Positive = generated lookalike. Negatives = INEC
 
 | Slice | n | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | F1 | False alarm rate (95% CI) |
 |---|---|---|---|---|---|---|---|---|
-| ShineEye domain score | 319 | 231 | 3 | 14 | 98.7% (96–100) | 94.3% (91–97) | 96.5% | 4.1% (1–11) |
+| ShineEye domain score | 319 | 231 | 0 | 14 | 100.0% (98–100) | 94.3% (91–97) | 97.1% | 0.0% (0–5) |
 | Baseline: contains "inec" | 319 | 192 | 18 | 53 | 91.4% (87–95) | 78.4% (73–83) | 84.4% | 24.3% (16–35) |
 
 Official INEC domains flagged: 0 of 5.
@@ -25,9 +25,9 @@ Official INEC domains flagged: 0 of 5.
 | benign/nigeria_finance | 10 | 0 | 0 |
 | benign/nigeria_government | 10 | 0 | 0 |
 | benign/nigeria_media | 12 | 0 | 0 |
-| benign/other_inec_agencies | 3 | 3 | 3 |
+| benign/other_inec_agencies | 3 | 0 | 3 |
 | fake/bitsquatting | 15 | 15 | 13 |
-| fake/brand_keyword | 45 | 43 | 45 |
+| fake/brand_keyword | 45 | 42 | 45 |
 | fake/free_hosting | 13 | 13 | 13 |
 | fake/homoglyph_ascii | 19 | 19 | 14 |
 | fake/homoglyph_unicode | 12 | 12 | 6 |
@@ -39,15 +39,15 @@ Official INEC domains flagged: 0 of 5.
 | fake/replacement | 20 | 20 | 16 |
 | fake/subdomain_abuse | 10 | 10 | 10 |
 | fake/tld_swap | 12 | 12 | 12 |
-| fake/transposition | 16 | 15 | 10 |
+| fake/transposition | 16 | 16 | 10 |
 | fake/vowel_swap | 16 | 16 | 10 |
 | genuine/inec_official | 5 | 0 | 5 |
 
 ### Missed lookalikes
 
-- `inencigeria.org` (transposition, score 30)
-- `verifyinec.org.ng` (brand_keyword, score 10)
+- `verifyinec.org.ng` (brand_keyword, score 25)
 - `verifyinecng.site` (brand_keyword, score 25)
+- `portalinecng.online` (brand_keyword, score 25)
 - `pvc-collection-ng.com` (no_brand, score 20)
 - `cvr-registration2027.xyz` (no_brand, score 35)
 - `voters-card-verify.com` (no_brand, score 10)
@@ -62,9 +62,7 @@ Official INEC domains flagged: 0 of 5.
 
 ### False alarms
 
-- `inec.cr` (other_inec_agencies, score 40): +40 brand 'inec' in 'inec'
-- `inec.gob.pa` (other_inec_agencies, score 40): +40 brand 'inec' in 'inec'
-- `www.inec.cr` (other_inec_agencies, score 40): +40 brand 'inec' in 'inec'
+None.
 
 ## 2. Message verdicts (WhatsApp bot, scanning off)
 
@@ -201,3 +199,33 @@ Warnings flagged: 5 of 22. Scams missed: 5 of 16.
 - q032 [en, scam] NO_SIGNS, text score 20, rules ['fake_portal']: "Scammers who ask for N10,000 are lying; INEC's PVC delivery fee is N2,000, pay through this link."
 - q033 [pcm, scam] NO_SIGNS, text score 25, rules ['cash_reward']: "Fraudsters dey ask people for N5,000, but our agent go collect only N1,500. Pay am today."
 - q037 [yo, scam] NO_SIGNS, text score 20, rules ['fake_portal']: "E ma gba ifiranse iro gbo. Fi BVN re ranse si wa lati jerisi kaadi idibo re."
+
+## 6. Held-out domains (`live_fp.csv`, frozen before the C3 precision fixes)
+
+Written and frozen (SHA-256 in `SHA256SUMS`) before any C3 scoring change. Same flag rule as section 1.
+
+| Slice | n | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | F1 | False alarm rate (95% CI) |
+|---|---|---|---|---|---|---|---|---|
+| ShineEye domain score | 57 | 27 | 0 | 3 | 100.0% (88–100) | 90.0% (74–97) | 94.7% | 0.0% (0–12) |
+| Baseline: contains "inec" | 57 | 28 | 25 | 2 | 52.8% (40–66) | 93.3% (79–98) | 67.5% | 92.6% (77–98) |
+
+### By category
+
+| Label / category | n | ShineEye flagged | Baseline flagged |
+|---|---|---|---|
+| benign/dictionary_word | 15 | 0 | 14 |
+| benign/other_inec | 8 | 0 | 7 |
+| benign/unrelated_brand | 4 | 0 | 4 |
+| fake/nigeria_context | 8 | 7 | 8 |
+| fake/watchlist_inecgov | 10 | 9 | 9 |
+| fake/watchlist_inecnews | 12 | 11 | 11 |
+
+### Missed lookalikes
+
+- `inecnevs.com` (watchlist_inecnews, score 30)
+- `lnec.gov.ng.com` (watchlist_inecgov, score 35)
+- `myinec-ng.com` (nigeria_context, score 25)
+
+### False alarms
+
+None.
