@@ -95,6 +95,7 @@ en:
   messages:
     unsupported: "I can check text messages and links. Please send the link or paste the message text."
     rate_limited: "You have sent many checks. Please try again in an hour."
+    busy: "ShineEye is very busy right now and could not check this. Please send it again in 15 minutes. Meanwhile, trust only inecnigeria.org."
     footer: "ShineEye is an automatic check and can make mistakes."
     language_menu: "Send the name of a language to get replies in it: {languages}. Send auto to let me pick from your message."
     language_set: "OK, I will reply in {language}. Send language to change it."
@@ -154,6 +155,7 @@ pcm:
   messages:
     unsupported: "I fit check text message and link. Abeg send di link or paste di message."
     rate_limited: "You don send plenty checks. Abeg try again after one hour."
+    busy: "ShineEye dey very busy now, e no fit check this one. Abeg send am again after 15 minutes. Before then, na only inecnigeria.org you go trust."
     footer: "ShineEye na automatic check, e fit make mistake."
     language_menu: "Send di name of di language wey you want make I dey take reply you: {languages}. Send auto make I pick am from your message."
     language_set: "Oya, I go dey reply you for {language}. Send language if you wan change am."
@@ -179,7 +181,7 @@ ha:
     aliases: [hausa, harshen hausa]
     english_backup: false
     voice: "facebook/mms-tts-hau"
-    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -219,7 +221,7 @@ yo:
     aliases: [yoruba, ede yoruba]
     english_backup: false
     voice: "facebook/mms-tts-yor"
-    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -259,7 +261,7 @@ ig:
     aliases: [igbo, asusu igbo]
     english_backup: false
     voice: "facebook/mms-tts-ibo"
-    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -302,7 +304,7 @@ ff:
     aliases: [fulfulde, fulfude, fulani, fula, fulbe]
     english_backup: true
     voice: ""
-    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -342,7 +344,7 @@ efi:
     aliases: [efik, ibibio, efik ibibio, efik/ibibio]
     english_backup: true
     voice: ""
-    untranslated: [reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
