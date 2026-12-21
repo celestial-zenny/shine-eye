@@ -21,7 +21,7 @@ from shineeye_hunter.bot.whatsapp import IncomingMessage
 
 log = logging.getLogger(__name__)
 
-CHECKABLE = {"text", "image", "video", "document", "button"}  # kinds that can carry text
+CHECKABLE = {"text", "image", "video", "document", "button", "interactive"}  # kinds that can carry text
 _DOMAIN = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.IGNORECASE)
 
 
@@ -31,6 +31,8 @@ class Reply:
     speech: str    # what the voice note says (model voice)
     language: str  # picks the voice
     clips: tuple[str, ...] = ()  # recorded clips that make up the voice note, in order
+    buttons: tuple[tuple[str, str], ...] = ()  # (id, title) reply buttons; the text always says how to answer without them
+    clips_only: bool = False  # voice note only from recorded clips, never the speech model (quiz questions)
 
 
 _COMMAND = re.compile(r"^/([a-z]+)(?:@\w+)?\s*$", re.IGNORECASE)
@@ -50,6 +52,11 @@ TRENDS_EVERY = 60.0  # seconds between rewrites of the weekly trends file
 def trends_path(db: str) -> Path:
     """Publishable weekly counts, next to the bot's database (the hunter's sync reads this file only)."""
     return Path(db).with_name("trends.json")
+
+
+def trainer_path(db: str) -> Path:
+    """Publishable quiz counts, next to the bot's database (the hunter's sync reads this file only)."""
+    return Path(db).with_name("trainer.json")
 
 
 class Bot:
@@ -84,6 +91,40 @@ class Bot:
             transcriber = SpeechTranscriber(config.speech_endpoint, config.speech_key)
         self.transcriber = transcriber  # voice notes -> text; None = voice notes get "send text or a link"
         self._trends_written = float("-inf")
+        self._quiz = None
+
+    @property
+    def quiz(self):
+        if self._quiz is None:
+            from shineeye_hunter.bot.quiz import Quiz
+
+            self._quiz = Quiz(self.store, self.translations)
+        return self._quiz
+
+    def quiz_turn(self, who: str, message: IncomingMessage, language: str) -> Reply | None:
+        """A quiz reply, or None when the message isn't part of a quiz (it is then checked as usual)."""
+        from shineeye_hunter.bot.quiz import BUTTONS, parse_answer, start_audience
+
+        text = message.text if message.kind in ("text", "button", "interactive") else ""
+        audience = start_audience(text)
+        if audience:
+            body, lesson_id = self.quiz.start(who, audience, language)
+            self.store.record(who, "QUIZ", language)
+            log.info("quiz started sender=%s audience=%s", who, audience)
+            return Reply(body, "", language, (f"trainer.{lesson_id}",), buttons=BUTTONS, clips_only=True)
+        state = self.store.quiz_get(who)
+        if state is None:
+            return None
+        given = parse_answer(text)
+        if given is None:  # anything else ends the round and is checked as usual
+            self.store.quiz_end(who)
+            return None
+        body, next_id = self.quiz.answer(who, state, given, language)
+        self.store.record(who, "QUIZ", language)
+        if next_id is None:
+            self.write_trainer_results()
+        return Reply(body, "", language, (f"trainer.{next_id}",) if next_id else (),
+                     buttons=BUTTONS if next_id else (), clips_only=True)
 
     def client(self, message: IncomingMessage):
         """The client that replies on the message's channel (None: no replies are sent)."""
@@ -164,6 +205,10 @@ class Bot:
             log.info("rate limited sender=%s", who)
             return plain(self.translations.message(language, "rate_limited"), key="rate_limited")
         command = telegram_command(message)
+        if command != "stop":
+            quiz_reply = self.quiz_turn(who, message, language)
+            if quiz_reply is not None:
+                return quiz_reply
         if command is not None and command != "stop":  # /start, /help, and any command not known yet
             self.store.record(who, "LANGUAGE", chosen or "auto")
             log.info("welcome sender=%s", who)
@@ -220,6 +265,16 @@ class Bot:
             reply = f"{reply}\n🖼️ {self.translations.message(verdict.language, 'screenshot_read')}"
         return Reply(reply, speech, voice_language, clips)
 
+    def write_trainer_results(self) -> None:
+        """Publishable quiz counts (per lesson, 10 or more answers only) beside the database, for the sync."""
+        from shineeye_hunter.bot import trends
+        from shineeye_hunter.bot.quiz import publishable
+
+        try:
+            trends.write_atomically(trainer_path(self.config.db), publishable(self.store.quiz_counts()))
+        except Exception as exc:  # never stops a reply
+            log.error("could not write trainer results: %s", type(exc).__name__)
+
     def record_trends(self, verdict) -> None:
         """Count the message's categories (never its text), and refresh the publishable weekly file."""
         from shineeye_hunter.bot import trends
@@ -260,6 +315,8 @@ class Bot:
         if (self.config.reply_mode == "text" or self.voices is None
                 or not self.voices.can_speak(reply.language, reply.clips)):
             return None
+        if reply.clips_only and not self.voices.recorded(reply.language, reply.clips):
+            return None
         try:
             return self.voices.render(reply.speech, reply.language, reply.clips)
         except Exception as exc:  # the text reply still goes out
@@ -283,7 +340,13 @@ class Bot:
                     log.error("failed to send voice note %s: %s", message.id, type(exc).__name__)
             # Text goes too unless voice-only was asked for and worked: it carries the
             # English backup line, can be read in a noisy place and by deaf users.
-            if not (sent_voice and self.config.reply_mode == "voice"):
+            if reply.buttons and hasattr(client, "send_buttons"):
+                try:
+                    client.send_buttons(message.sender, reply.text, reply.buttons, reply_to=message.id)
+                    return
+                except Exception as exc:  # the text says how to answer without buttons
+                    log.error("failed to send buttons %s: %s", message.id, type(exc).__name__)
+            if not (sent_voice and self.config.reply_mode == "voice") or reply.buttons:
                 client.send_text(message.sender, reply.text, reply_to=message.id)
         except Exception as exc:  # a background task has nobody to raise to
             log.error("failed to handle message %s: %s", message.id, type(exc).__name__)

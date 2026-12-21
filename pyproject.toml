@@ -25,13 +25,14 @@ shineeye = "shineeye_hunter.cli:main"
 [tool.setuptools]
 packages = ["shineeye_hunter", "shineeye_hunter.clone", "shineeye_hunter.campaigns", "shineeye_hunter.bot",
             "shineeye_hunter.takedown", "shineeye_hunter.sync", "shineeye_hunter.demo",
-            "shineeye_hunter.ledger"]
+            "shineeye_hunter.ledger", "shineeye_hunter.trainer"]
 
 [tool.setuptools.package-data]
 "shineeye_hunter" = ["data/*.yaml"]
 "shineeye_hunter.bot" = ["data/*.yaml", "data/*.json"]
 "shineeye_hunter.takedown" = ["data/*.yaml", "data/*.css"]
 "shineeye_hunter.demo" = ["data/*", "sites/**/*"]
+"shineeye_hunter.trainer" = ["data/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

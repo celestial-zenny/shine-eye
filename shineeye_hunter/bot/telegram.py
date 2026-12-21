@@ -106,6 +106,13 @@ class TelegramClient:
         self._call("sendMessage", json={"chat_id": to, "text": body[:4096],
                                         "link_preview_options": {"is_disabled": True}})
 
+    def send_buttons(self, to: str, body: str, buttons, reply_to: str | None = None) -> None:
+        """A one-time keyboard: tapping a button sends its title ("1 Real") as an ordinary message."""
+        keyboard = {"keyboard": [[{"text": title} for _, title in buttons]], "one_time_keyboard": True,
+                    "resize_keyboard": True}
+        self._call("sendMessage", json={"chat_id": to, "text": body[:4096], "reply_markup": keyboard,
+                                        "link_preview_options": {"is_disabled": True}})
+
     def send_voice(self, to: str, ogg_opus: bytes, reply_to: str | None = None) -> None:
         """OGG/Opus as a voice note."""
         self._call("sendVoice", data={"chat_id": to},

@@ -227,6 +227,20 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
             console.print(f"[yellow]warning:[/] trends not published ({exc}). If the check_trends table is "
                           "missing, apply the latest migration in dashboard/supabase/migrations")
 
+    trainer_file = (str(Path(trends_file).with_name("trainer.json")) if trends_file else None)
+    if trainer_file and Path(trainer_file).is_file():
+        # Per-lesson quiz results, 10 or more answers only; never the bot's database.
+        from shineeye_hunter.bot.quiz import read as read_trainer
+        from shineeye_hunter.sync.supabase import push_trainer
+
+        try:
+            sent = push_trainer(client, read_trainer(Path(trainer_file)))
+            if sent:
+                console.print(f"trainer: {sent} lesson result(s) published")
+        except Exception as exc:
+            console.print(f"[yellow]warning:[/] trainer results not published ({exc}). If the trainer_results "
+                          "table is missing, apply the latest migration in dashboard/supabase/migrations")
+
     ledger_note = update_ledger(args.db, snap, remote_dismissed, client, console)
     if ledger_note:
         console.print(ledger_note)

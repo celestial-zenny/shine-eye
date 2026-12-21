@@ -52,6 +52,9 @@ def parse_messages(payload: dict) -> list[IncomingMessage]:
                     text = content.get("body", "")
                 elif kind == "button":
                     text = content.get("text", "")
+                elif kind == "interactive":  # a reply button we sent (quiz): its id, e.g. "quiz:real"
+                    picked = content.get("button_reply") or content.get("list_reply") or {}
+                    text = picked.get("id", "") if isinstance(picked, dict) else ""
                 else:
                     text = content.get("caption", "")
                 media = kind in ("image", "audio")
@@ -121,6 +124,16 @@ class WhatsAppClient:
         if len(data) > max_bytes:
             raise ValueError("media too large")
         return data, str(info.get("mime_type") or response.headers.get("content-type") or "")
+
+    def send_buttons(self, to: str, body: str, buttons, reply_to: str | None = None) -> None:
+        """Up to 3 reply buttons under ``body``. A body over WhatsApp's 1,024 characters goes first as text."""
+        prompt = body
+        if len(body) > 1024:
+            self.send_text(to, body, reply_to)
+            prompt, reply_to = body.rsplit("\n", 1)[-1][:1024] or "?", None
+        action = {"buttons": [{"type": "reply", "reply": {"id": bid, "title": title[:20]}} for bid, title in buttons[:3]]}
+        self._send(to, {"type": "interactive", "interactive": {"type": "button", "body": {"text": prompt},
+                                                                "action": action}}, reply_to)
 
     def send_voice(self, to: str, ogg_opus: bytes, reply_to: str | None = None) -> None:
         """Send OGG/Opus audio as a voice note (play button and waveform, not a file)."""

@@ -8,6 +8,7 @@ const PAGES = [
   { href: "/campaigns", label: "Campaigns" },
   { href: "/takedowns", label: "Takedowns" },
   { href: "/official-links", label: "Official INEC websites" },
+  { href: "/learn", label: "Spot the fake" },
   { href: "/trends", label: "What people check" },
   { href: "/verify", label: "Verify" },
 ];

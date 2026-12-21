@@ -44,6 +44,9 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
                         help="--simulate: reply in this language (en, pcm, ha, yo, ig, ff, efi) instead of detecting it")
     parser.add_argument("--voice-out", metavar="FILE.ogg", default=None,
                         help="--simulate: also write the voice-note reply to FILE.ogg (needs requirements-voice.txt and ffmpeg)")
+    parser.add_argument("--answers", metavar="1,2,...", default=None,
+                        help='--simulate quiz: answers to play the round with (1 = real, 2 = fake); '
+                             "without it, you are asked in the terminal")
     parser.add_argument("--no-scan", action="store_true", help="--simulate: score domains only, skip page scans")
     parser.add_argument("--live", action="store_true",
                         help="--simulate: open forwarded links for a page scan (off unless this or SHINEEYE_LIVE_FETCH=1)")
@@ -184,6 +187,11 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
         uvicorn.run(create_app(), host=args.host, port=args.port, access_log=False)
         return 0
 
+    from shineeye_hunter.bot.quiz import start_audience
+
+    if args.simulate and start_audience(args.simulate):
+        return simulate_quiz(args.simulate, args.answers, args.language or "en", console)
+
     from shineeye_hunter.bot.checker import Checker, PageScanner
     from shineeye_hunter.bot.service import Bot
     from shineeye_hunter.bot.statements import BUNDLED as BUNDLED_STATEMENTS
@@ -223,6 +231,46 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
     if args.voice_out:
         return write_voice_note(bot, speech, verdict.language, args.voice_out, console, clips)
     return 0
+
+
+def simulate_quiz(start: str, answers: str | None, language: str, console: Console) -> int:
+    """Play one "Spot the fake" round in the terminal, on a throwaway database (nothing is kept)."""
+    import tempfile
+
+    from shineeye_hunter.bot.config import BotConfig
+    from shineeye_hunter.bot.service import Bot
+    from shineeye_hunter.bot.whatsapp import IncomingMessage
+
+    given = [a.strip() for a in answers.split(",")] if answers else None
+    with tempfile.TemporaryDirectory() as tmp:
+        config = BotConfig(db=f"{tmp}/quiz.db", hash_salt=b"simulate", scan=False, reply_mode="text",
+                           statements=False)
+        bot = Bot(config)
+        if language != "en":
+            bot.store.set_language(bot.who(IncomingMessage("x", "simulator", "text", "")), language)
+
+        def say(text: str, n: int) -> str:
+            reply = bot.respond(IncomingMessage(f"sim-{n}", "simulator", "text", text))
+            console.print(reply.text, markup=False, highlight=False)
+            if reply.buttons:
+                console.print("[dim]buttons: " + " | ".join(t for _, t in reply.buttons) + "[/]")
+            console.print()
+            return reply.text
+
+        out = say(start, 0)
+        n = 0
+        while bot.store.quiz_get(bot.who(IncomingMessage("x", "simulator", "text", ""))) is not None:
+            n += 1
+            if given is not None:
+                if n > len(given):
+                    console.print("[yellow]not enough --answers for the round[/]")
+                    return 1
+                answer = given[n - 1]
+            else:
+                answer = input("your answer (1 = real, 2 = fake): ")
+            console.print(f"[bold]> {answer}[/]")
+            out = say(answer, n)
+        return 0 if out else 1
 
 
 def read_screenshot(path: str, console: Console) -> str | None:

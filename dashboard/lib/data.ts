@@ -171,3 +171,10 @@ export function getHunterDays() {
 export function getCheckTrends() {
   return get<import("./trends").TrendRow[]>("check_trends?select=week,kind,key,count&order=week.desc&limit=200");
 }
+
+export type TrainerResult = { lesson_id: string; answered: number | null; percent_right: number | null };
+
+/** Per-lesson quiz results; under 10 answers both are null. */
+export function getTrainerResults() {
+  return get<TrainerResult[]>("trainer_results?select=lesson_id,answered,percent_right");
+}

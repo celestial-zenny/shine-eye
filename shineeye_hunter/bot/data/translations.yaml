@@ -98,6 +98,14 @@ en:
     busy: "ShineEye is very busy right now and could not check this. Please send it again in 15 minutes. Meanwhile, trust only inecnigeria.org."
     welcome: "ShineEye checks election links and messages that claim to be from INEC. It is a volunteer project by Team ShineEye, not INEC.\n\nForward or paste a message or link, or send a voice note, and I will tell you if it shows signs of a scam. Send /quiz to practise spotting fakes.\n\nPrivacy: I keep no message text, link, name, username or chat number. Your checks are counted under a keyed code only.\nUnder 18? Do this with a parent, guardian or teacher.\n\nI never message you first. Send /stop and I forget your language choice too."
     stopped: "Done. I have forgotten your language choice, and I keep nothing else about you. I will not message you unless you write to me again."
+    quiz_question: "🎯 Spot the fake: question {n} of {total}"
+    quiz_prompt: "Real or fake? Reply 1 for real, 2 for fake."
+    quiz_right: "✅ Right: this one is {answer}."
+    quiz_wrong: "❌ Not this time: this one is {answer}."
+    quiz_real: "real"
+    quiz_fake: "fake"
+    quiz_habit: "Habit"
+    quiz_done: "You got {score} of {total}. Send quiz to play again, or forward me any message to check it. Under 18? Do this with a parent, guardian or teacher."
     footer: "ShineEye is an automatic check and can make mistakes."
     language_menu: "Send the name of a language to get replies in it: {languages}. Send auto to let me pick from your message."
     language_set: "OK, I will reply in {language}. Send language to change it."
@@ -160,6 +168,14 @@ pcm:
     busy: "ShineEye dey very busy now, e no fit check this one. Abeg send am again after 15 minutes. Before then, na only inecnigeria.org you go trust."
     welcome: "ShineEye dey check election link and message wey talk say dem come from INEC. Na Team ShineEye volunteer project, e no be INEC.\n\nForward or paste message or link, or send voice note, I go tell you if e get sign of scam. Send /quiz make you practise how to spot fake.\n\nPrivacy: I no dey keep your message, link, name, username or chat number. Na only keyed code I take count your checks.\nYou never reach 18? Do am with your parent, guardian or teacher.\n\nI no go ever message you first. Send /stop and I go forget di language wey you pick."
     stopped: "E don do. I don forget di language wey you pick, and I no keep any other thing about you. I no go message you unless you write me again."
+    quiz_question: "🎯 Spot di fake: question {n} of {total}"
+    quiz_prompt: "E real or e fake? Reply 1 for real, 2 for fake."
+    quiz_right: "✅ Correct: this one na {answer}."
+    quiz_wrong: "❌ No be am: this one na {answer}."
+    quiz_real: "real"
+    quiz_fake: "fake"
+    quiz_habit: "Habit"
+    quiz_done: "You get {score} out of {total}. Send quiz make you play again, or forward any message make I check am. You never reach 18? Do am with your parent, guardian or teacher."
     footer: "ShineEye na automatic check, e fit make mistake."
     language_menu: "Send di name of di language wey you want make I dey take reply you: {languages}. Send auto make I pick am from your message."
     language_set: "Oya, I go dey reply you for {language}. Send language if you wan change am."
@@ -185,7 +201,7 @@ ha:
     aliases: [hausa, harshen hausa]
     english_backup: false
     voice: "facebook/mms-tts-hau"
-    untranslated: [messages.busy, messages.welcome, messages.stopped, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, messages.welcome, messages.stopped, messages.quiz_question, messages.quiz_prompt, messages.quiz_right, messages.quiz_wrong, messages.quiz_real, messages.quiz_fake, messages.quiz_habit, messages.quiz_done, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -225,7 +241,7 @@ yo:
     aliases: [yoruba, ede yoruba]
     english_backup: false
     voice: "facebook/mms-tts-yor"
-    untranslated: [messages.busy, messages.welcome, messages.stopped, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, messages.welcome, messages.stopped, messages.quiz_question, messages.quiz_prompt, messages.quiz_right, messages.quiz_wrong, messages.quiz_real, messages.quiz_fake, messages.quiz_habit, messages.quiz_done, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -265,7 +281,7 @@ ig:
     aliases: [igbo, asusu igbo]
     english_backup: false
     voice: "facebook/mms-tts-ibo"
-    untranslated: [messages.busy, messages.welcome, messages.stopped, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, messages.welcome, messages.stopped, messages.quiz_question, messages.quiz_prompt, messages.quiz_right, messages.quiz_wrong, messages.quiz_real, messages.quiz_fake, messages.quiz_habit, messages.quiz_done, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -308,7 +324,7 @@ ff:
     aliases: [fulfulde, fulfude, fulani, fula, fulbe]
     english_backup: true
     voice: ""
-    untranslated: [messages.busy, messages.welcome, messages.stopped, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, messages.welcome, messages.stopped, messages.quiz_question, messages.quiz_prompt, messages.quiz_right, messages.quiz_wrong, messages.quiz_real, messages.quiz_fake, messages.quiz_habit, messages.quiz_done, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:
@@ -348,7 +364,7 @@ efi:
     aliases: [efik, ibibio, efik ibibio, efik/ibibio]
     english_backup: true
     voice: ""
-    untranslated: [messages.busy, messages.welcome, messages.stopped, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
+    untranslated: [messages.busy, messages.welcome, messages.stopped, messages.quiz_question, messages.quiz_prompt, messages.quiz_right, messages.quiz_wrong, messages.quiz_real, messages.quiz_fake, messages.quiz_habit, messages.quiz_done, reasons.official_adhoc, verdict.MATCHES_INEC, tips.MATCHES_INEC, reasons.statement_matched, reasons.statement_changed,
                    reasons.statement_related, reasons.statement_not_found, reasons.statement_unconfirmed,
                    messages.screenshot_read]
   verdict:

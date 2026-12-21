@@ -457,3 +457,20 @@ details[open] > summary { margin-bottom: 0.25rem; }
 .trends caption { text-align: left; color: var(--ink-muted); padding-bottom: 0.35rem; }
 .trends th, .trends td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line, #ddd); }
 .trends td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Spot the fake */
+.notice { border-left: 4px solid var(--spark, #e0a400); padding: 0.5rem 0.75rem; background: rgba(224, 164, 0, 0.08); }
+.learn { margin: 1rem 0 1.5rem; max-width: 40rem; }
+.learn button { font: inherit; min-height: 44px; padding: 0.5rem 1rem; border-radius: var(--radius); border: 1px solid var(--line);
+  background: transparent; color: inherit; cursor: pointer; margin: 0 0.5rem 0.5rem 0; }
+.learn button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
+.learn button:disabled { opacity: 0.6; cursor: default; }
+.learn .learn-big { background: var(--cta-bg); color: var(--cta-ink); border-color: transparent; font-weight: 700; }
+.learn-audiences { list-style: none; padding: 0; }
+.learn-best { color: var(--ink-muted); font-size: 0.9rem; }
+.learn-progress { color: var(--ink-muted); margin-bottom: 0.25rem; }
+.learn-scenario { margin: 0.5rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
+  font-size: 1.05rem; overflow-wrap: anywhere; }
+.learn-ask { font-weight: 700; }
+.learn-feedback { border-top: 1px solid var(--line); margin-top: 0.75rem; padding-top: 0.5rem; }
+.learn-cell { font-weight: 400; max-width: 28rem; overflow-wrap: anywhere; }

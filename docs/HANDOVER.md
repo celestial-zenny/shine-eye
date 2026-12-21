@@ -306,6 +306,18 @@ its database; sites already reported or taken down keep their status. The change
    ```
 5. Send the bot `/start`, then a fabricated scam message. You should get a voice note and a text reply.
 
+### C1: "Spot the fake" trainer
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221040000_trainer_results.sql`.
+2. Deploy the bot, the hunter and the dashboard as usual. Nothing to set: `quiz` works in the bot at once,
+   `/learn` is a static page, and the sync publishes `trainer.json` when the bot has written one.
+3. Try it: send `quiz` to the bot and answer five questions, or on the laptop
+   `shineeye bot --simulate quiz --answers 1,2,2,1,2`.
+4. For a workshop, print a kit: `shineeye trainer kit --audience corps_member --out corps-kit.pdf`.
+5. To change a lesson: edit `shineeye_hunter/trainer/data/lessons.yaml`, run `shineeye trainer check`
+   and `shineeye trainer export`, and commit both files. Keep every example made up, and never name a
+   party or candidate.
+
 ### Phase A deploy order, all in one place
 
 1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).
