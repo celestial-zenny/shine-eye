@@ -21,16 +21,13 @@ from dataclasses import dataclass, field
 from rapidfuzz import fuzz
 from rapidfuzz.distance import Levenshtein
 
+from shineeye_hunter import official
+
 FLAG_THRESHOLD = 40
 
-# Official domains: exact match or any subdomain scores 0.
-WHITELIST: frozenset[str] = frozenset(
-    {
-        "inecnigeria.org",
-        "inec.gov.ng",
-        "inecelectionresults.ng",
-    }
-)
+# Official domains: exact match or any subdomain scores 0. Built from
+# shineeye_hunter/data/official_domains.yaml, the only list (see shineeye_hunter/official.py).
+WHITELIST: frozenset[str] = official.whitelist()
 
 # Domains the lexical scorer cannot catch on its own (no INEC wording at all),
 # seeded from takedown reports. Matching one is an automatic 100.

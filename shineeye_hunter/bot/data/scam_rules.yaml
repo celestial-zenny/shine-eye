@@ -46,7 +46,7 @@ thresholds:
   dangerous: 60
 
 # Added in code when a message mentions INEC but links somewhere that is not
-# in official_links.yaml (reason key: unofficial_link).
+# in shineeye_hunter/data/official_domains.yaml (reason key: unofficial_link).
 unofficial_link_points: 25
 
 negation_window: 6

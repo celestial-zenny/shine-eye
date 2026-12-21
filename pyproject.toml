@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Detect INEC lookalike domains in Certificate Transparency logs"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["rapidfuzz>=3.0", "websockets>=13.0", "rich>=13.0"]
+dependencies = ["rapidfuzz>=3.0", "websockets>=13.0", "rich>=13.0", "pyyaml>=6.0"]
 
 [project.optional-dependencies]
 clone = ["playwright>=1.40", "open_clip_torch>=2.24", "torch>=2.1", "pillow>=10.0", "numpy>=1.26", "mmh3>=4.0"]
@@ -27,6 +27,7 @@ packages = ["shineeye_hunter", "shineeye_hunter.clone", "shineeye_hunter.campaig
             "shineeye_hunter.takedown", "shineeye_hunter.sync", "shineeye_hunter.demo"]
 
 [tool.setuptools.package-data]
+"shineeye_hunter" = ["data/*.yaml"]
 "shineeye_hunter.bot" = ["data/*.yaml", "data/*.json"]
 "shineeye_hunter.takedown" = ["data/*.yaml", "data/*.css"]
 "shineeye_hunter.demo" = ["data/*", "sites/**/*"]

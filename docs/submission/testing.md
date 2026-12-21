@@ -96,6 +96,15 @@ In its first afternoon on Azure the hunter flagged **6 addresses** between 13:04
   out), and fewer points for *inec* inside a longer ordinary word (*nectarine*, *linecycle*). Neither
   is built or measured yet.
 
+## Official domains (21 December 2026)
+
+The official list moved to one file, `shineeye_hunter/data/official_domains.yaml`, and gained
+`pres.inecnigeria.org` (SAFE), `inecnews.com` and `inec.gov.ng` (never flagged, "No signs found").
+`python eval/run_eval.py` after the change: every number above is unchanged (domain precision 98.7%,
+recall 94.3%; message precision 95.3%, recall 91.1%). `tests/test_official_domains.py` covers each
+domain with `--simulate`-equivalent checks, two lookalikes of the INECPRES host, and drift between
+the YAML, the scorer, the bot and the extension.
+
 ## Offline end-to-end demo
 
 `shineeye demo` runs the whole pipeline in about 20 seconds with **no network**: 22 synthetic

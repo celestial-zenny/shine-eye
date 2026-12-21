@@ -249,11 +249,14 @@ def test_missing_db_is_an_error(tmp_path):
 
 def test_registry_must_be_whitelisted(world, tmp_path):
     registry = tmp_path / "links.yaml"
-    registry.write_text("links:\n  - name: Fake\n    domain: inec-portal.xyz\n")
+    registry.write_text("domains:\n  - name: Fake\n    domain: inec-portal.xyz\n    url: https://inec-portal.xyz\n"
+                        "    include_subdomains: false\n    kind: portal\n    purpose: test\n"
+                        "    source_url: https://inecnigeria.org/\n    verified_on: 2026-12-21\n")
     with pytest.raises(ValueError, match="WHITELIST"):
         snap_of(world, registry=registry)
     rows = snap_of(world).official_links
-    assert {"inecnigeria.org", "cvr.inecnigeria.org"} <= {r["domain"] for r in rows}
+    assert {"inecnigeria.org", "cvr.inecnigeria.org", "pres.inecnigeria.org"} <= {r["domain"] for r in rows}
+    assert "inec.gov.ng" not in {r["domain"] for r in rows}  # email domain: not listed as a site
     assert all(r["last_checked"] is None or len(r["last_checked"]) == 10 for r in rows)
 
 

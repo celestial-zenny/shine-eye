@@ -130,23 +130,21 @@ def _read_hits(db: Path) -> list[tuple[str, int, list[str], str]]:
 
 
 def _load_registry(path: str | Path | None) -> list[dict]:
-    import yaml
+    """The official links the dashboard lists: the entries the bot calls SAFE."""
+    from shineeye_hunter.official import OFFICIAL_DOMAINS_FILE, load
 
-    from shineeye_hunter.bot.registry import DEFAULT_REGISTRY
-
-    data = yaml.safe_load(Path(path or DEFAULT_REGISTRY).read_text(encoding="utf-8")) or {}
     rows = []
-    for entry in data.get("links") or []:
-        domain = str(entry["domain"]).strip().lower()
-        if not is_whitelisted(domain):
-            raise ValueError(f"official link {domain} is not in the scorer WHITELIST")
-        checked = entry.get("last_checked")
+    for entry in load(path or OFFICIAL_DOMAINS_FILE):
+        if not is_whitelisted(entry.domain):
+            raise ValueError(f"official link {entry.domain} is not in the scorer WHITELIST")
+        if not entry.safe:
+            continue
         rows.append({
-            "domain": domain,
-            "name": str(entry["name"]),
-            "url": str(entry.get("url") or f"https://{domain}"),
-            "include_subdomains": bool(entry.get("include_subdomains", False)),
-            "last_checked": str(checked) if checked else None,
+            "domain": entry.domain,
+            "name": entry.name,
+            "url": entry.url,
+            "include_subdomains": entry.include_subdomains,
+            "last_checked": entry.verified_on,
         })
     return rows
 

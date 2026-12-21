@@ -9,8 +9,8 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 
 | Item | What | Lane | Status |
 |---|---|---|---|
-| A1 | Save this plan, refresh the notes | 1 | merged (this PR) |
-| A2 | Official INEC addresses from one source of truth | 1 | todo |
+| A1 | Save this plan, refresh the notes | 1 | merged (#59) |
+| A2 | Official INEC addresses from one source of truth | 1 | merged (this PR); `inecpres-app.com` left out: no inecnigeria.org page names it on 21 Dec |
 | A3 | Judging-safe mode: no live fetch, nothing unreviewed in public | 1 | todo |
 | A4 | Publish-ready repo and CI security | 1 | todo |
 | B1 | Tamper-evident evidence ledger | 2 | todo |
