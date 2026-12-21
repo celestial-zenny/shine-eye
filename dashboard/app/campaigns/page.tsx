@@ -35,7 +35,7 @@ export default async function CampaignsPage() {
       ) : (
         <ul className="campaigns">
           {campaigns.data.map((c) => {
-            const hosts = [...new Set(c.sites.map((s) => s.host))];
+            const hosts = [...new Set(c.sites.map((s) => s.host))];  // unreviewed hosts arrive masked
             return (
               <li key={c.id} className="campaign">
                 <div className="campaign-head">

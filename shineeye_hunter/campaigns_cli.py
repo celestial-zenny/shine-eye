@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+from shineeye_hunter.livefetch import add_live_flag, warn_unless_live
 from shineeye_hunter.campaigns import Campaign, FingerprintStore, cluster
 from shineeye_hunter.cli import score_style
 
@@ -34,6 +35,7 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     enrich.add_argument("ids", nargs="*", type=int, help="site ids (default: suspect sites not looked up yet)")
     enrich.add_argument("--refresh", action="store_true", help="look up again even if already done")
     enrich.add_argument("--db", default=DEFAULT_DB)
+    add_live_flag(enrich)
     return parser
 
 
@@ -138,6 +140,7 @@ def main(argv: list[str], prog: str = "shineeye", lookup=None) -> int:
     store = FingerprintStore(args.db)
     try:
         if args.action == "enrich":
+            warn_unless_live(args.live, "shineeye campaigns enrich", "rdap.org, WHOIS servers and DNS")
             return enrich(store, args.ids, args.refresh, console, lookup)
         fingerprints = store.all()
     finally:

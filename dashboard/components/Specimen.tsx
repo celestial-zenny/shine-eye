@@ -6,16 +6,22 @@ import { ScoreMeter, StatusBadge } from "./StatusBadge";
  * The overview's centrepiece: the newest suspect address, one letter per box under the genuine INEC
  * address, with the letters that differ marked.
  */
-export function Specimen({ domain, official }: { domain: DomainRow; official: string[] }) {
+export function Specimen({ domain, official, example = false }: {
+  domain: Pick<DomainRow, "domain" | "first_seen"> & Partial<DomainRow>;
+  official: string[];
+  example?: boolean;
+}) {
   const comparison = compareToOfficial(domain.domain, official);
   return (
     <figure className="specimen" aria-labelledby="specimen-caption">
       <p className="specimen-when">
-        Newest flagged address, first seen {formatDateTime(domain.first_seen)}
+        {example
+          ? <><strong>Made-up example.</strong> No fake has been confirmed by a reviewer yet, so this address is invented.</>
+          : <>Newest confirmed fake, first seen {formatDateTime(domain.first_seen)}</>}
       </p>
       {/* Screen readers get the addresses as text; the letter boxes below are a picture of the same thing. */}
       <p className="visually-hidden">
-        Flagged address: <Defanged text={domain.domain} />.
+        {example ? "Made-up example address" : "Confirmed fake address"}: <Defanged text={domain.domain} />.
         {comparison.kind !== "none" && <> Real INEC address: {comparison.genuine}.</>}
       </p>
       {comparison.kind === "lookalike" ? (
@@ -34,16 +40,18 @@ export function Specimen({ domain, official }: { domain: DomainRow; official: st
       <figcaption id="specimen-caption" className="specimen-caption">
         <Explanation comparison={comparison} />
       </figcaption>
-      {domain.reasons.length > 0 && (
+      {!example && domain.reasons && domain.reasons.length > 0 && (
         <ul className="specimen-reasons" aria-label="Why ShineEye flagged it">
           {domain.reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}
         </ul>
       )}
-      <div className="specimen-verdict">
-        <StatusBadge status={domain.status} />
-        <ScoreMeter label="Domain score" value={domain.domain_score} />
-        {domain.risk_score !== null && <ScoreMeter label="Page risk" value={domain.risk_score} />}
-      </div>
+      {!example && domain.status && (
+        <div className="specimen-verdict">
+          <StatusBadge status={domain.status} />
+          {domain.domain_score !== undefined && <ScoreMeter label="Domain score" value={domain.domain_score} />}
+          {domain.risk_score != null && <ScoreMeter label="Page risk" value={domain.risk_score} />}
+        </div>
+      )}
     </figure>
   );
 }

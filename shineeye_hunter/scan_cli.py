@@ -13,6 +13,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from shineeye_hunter.livefetch import add_live_flag, warn_unless_live
 from shineeye_hunter.cli import score_style
 
 
@@ -34,6 +35,7 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     scan.add_argument("--allow-private", action="store_true",
                       help="let the page reach private and loopback addresses (only for local test pages; "
                            "by default the browser can reach public addresses only)")
+    add_live_flag(scan)
     scan.add_argument("--screenshots", default="screenshots", metavar="DIR",
                       help="keep the screenshot as DIR/<site id>.png for `shineeye sync` (default: screenshots/)")
 
@@ -92,6 +94,7 @@ def main(argv: list[str], prog: str = "shineeye") -> int:
 
     try:
         if args.command == "scan":
+            warn_unless_live(args.live, "shineeye scan", "the suspect site")
             with tempfile.TemporaryDirectory() as tmp:
                 shot = Path(args.screenshot) if args.screenshot else Path(tmp) / "shot.png"
                 with console.status(f"loading {args.url}..."):

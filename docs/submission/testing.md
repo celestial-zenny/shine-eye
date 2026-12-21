@@ -76,12 +76,12 @@ In its first afternoon on Azure the hunter flagged **6 addresses** between 13:04
 
 | Address | Score | Why it was flagged | Review |
 | --- | --- | --- | --- |
-| `ftp.portál-inicio-lóginmx.com` | 45 | Spanish *inicio* is one letter from *inec*; accented letters; "portal" | Not INEC: a Spanish-language login page, judged from the name |
-| `www.ineckwara.org` | 40 | Contains *inec* | Not a fake: opened by a team member, an expired domain on a parking page with no INEC content |
-| `lilnectarine-birthday.pages.dev` | 50 | *nectarine* contains *nec*; free hosting | Not INEC: a birthday page, judged from the name |
-| `inecnacional.org` | 40 | Contains *inec* | **Not yet reviewed.** Probably a Latin American statistics office (several are called INEC) |
-| `linecycle.site` | 50 | *linecycle* contains *inec*; .site ending | Not INEC, judged from the name |
-| `newsletter.inec.cat` | 40 | Contains *inec* | Not INEC: a Catalan (.cat) site, judged from the name |
+| `ftp[.]portál-inicio-lóginmx[.]com` | 45 | Spanish *inicio* is one letter from *inec*; accented letters; "portal" | Not INEC: a Spanish-language login page, judged from the name |
+| `www[.]ineckwara[.]org` | 40 | Contains *inec* | Not a fake: opened by a team member, an expired domain on a parking page with no INEC content |
+| a personal birthday page on a free host (address withheld) | 50 | the name contains *nectarine*, which contains *nec*; free hosting | Not INEC: a birthday page, judged from the name |
+| `inecnacional[.]org` | 40 | Contains *inec* | **Not yet reviewed.** Probably a Latin American statistics office (several are called INEC) |
+| `linecycle[.]site` | 50 | *linecycle* contains *inec*; .site ending | Not INEC, judged from the name |
+| `newsletter[.]inec[.]cat` | 40 | Contains *inec* | Not INEC: a Catalan (.cat) site, judged from the name |
 
 - **Precision on the live feed so far: 0 of 6.** Six flags are far too few for a rate, but the
   direction is clear. A 4% false-alarm rate on the test set becomes a stream of false flags when it

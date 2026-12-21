@@ -12,11 +12,34 @@ Related documents: [threat model](threat-model.md), [model card](MODEL_CARD.md),
 | Requirement | Status | Evidence |
 | --- | --- | --- |
 | No scanning, probing, exploiting or load-testing of live, institutional or third-party systems | **Met for the demo and all tests.** Official INEC domains are never scanned. `shineeye demo` and the tests run offline on fabricated sites: browser DNS is off, Python sockets are off, and every request is served from local files. | `shineeye_hunter/demo/`, `tests/test_demo.py`, `tests/test_clone_scan.py` |
-| | **Note on the live tool:** in real use, the scanner opens one page of a suspected scam site that a voter forwarded, or that a public certificate log revealed, to take a screenshot. It never submits forms, clicks or types, and answers every outgoing data request inside the browser. We do not consider loading a public page an attack, but we list it here openly. The organisers' guidance on this would be welcome. | `clone/capture.py` |
+| | **The deployed tool opens nothing (from 21 Dec 2026).** The bot runs with `SHINEEYE_LIVE_FETCH=0` (Bicep `liveFetch`, default `false`): it never opens a forwarded link, never calls RDAP/WHOIS and fetches no media except WhatsApp's own. It answers from the address score, the text rules, the official list and the saved INEC statements. The scanner and the takedown pack's lookups still exist for a reviewer's laptop, and print a warning unless run with `--live`. | `bot/config.py`, `livefetch.py`, `tests/test_live_fetch.py` |
 | Synthetic, public or authorised data only | **Met.** Evaluation sets are synthetic (see the datasheet). Reference screenshots come from INEC's public pages. Recorded voices come only from speakers who agreed in writing. No real scam victim's data is used. | `eval/`, `references/README.md` |
 | Non-partisan | **Met.** No persuasion, targeting or profiling. The bot answers only what people send it, and says nothing about parties or candidates. | Code review; `bot/data/` |
 | Human oversight | **Met.** No takedown request without a named reviewer's confirmation, and nothing is ever sent automatically. SAFE is given only to links on the official registry. | `takedown/cases.py`, `tests/test_takedown.py` |
 | No malware, exploit development, credential harvesting or social engineering of real people | **Met.** The fabricated phishing pages in the demo contain forms but send nothing anywhere, and are served only to our own scanner. | `shineeye_hunter/demo/sites/` |
+
+### Why the hunter is passive
+
+The hunter reads the public Certificate Transparency feed: a list of certificates that certificate
+authorities are required to publish. It scores each name in that list as text and saves the ones
+scoring 40 or more. It never resolves, connects to or scans any of the addresses it scores, so the
+sites themselves can't tell that ShineEye exists. Reading a public log is the same as reading a public
+web page; it puts no load on the sites named in it. The hunter's only network connection is to the
+certstream server that relays the log, which we run ourselves next to it on Azure.
+
+### Each rule, how we meet it, and how we prove it
+
+| Rule (hackathon or our own red line) | How ShineEye meets it | Enforced in | Proven by |
+| --- | --- | --- | --- |
+| No scanning, probing or load-testing of live, institutional or third-party systems | The deployed bot opens no link (`SHINEEYE_LIVE_FETCH=0`); the hunter only reads a public log; laptop tools warn unless `--live` | `bot/config.py`, `livefetch.py`, `infra/main.bicep` (`liveFetch`) | `tests/test_live_fetch.py` (no socket opened while handling scam messages), `tests/test_azure.py` |
+| Never probe INEC's live systems | Official domains are never scanned; the official list is checked by reading INEC's public pages only | `bot/checker.py`, `data/official_domains.yaml` | `tests/test_official_domains.py`, `tests/test_bot.py` |
+| Fabricated examples only | The demo, tests and examples use made-up sites, `.example` names and RFC 5737 addresses; the dashboard's sample picture is a labelled made-up `.example` address | `demo/sites/`, `dashboard/lib/specimen.ts` | `tests/test_demo.py`, `dashboard/lib/specimen.test.ts` |
+| A person reviews every flag before it is shown by name | The public dashboard reads masked views: an unconfirmed address shows as `ine•••.org`, its page, screenshot and URL are hidden | `dashboard/supabase/migrations/20261221000000_public_views.sql` | `tests/test_dashboard_schema.py` (anon can't read `domains` or `sites`, the views mask, the views can't be written) |
+| A person reviews every flag before it is reported | No non-draft takedown pack without a reviewer's confirmation; nothing is sent automatically | `takedown/cases.py`, `takedown/pack.py` | `tests/test_takedown.py` |
+| No personal data from people who check links | The bot stores daily-salted hashes of senders and verdict counts only; no phone numbers, no message text | `bot/store.py` | `tests/test_bot.py` (privacy tests) |
+| Non-partisan | No persuasion, targeting or profiling; nothing about parties or candidates | `bot/data/` | Code review |
+| Never overstate accuracy | Frozen evaluation sets, committed before each run; live false alarms reported | `eval/`, `docs/submission/testing.md` | `tests/test_eval.py` |
+| Keys never in code | Environment variables and Key Vault only | `bot/config.py`, `infra/main.bicep` | `tests/test_azure.py` |
 
 ## 2. Risk register
 

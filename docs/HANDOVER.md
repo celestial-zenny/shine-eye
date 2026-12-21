@@ -58,8 +58,8 @@ shineeye hits dismiss --remote ineco2.example --reviewer R1 --note "why it is no
 ```
 
 Look at each address before dismissing it. Open it only in a browser you don't mind, never
-type anything into it. Waiting for review now: `inecnacional.org`,
-`lotbigpen-inecr4you5.net.ph`, `www.inecsa.com.ph` and the `ineco2` address on the dashboard.
+type anything into it. Waiting for review on 18 Dec: `inecnacional[.]org`,
+`lotbigpen-inecr4you5[.]net[.]ph`, `www[.]inecsa[.]com[.]ph` and the `ineco2` address on the dashboard.
 
 ## Updating Azure after a change
 
@@ -144,6 +144,26 @@ If you find `inecpres-app.com` named on an inecnigeria.org page, add it to
 `shineeye_hunter/data/official_domains.yaml` with `kind: download`, that page as `source_url` and the
 date, then run `python extension/build_rules.py` and `python -m pytest -q`. The English speaker can
 record one new clip, `reasons_official_adhoc` (`shineeye bot --clips-script en` lists it).
+
+### A3: judging-safe mode (nothing unreviewed in public, the bot opens nothing)
+
+1. Apply the new migration in Supabase: SQL editor, paste the whole of
+   `dashboard/supabase/migrations/20261221000000_public_views.sql`, Run. Check, in the same editor:
+
+   ```sql
+   set role anon; select domain, masked from public_domains limit 5; reset role;
+   ```
+
+   Expected: unreviewed addresses look like `ine•••.org` with `masked` = true. Then
+   `set role anon; select count(*) from domains;` must fail with "permission denied".
+2. Rebuild and redeploy the dashboard image (the `az acr build ... dashboard` and
+   `az deployment group create` commands above). Check: the overview shows "Made-up example" in the
+   letter boxes until a fake is confirmed, and the flagged list shows masked addresses.
+3. The bot's `liveFetch` Bicep parameter defaults to `false`, so the next deploy turns live fetching
+   off with no extra flag. Check in the bot's log stream for the line
+   `SHINEEYE_LIVE_FETCH=0: no page is opened`.
+4. On the laptop, `shineeye scan`, `shineeye takedown pack` and `shineeye campaigns enrich` now print
+   a warning; add `--live` when you really mean to open a suspect site or look it up.
 
 ## Only Ekuma can do these
 

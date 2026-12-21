@@ -21,7 +21,10 @@ main README). The dashboard only reads.
   status and evidence packs. Nothing about the people who use the WhatsApp bot is in the database.
 - Suspect domains are shown defanged (`inec-pvc[.]xyz`) and never as links, so nobody lands on a
   phishing page from the dashboard. Screen readers read them as normal domains.
-- The anon key is used on the server only. Row level security lets it SELECT and nothing else.
+- The anon key is used on the server only. Row level security lets it SELECT and nothing else, and
+  only from the public views (`public_domains`, `public_sites`): an address nobody has confirmed as
+  fake comes back masked (`ine•••.org`) with its page, URL and screenshot hidden. The overview's
+  letter-comb shows the newest confirmed fake, or a labelled made-up `.example` address.
 - No analytics, session replay, cookies or third-party scripts. Fonts are self-hosted from
   `@fontsource-variable/noto-sans` and `@fontsource/atkinson-hyperlegible-mono`, so no font CDN is involved. Production responses send a strict
   Content-Security-Policy (only our own origin plus the Supabase storage origin for images),

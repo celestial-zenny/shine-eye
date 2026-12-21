@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+from shineeye_hunter.livefetch import add_live_flag, warn_unless_live
 from shineeye_hunter.cli import score_style
 
 DEFAULT_DB = "shineeye_hits.db"
@@ -44,6 +45,7 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     pack.add_argument("--allow-private", action="store_true",
                       help="let the fresh capture reach private and loopback addresses (local test pages only)")
     pack.add_argument("--db", default=DEFAULT_DB)
+    add_live_flag(pack)
 
     mark = sub.add_parser("mark", help="update a confirmed site's status after reporting it")
     mark.add_argument("id", type=int)
@@ -92,6 +94,8 @@ def cmd_pack(args, console: Console) -> int:
     from shineeye_hunter.takedown.cases import CaseStore
     from shineeye_hunter.takedown.pack import PackRefused, build_pack, default_scanner
 
+    warn_unless_live(args.live, "shineeye takedown pack",
+                     "RDAP/WHOIS servers" + ("" if args.no_capture else " and the suspect site"))
     ids = list(args.ids)
     if args.all_confirmed:
         cases = CaseStore(args.db)

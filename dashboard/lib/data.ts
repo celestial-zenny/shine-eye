@@ -1,5 +1,6 @@
 // Reads the dashboard tables from Supabase's REST API on the server only.
-// The anon key never reaches the browser, and it can only SELECT (row level security).
+// The anon key never reaches the browser, and it can only SELECT (row level security). It reads the
+// public views: an address nobody has confirmed as fake comes back masked (ine•••.org).
 
 import { connection } from "next/server";
 
@@ -13,6 +14,8 @@ export type Counts = { flagged: number; confirmed: number; campaigns: number; ta
 
 export type Domain = {
   domain: string;
+  masked: boolean;
+  score_band: "medium" | "high";
   domain_score: number;
   risk_score: number | null;
   reasons: string[];
@@ -36,6 +39,7 @@ export type Campaign = {
 export type Site = {
   id: number;
   host: string;
+  masked: boolean;
   url: string;
   title: string;
   risk_score: number | null;
@@ -111,23 +115,30 @@ export async function getCounts(): Promise<Load<Counts | null>> {
 }
 
 export function getLatestDomains(limit = 20) {
-  return get<Domain[]>(`domains?select=*&order=first_seen.desc&limit=${limit}`);
+  return get<Domain[]>(`public_domains?select=*&order=first_seen.desc&limit=${limit}`);
 }
 
 export function getDailyDetections(since: string) {
   return get<DayCount[]>(`detections_daily?select=day,detections&day=gte.${since}&order=day`);
 }
 
-export function getCampaigns() {
-  return get<(Campaign & { sites: Pick<Site, "host">[] })[]>(
-    "campaigns?select=*,sites(host)&order=site_count.desc,confidence.desc,id",
-  );
+export async function getCampaigns(): Promise<Load<(Campaign & { sites: Pick<Site, "host" | "masked">[] })[]>> {
+  const [campaigns, sites] = await Promise.all([
+    get<Campaign[]>("campaigns?select=*&order=site_count.desc,confidence.desc,id"),
+    get<Pick<Site, "host" | "masked" | "campaign_id">[]>("public_sites?select=host,masked,campaign_id&campaign_id=not.is.null&order=id"),
+  ]);
+  if (!campaigns.ok) return campaigns;
+  if (!sites.ok) return sites;
+  return {
+    ok: true,
+    data: campaigns.data.map((c) => ({ ...c, sites: sites.data.filter((s) => s.campaign_id === c.id) })),
+  };
 }
 
 export async function getCampaign(id: string): Promise<Load<{ campaign: Campaign; sites: Site[] } | null>> {
   const [campaign, sites] = await Promise.all([
     get<Campaign[]>(`campaigns?select=*&id=eq.${encodeURIComponent(id)}`),
-    get<Site[]>(`sites?select=*&campaign_id=eq.${encodeURIComponent(id)}&order=id`),
+    get<Site[]>(`public_sites?select=*&campaign_id=eq.${encodeURIComponent(id)}&order=id`),
   ]);
   if (!campaign.ok) return campaign;
   if (!sites.ok) return sites;
@@ -135,7 +146,7 @@ export async function getCampaign(id: string): Promise<Load<{ campaign: Campaign
 }
 
 export function getTakedowns() {
-  return get<Site[]>("sites?select=*&status=in.(confirmed,reported,down)&order=status_updated_at.desc.nullslast,id.desc");
+  return get<Site[]>("public_sites?select=*&status=in.(confirmed,reported,down)&order=status_updated_at.desc.nullslast,id.desc");
 }
 
 export function getOfficialLinks() {
