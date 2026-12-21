@@ -36,7 +36,7 @@ import re
 import threading
 import time
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -222,8 +222,14 @@ def changed_details(message: str, statement: Statement, screenshot: bool = False
     """
     said = details(message)
     if screenshot:
-        today = today or datetime.now(timezone.utc).date()
-        recent = {(d.day, d.month) for d in (today, date.fromordinal(today.toordinal() - 1))}
+        # The phone shows Nigerian time (WAT, UTC+1), the server runs on UTC: between midnight and
+        # 01:00 WAT the phone is already on the next day. Count both calendars as "recent".
+        if today is None:
+            now = datetime.now(timezone.utc)
+            days = {now.date(), (now + timedelta(hours=1)).date()}
+        else:
+            days = {today}
+        recent = {(d.day, d.month) for t in days for d in (t, date.fromordinal(t.toordinal() - 1))}
         said["dates"] -= recent
         said["times"] = set()
     real = details(f"{statement.title}\n{statement.text}")

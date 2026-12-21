@@ -7,13 +7,13 @@ All numbers below come from real runs on 10 December 2026, on the repository's `
 
 | Suite | Result |
 | --- | --- |
-| Python tests (Python 3.11, 3.12 and 3.13) | **344 passed**, 0 failed, 0 skipped (3.12 run) |
+| Python tests (Python 3.11, 3.12 and 3.13) | **682 passed**, 0 failed, 29 skipped on 22 Dec (skipped: tests that need tools not installed here, such as ffmpeg or the CLIP model; CI runs them on 3.11 to 3.13) |
 | Domain self-test (`shineeye-hunter --test`) | **22/22**: 12 known fakes flagged, 10 real or benign domains not flagged |
-| Dashboard unit tests (Node) | **6 passed** |
+| Dashboard unit tests (Node) | **40 passed** |
 | Dashboard type check and production build | passed |
 | Azure infrastructure (`az bicep build`) | compiles |
 | Docker image smoke test | builds; hunter self-test, translation check, ffmpeg and a Chromium launch work; runs as a non-root user; bot answers `/health` |
-| Secret scanning (GitGuardian) | passed |
+| Secret scanning (gitleaks, full history) | passed; also `pip-audit` and `npm audit`, every pull request |
 
 The tests run offline against local test pages and synthetic data. They cover:
 - **Domain scoring:** every self-test case, including homoglyphs and Unicode lookalikes.
@@ -38,8 +38,8 @@ changed afterwards. Method, data and every error: [`eval/README.md`](../../eval/
 
 | Detector | Test set | Precision (95% CI) | Recall (95% CI) | False alarms | Naive baseline ("contains inec") |
 | --- | --- | --- | --- | --- | --- |
-| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 100% (98–100); 98.7% before C3 | 94.3% (91–97) |
-| Domain score, held out for C3 | 57 domains (`live_fp.csv`): 30 lookalikes, 27 benign | 100% (88–100); 67.5% before C3 | 90.0% (74–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, 24.3% false alarms |
+| Domain score (flag at 40) | 319 domains: 245 generated lookalikes, 5 INEC, 69 real benign | 100% (98–100); 98.7% before C3 | 94.3% (91–97) | 0 of 74 (3 of 74 before C3; this set was not held out for C3) | precision 91.4%, recall 78.4%, 24.3% false alarms |
+| Domain score, held out for C3 | 57 domains (`live_fp.csv`): 30 lookalikes, 27 benign | 100% (88–100); 67.5% before C3 | 90.0% (74–97) | 0 of 27 (13 of 27 before C3) | precision 52.8%, recall 93.3%, 92.6% false alarms |
 | WhatsApp verdict, page scan off | 88 messages in en, pcm, ha, yo, ig | 95.3% (85–99) | 91.1% (79–96) | 2 of 43 (4.7%) | precision 69.2%, recall 80.0%, 37.2% false alarms |
 
 What these numbers hide:
