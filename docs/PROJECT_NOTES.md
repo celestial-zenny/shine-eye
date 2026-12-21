@@ -218,7 +218,8 @@ How to work in this repo from a cloud session (learned the hard way):
 - `eval/` (2026-12-11): frozen synthetic test sets committed before the first run (commit `00095e2`,
   `SHA256SUMS`, builders reproduce them byte for byte): 319 domains, 88 messages (non-English rows are
   unreviewed AI drafts). `python eval/run_eval.py` writes `results.md`/`results.json`. Results: domain
-  score precision 98.7% recall 94.3% (misses 11/12 lookalikes without "inec", flags inec[.]cr/inec[.]gob[.]pa);
+  score precision 98.7% recall 94.3% (misses 11/12 lookalikes without "inec", flags inec[.]cr/inec[.]gob[.]pa;
+  after C3 on 21 Dec: precision 100%, recall 94.3%, and 0/27 false alarms on the held-out live_fp.csv);
   bot verdict (scan off) precision 95.3% recall 91.1%, 2/43 false alarms (both "pay you back"); first
   run before negation handling was 89.1%, 5/43; then 4/43, 3/43, 2/43 after each text-rule fix. `negation.csv` (38 rows, frozen in `62e3c18` before the negation code): warnings
   flagged 4/21 old rules, 1/21 first run, 0/21 after a digit-comma fix made after seeing it; 3/17

@@ -25,11 +25,11 @@ It needs only the base Python dependencies: no network, no browser and no model 
 3. `SHA256SUMS` pins the files, and `tests/test_eval.py` checks that the builders still
    reproduce them byte for byte (fixed seed 20261211).
 
-## Headline (2026-12-11, rerun after the negation, condemnation and described-scam changes)
+## Headline (2026-12-11, rerun after the negation, condemnation and described-scam changes; domain row updated after C3 on 2026-12-21)
 
 | Detector | n | Precision (95% CI) | Recall (95% CI) | False alarm rate | Naive baseline ("contains inec") |
 |---|---|---|---|---|---|
-| Domain score ≥ 40 | 319 | 98.7% (96–100) | 94.3% (91–97) | 3 of 74 (4.1%) | precision 91.4%, recall 78.4%, false alarm rate 24.3% |
+| Domain score ≥ 40 | 319 | 100% (98–100), was 98.7% before C3 | 94.3% (91–97) | 0 of 74, was 3 (not held out for C3; see the C3 section) | precision 91.4%, recall 78.4%, false alarm rate 24.3% |
 | Bot verdict (scan off) | 88 | 95.3% (85–99) | 91.1% (79–96) | 2 of 43 (4.7%) | precision 69.2%, recall 80.0%, false alarm rate 37.2% |
 
 None of INEC's five official domains was flagged.
@@ -178,6 +178,51 @@ AI drafts; English rows and the word lists were written by the same person on th
 Effect on `messages.csv` (not held out for this change; m021 prompted it): false alarms 3 → 2 of
 43, precision 93.2% → 95.3%, recall unchanged. m021 is no longer flagged. The negation and
 condemnation sets are unchanged.
+
+## Lookalike watchlist and precision fixes (C3, 2026-12-21)
+
+**The set.** `live_fp.csv` (57 domains: 30 lookalikes, 27 benign) was written and frozen, with its
+SHA-256 in `SHA256SUMS`, in its own commit before any scoring change. The lookalikes copy
+`inecnews.com` and `inec.gov.ng`, which `domains.csv` never used, plus "inec" next to a Nigeria word
+(`inec-naija.com`). The benign rows are ordinary words that contain "inec" next to election words or
+cheap endings (`vaccinecentre-portal.xyz`), other countries' statistics offices called INEC
+(`inec.cr`, `inec.gob.pa`) and companies whose names start with "inec". Despite the name, it is not a
+sample of live false alarms: the hunter's live hits are not available here. It was drafted to
+match the false-alarm shapes seen live and in `domains.csv` (`inec.cr`, `inecsa.com.ph`). **The
+same person wrote the set and the fixes**, so it is less independent than a set someone else wrote.
+Before the fixes it scored precision 67.5%, recall 90.0%, 13 of 27 false alarms.
+
+**The changes** (`shineeye_hunter/scorer.py`, `shineeye_hunter/watchlist.py`, mirrored in the
+extension and `/check`):
+1. Watchlist: 693 typos, swaps and lookalikes of the official names (the dnstwist families, other
+   endings, flattened subdomains, added endings), generated and never looked up. An exact match adds
+   +45, which flags on its own.
+2. Ordinary words: when a token holds "inec" only inside a common word ending in "ine" (online,
+   vaccine, engine, machine...), it gets no brand signal.
+3. Other countries' INECs: anything under another country's government space (`gob.pa`, `go.cr`)
+   scores 0; only a government can register there.
+4. Nigeria context: a name that starts with "inec" but has no election word, Nigeria word (naija,
+   9ja, ng, abuja, lagos, kano), `.ng` ending, cheap ending, free host or watchlist match scores 30,
+   under the line, instead of 40.
+
+**Before and after, on every set** (`python eval/run_eval.py`):
+
+| Set | Before | After |
+|---|---|---|
+| `live_fp.csv` (held out) | precision 67.5%, recall 90.0% (27/30), false alarms 13/27 | precision 100%, recall 90.0% (27/30), false alarms 0/27 |
+| `domains.csv` | precision 98.7%, recall 94.3% (231/245), false alarms 3/74 | precision 100%, recall 94.3% (231/245), false alarms 0/74 |
+| `messages.csv`, negation, condemnation, described scams | (see above) | unchanged |
+
+Read these carefully:
+- Recall is the same, but the misses moved. On `live_fp.csv`, `lnecnews.com` is now caught (watchlist)
+  and `inecnevs.com` is now missed (bare "inec", no context, 30). On `domains.csv`, `inencigeria.org`
+  is now caught and `portalinecng.online` is now missed: its "inec" sits inside "portal-ine-c", which
+  the ordinary-word rule removes. Neither was fixed, because fixing them would be tuning on frozen sets.
+- The watchlist uses the same permutation families as `build_domain_set.py`, so the 140 `domains.csv`
+  lookalikes it lists say little about it. On `live_fp.csv` it lists 20 of 30.
+- The fixes were written knowing the false alarms in `domains.csv` (`inec.cr`, `inec.gob.pa`), so
+  that set is not held out for them. `live_fp.csv` is the held-out figure, with the caveat above.
+- 0 false alarms on 27 rows has a 95% interval of 0 to 12.5%: it is not "no false alarms".
 
 ## Next step for a real measurement
 
