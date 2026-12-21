@@ -23,6 +23,9 @@ Offline: no network, no page scans, no models. What it measures:
 Precision/recall get Wilson 95% intervals. The sets are small and synthetic, so the
 intervals are wide; read them before the point estimates.
 
+It also writes dashboard/lib/accuracy.json for the dashboard's /accuracy page: the headline counts
+and intervals only, with no domain, message text or example in it.
+
 Run: python eval/run_eval.py
 """
 
@@ -245,6 +248,43 @@ def render_negation(n: dict, title: str = "## 3. Negation (held-out set, scannin
     return "\n".join(out)
 
 
+DASHBOARD_JSON = HERE.parent / "dashboard" / "lib" / "accuracy.json"
+
+# What the /accuracy page shows, in this order. Counts and intervals only: never a domain or a message.
+DASHBOARD_SETS = [
+    ("domains", "Website addresses", "eval/domains.csv", "Fake INEC addresses against genuine and ordinary ones"),
+    ("live_fp", "Held-out addresses", "eval/live_fp.csv",
+     "Lookalikes and look-innocent addresses frozen before the December precision fixes"),
+    ("messages", "Messages", "eval/messages.csv", "Scam and genuine messages in five languages, page scanning off"),
+    ("negation", "Warnings that say \u201cdo not\u201d", "eval/negation.csv",
+     "Anti-scam warnings that must not be flagged, and scams that use the same words"),
+    ("condemnation", "Warnings that condemn a request", "eval/condemnation.csv",
+     "\u201cAnyone who asks you to pay is a scammer\u201d, and scams that use the same words"),
+    ("quoted", "Warnings that describe a scam", "eval/quoted.csv",
+     "\u201cA fake link asking for a form fee\u201d, and scams that use the same words"),
+]
+KEEP = ("n", "tp", "fp", "fn", "tn", "precision", "precision_ci", "recall", "recall_ci")
+
+
+def dashboard_summary(results: dict) -> dict:
+    """The frozen results for the dashboard, stripped of every example."""
+    def tidy(v):
+        if isinstance(v, float):
+            return round(v, 4)
+        if isinstance(v, (list, tuple)):
+            return [tidy(x) for x in v]
+        return v
+    sets = []
+    for key, label, path, about in DASHBOARD_SETS:
+        o = results[key]["overall"]
+        entry = {"key": key, "label": label, "file": path, "about": about, **{k: tidy(o[k]) for k in KEEP}}
+        if "baseline" in results[key]:
+            b = results[key]["baseline"]
+            entry["baseline"] = {k: tidy(b[k]) for k in ("precision", "recall", "fp")}
+        sets.append(entry)
+    return {"threshold": FLAG_THRESHOLD, "sets": sets}
+
+
 def main() -> None:
     d = eval_domains(HERE / "domains.csv")
     m = eval_messages(HERE / "messages.csv")
@@ -256,6 +296,9 @@ def main() -> None:
         json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c, "quoted": q, "live_fp": live},
                    indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
+    results = {"domains": d, "messages": m, "negation": n, "condemnation": c, "quoted": q, "live_fp": live}
+    DASHBOARD_JSON.write_text(json.dumps(dashboard_summary(results), indent=2, ensure_ascii=False) + "\n",
+                              encoding="utf-8")
     (HERE / "results.md").write_text(
         render(d, m) + "\n" + render_negation(n) + "\n" + render_negation(
             c, "## 4. Condemned requests (held-out set, scanning off)",

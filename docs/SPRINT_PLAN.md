@@ -22,8 +22,8 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | C5 | In-browser link checker `/check` | 3 | merged (#72) |
 | C2 | Signed official list and official-domain watch | 3 | merged (#73); list unsigned until Ekuma signs it |
 | OCR | Screenshot reading on Azure (added 21 Dec, CognitiveServices registered) | - | merged (#74); on by default |
-| C3 | Lookalike watchlist and fewer false alarms | 3 | merged (this PR); held-out false alarms 13/27 to 0/27 |
-| C6 | Honest accuracy page | 3 | todo |
+| C3 | Lookalike watchlist and fewer false alarms | 3 | merged (#75); held-out false alarms 13/27 to 0/27 |
+| C6 | Honest accuracy page | 3 | merged (this PR); live precision shown from 10 reviewed flags |
 | D1 | Judge tour `/tour` | 3 | todo |
 | D2 | Weekly summary picture | 3 | todo |
 | D3 | Documentation | 1 | todo |

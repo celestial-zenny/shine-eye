@@ -486,3 +486,14 @@ details[open] > summary { margin-bottom: 0.25rem; }
 .check-official { border-color: #2e7d4f; }
 .check-danger { border-color: #b3261e; }
 .check-caution { border-color: #b26a00; }
+
+/* How accurate */
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.table-scroll:focus-visible { outline: 3px solid var(--focus, #0b6e4f); outline-offset: 2px; }
+.accuracy { border-collapse: collapse; min-width: 40rem; margin: 0.75rem 0 1.25rem; font-size: 0.95rem; }
+.accuracy caption { text-align: left; color: var(--ink-muted); padding-bottom: 0.35rem; }
+.accuracy th, .accuracy td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line, #ddd); }
+.accuracy thead th { white-space: nowrap; }
+.accuracy td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.accuracy-about, .accuracy-range { display: block; color: var(--ink-muted); font-size: 0.85rem; font-weight: normal; }
+.accuracy-about { max-width: 22rem; white-space: normal; }

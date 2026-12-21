@@ -11,6 +11,7 @@ const PAGES = [
   { href: "/check", label: "Check a link" },
   { href: "/learn", label: "Spot the fake" },
   { href: "/trends", label: "What people check" },
+  { href: "/accuracy", label: "How accurate" },
   { href: "/verify", label: "Verify" },
 ];
 

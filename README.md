@@ -922,7 +922,8 @@ form on the web, `/check`, scores addresses in the visitor's own browser with th
 and sends nothing (CSP `connect-src 'none'`; it never opens the page). Its pages: an overview (totals, newest flagged domains, a
 chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
 takedowns (confirmed fakes, their status and evidence pack PDFs), the official INEC links registry,
-`/check` (address check in the browser), `/trends` (what people are checking, counts only), `/learn` (the "Spot the fake" trainer, which runs
+`/check` (address check in the browser), `/trends` (what people are checking, counts only), `/accuracy`
+(frozen test results with their margins of error, and how many live flags reviewers confirmed or dismissed), `/learn` (the "Spot the fake" trainer, which runs
 in the browser and sends nothing) and `/verify` (the signed evidence ledger).
 
 `shineeye sync` pushes the local SQLite data there:
@@ -962,6 +963,11 @@ What gets published, and what doesn't:
   bot writes them to `trends.json` beside its database, with any count under 10 already replaced by
   "fewer than 10"; sync reads only that file, checks the rule again, and the database refuses a number
   under 10. No message, link, number or picture is ever in it. Measured in `eval/privacy_metrics.md`.
+- **How accurate** (`/accuracy`): the frozen test results come from `dashboard/lib/accuracy.json`,
+  written by `python eval/run_eval.py` with counts and intervals only (no address or message). The live
+  part reads the `accuracy_counts` view: confirmed addresses and dismissals, each shown only from 10, and
+  a precision with a Wilson interval once 10 or more flags have been reviewed. Rejected sites are not
+  synced, so they are not counted as false alarms; the page says so.
 - **Nothing about people.** Sync reads only the `hits`, `fingerprints` and `takedown_cases` tables
   and the bot's `trends.json`, never the bot's database (the bot does not store its scans in the hunter database anyway). Reviewer
   names and review notes stay local. URLs lose their query string, fragment and user info, and runs of
