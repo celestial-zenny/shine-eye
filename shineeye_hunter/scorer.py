@@ -8,8 +8,10 @@ The score is a sum of independent signals, capped at 100:
 * similarity - Levenshtein distance to the official INEC domains
 * embedding  - an official domain pasted into a foreign one
                (pvc-inecnigeria-org.blogspot.com)
+* watchlist  - an exact typo, swap or lookalike of an official name (shineeye_hunter/watchlist.py)
 
-Official INEC domains (and their subdomains) are whitelisted and score 0.
+Official INEC domains (and their subdomains) are whitelisted and score 0. So are government
+domains of other countries (inec.gob.pa): only a government can register under them.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from dataclasses import dataclass, field
 from rapidfuzz import fuzz
 from rapidfuzz.distance import Levenshtein
 
-from shineeye_hunter import official
+from shineeye_hunter import official, watchlist
 
 FLAG_THRESHOLD = 40
 
@@ -83,6 +85,27 @@ MULTI_SUFFIXES: frozenset[str] = frozenset(
         "sch.ng", "mobi.ng", "co.uk", "org.uk", "com.gh", "co.za",
     }
 )
+
+# Every typo, swap and lookalike of the official names (generated, never looked up).
+WATCHLIST: dict[str, tuple[str, str]] = watchlist.build(WHITELIST, MULTI_SUFFIXES)
+
+# Ordinary words that end in "ine" and so put "inec" inside a longer word (vaccinecentre,
+# onlinecourses). With these removed, a token that no longer contains "inec" gets no brand signal.
+INE_WORDS: tuple[str, ...] = (
+    "airline", "baseline", "cuisine", "deadline", "define", "discipline", "divine", "engine", "feminine",
+    "fine", "genuine", "guideline", "headline", "hotline", "imagine", "line", "machine", "magazine",
+    "marine", "medicine", "mine", "nine", "offline", "online", "pine", "pipeline", "quarantine", "routine",
+    "shine", "spine", "sunshine", "timeline", "vaccine", "wine",
+)
+
+# Words that place a name in Nigeria. A domain that starts with "inec" but has neither these nor an
+# election word, an .ng ending, a cheap ending or a free host is probably another "INEC" (Costa
+# Rica's statistics office, a company): it scores 30, under the flag line, instead of 40.
+NIGERIA_CONTEXT: tuple[str, ...] = ("nigeria", "naija", "9ja", "ng", "abuja", "lagos", "kano")
+BARE_BRAND_POINTS = 30
+
+# Second-level labels that only a government can register under, as in inec.gob.pa.
+GOVERNMENT_LABELS: frozenset[str] = frozenset({"gov", "gob", "go", "gouv", "govt"})
 
 # Unicode characters that render like Latin letters.
 UNICODE_CONFUSABLES: dict[str, str] = {
@@ -164,15 +187,44 @@ def _collapse_repeats(token: str) -> str:
     return re.sub(r"(.)\1+", r"\1", token)
 
 
-def _brand_signal(tokens: list[str], has_context: bool) -> tuple[int, str | None]:
+def _without_ine_words(token: str) -> str:
+    for word in sorted(INE_WORDS, key=len, reverse=True):
+        token = token.replace(word, " ")
+    return token
+
+
+def _nigeria_context(tokens: list[str]) -> bool:
+    """A Nigeria word as a token, or right after "inec" (inecng, inec9ja, inecabuja)."""
+    for token in tokens:
+        if token in NIGERIA_CONTEXT:
+            return True
+        if token.startswith("inec") and any(token[4:].startswith(w) for w in NIGERIA_CONTEXT):
+            return True
+    return False
+
+
+def foreign_government(domain: str) -> str | None:
+    """The suffix when the domain is under another country's government space (gob.pa, go.cr)."""
+    labels = domain.split(".")
+    if len(labels) >= 3 and labels[-2] in GOVERNMENT_LABELS and len(labels[-1]) == 2 and labels[-1] != "ng":
+        return ".".join(labels[-2:])
+    return None
+
+
+def _brand_signal(tokens: list[str], has_context: bool, bare_points: int = 40) -> tuple[int, str | None]:
     """Strongest "inec" signal found across tokens."""
     best: tuple[int, str | None] = (0, None)
     for token in tokens:
         lookalike = _collapse_repeats(token.translate(ASCII_LOOKALIKES))
         if token.startswith("inec"):
-            hit = (40, f"brand 'inec' in '{token}'")
+            if bare_points < 40:
+                hit = (bare_points, f"brand 'inec' in '{token}', with no Nigeria or election words")
+            else:
+                hit = (40, f"brand 'inec' in '{token}'")
         elif lookalike.startswith("inec"):
             hit = (35, f"homoglyph/typo of 'inec' in '{token}'")
+        elif "inec" in token and "inec" not in _without_ine_words(token):
+            continue
         elif "inec" in token:
             # Mid-word "inec" is common in ordinary words (onlinecasino,
             # machinecraft), so it only counts strongly with election context.
@@ -244,6 +296,10 @@ def score_domain(domain: str) -> ScoreResult:
     if bad:
         return ScoreResult(domain, 100, [f"known malicious domain '{bad}'"])
 
+    government = foreign_government(domain)
+    if government:
+        return ScoreResult(domain, 0, [f"government domain of another country (.{government})"])
+
     reasons: list[str] = []
     score = 0
 
@@ -255,8 +311,17 @@ def score_domain(domain: str) -> ScoreResult:
     tokens = [t for t in TOKEN_SPLIT.split(ascii_domain) if t]
 
     kw_points, words = _keyword_signal(tokens)
+    nigeria = _nigeria_context(tokens)
 
-    points, reason = _brand_signal(tokens, has_context=bool(words))
+    free_host = _matches_suffix(ascii_domain, FREE_HOSTS)
+    _, suffix = split_domain(ascii_domain)
+    tld = suffix.rsplit(".", 1)[-1]
+    cheap = not (free_host and ascii_domain != free_host) and tld in SUSPICIOUS_TLDS
+    hosted = bool(free_host and ascii_domain != free_host)
+    listed = watchlist.match(ascii_domain, WATCHLIST)
+    bare = 40 if (words or nigeria or hosted or cheap or listed) else BARE_BRAND_POINTS
+
+    points, reason = _brand_signal(tokens, has_context=bool(words) or nigeria, bare_points=bare)
     if reason:
         score += points
         reasons.append(f"+{points} {reason}")
@@ -265,16 +330,12 @@ def score_domain(domain: str) -> ScoreResult:
         score += kw_points
         reasons.append(f"+{kw_points} keywords: {', '.join(words)}")
 
-    free_host = _matches_suffix(ascii_domain, FREE_HOSTS)
-    if free_host and ascii_domain != free_host:
+    if hosted:
         score += 15
         reasons.append(f"+15 free hosting subdomain ({free_host})")
-    else:
-        _, suffix = split_domain(ascii_domain)
-        tld = suffix.rsplit(".", 1)[-1]
-        if tld in SUSPICIOUS_TLDS:
-            score += 15
-            reasons.append(f"+15 suspicious TLD .{tld}")
+    elif cheap:
+        score += 15
+        reasons.append(f"+15 suspicious TLD .{tld}")
 
     points, reason = _similarity_signal(ascii_domain)
     if reason:
@@ -285,5 +346,9 @@ def score_domain(domain: str) -> ScoreResult:
     if reason:
         score += points
         reasons.append(f"+{points} {reason}")
+
+    if listed:
+        score += watchlist.POINTS
+        reasons.append(f"+{watchlist.POINTS} {watchlist.reason(*listed)}")
 
     return ScoreResult(domain, min(100, score), reasons)

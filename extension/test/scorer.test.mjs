@@ -41,3 +41,18 @@ test("every reason has a plain-language explanation", () => {
     }
   }
 });
+
+test("near copies of the official names are caught and explained", () => {
+  const result = scoreDomain("inecnevvs.com");
+  assert.equal(verdict(result), "danger");
+  const said = result.reasons.map(explain).join(" ");
+  assert.match(said, /near copy of the real address inecnews\.com: a lookalike letter/);
+});
+
+test("other countries' government INECs and ordinary words are left alone", () => {
+  for (const host of ["inec.gob.pa", "inec.go.cr", "inec.cr", "vaccinecentre-portal.xyz"]) {
+    assert.equal(verdict(scoreDomain(host)), "none", host);
+  }
+  assert.match(explain(scoreDomain("inec.gob.pa").reasons[0]), /another country/);
+  assert.match(explain(scoreDomain("inec.cr").reasons[0]), /another organisation/);
+});

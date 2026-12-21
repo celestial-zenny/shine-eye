@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from shineeye_hunter.scorer import score_domain
+from shineeye_hunter.scorer import WATCHLIST, score_domain
 
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "extension"
@@ -52,8 +52,11 @@ def test_manifest_asks_for_little_and_loads_nothing_remote():
 
 
 def domains() -> list[str]:
-    out = [r["domain"] for r in csv.DictReader(open(ROOT / "eval" / "domains.csv", encoding="utf-8"))]
+    out = [r["domain"] for name in ("domains.csv", "live_fp.csv")
+           for r in csv.DictReader(open(ROOT / "eval" / name, encoding="utf-8"))]
     rng = random.Random(7)
+    out += rng.sample(sorted(WATCHLIST), 200) + [f"www.{d}" for d in rng.sample(sorted(WATCHLIST), 50)]
+    out += ["inec.go.cr", "x.inec.gob.pa", "inec.gov.uk", "inec.gob.ng", "vaccinecentre-pvc.xyz", "inecng.com"]
     words = ["inec", "inecnigeria", "registration", "recruitment", "election", "register", "nigeria",
              "portal", "voter", "pvc", "cvr", "irev", "adhoc", "online", "verify", "1nec", "lnec", "machine"]
     alpha = "abcdefghijklmnopqrstuvwxyz0-"

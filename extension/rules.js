@@ -186,5 +186,2846 @@ export const RULES = {
     "3": "e",
     "l": "i",
     "|": "i"
+  },
+  "ineWords": [
+    "airline",
+    "baseline",
+    "cuisine",
+    "deadline",
+    "define",
+    "discipline",
+    "divine",
+    "engine",
+    "feminine",
+    "fine",
+    "genuine",
+    "guideline",
+    "headline",
+    "hotline",
+    "imagine",
+    "line",
+    "machine",
+    "magazine",
+    "marine",
+    "medicine",
+    "mine",
+    "nine",
+    "offline",
+    "online",
+    "pine",
+    "pipeline",
+    "quarantine",
+    "routine",
+    "shine",
+    "spine",
+    "sunshine",
+    "timeline",
+    "vaccine",
+    "wine"
+  ],
+  "nigeriaContext": [
+    "nigeria",
+    "naija",
+    "9ja",
+    "ng",
+    "abuja",
+    "lagos",
+    "kano"
+  ],
+  "bareBrandPoints": 30,
+  "governmentLabels": [
+    "go",
+    "gob",
+    "gouv",
+    "gov",
+    "govt"
+  ],
+  "watchlistPoints": 45,
+  "watchlistKinds": {
+    "omission": "a letter left out",
+    "repetition": "a letter doubled",
+    "transposition": "two letters swapped",
+    "replacement": "a letter changed to a nearby key",
+    "insertion": "a letter added",
+    "hyphenation": "a hyphen added",
+    "vowel-swap": "a vowel changed",
+    "lookalike": "a lookalike letter",
+    "other-ending": "the same name with another ending",
+    "flattened": "the dots turned into hyphens or removed",
+    "appended": "an extra ending added"
+  },
+  "watchlist": {
+    "1necelectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "1necnews.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "1necnigeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "anecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "anecnews.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "anecnigeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "cvr-inecnigeria.co": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.com": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.com.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.info": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.live": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.net": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.net.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.online": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.org": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.org.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.site": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.top": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvr-inecnigeria.xyz": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.co": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.com": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.com.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.info": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.live": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.net": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.net.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.online": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.org": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.org.ng": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.site": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.top": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "cvrinecnigeria.xyz": [
+      "cvr.inecnigeria.org",
+      "flattened"
+    ],
+    "enecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "enecnews.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "enecnigeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "i-necelectionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "i-necnews.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "i-necnigeria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "ibecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ibecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "ibecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "ibnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ibnecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "ibnecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "iecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "iecnews.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "iecnigeria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "iencelectionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "iencnews.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "iencnigeria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "ihecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ihecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "ihecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "ihnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ihnecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "ihnecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "iinecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "iinecnews.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "iinecnigeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "ijecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ijecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "ijecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "ijnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ijnecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "ijnecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "imecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "imecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "imecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "imnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "imnecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "imnecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "in-ecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "in-ecnews.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "in-ecnigeria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "in3celectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "in3cnews.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "in3cnigeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inacelectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inacnews.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inacnigeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inceelectionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "incelectionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "incenews.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "incenigeria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "incnews.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "incnigeria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "indcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "indcnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "indcnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "indecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "indecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "indecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "ine-celectionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "ine-cnews.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "ine-cnigeria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inec-electionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inec-gov-ng.com": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-gov-ng.net": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-gov-ng.org": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-gov.com": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-gov.net": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-gov.ng": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-gov.org": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inec-news.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "inec-nigeria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inec.co": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.com": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.com.ng": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.gov.ng.co": [
+      "inec.gov.ng",
+      "appended"
+    ],
+    "inec.gov.ng.com": [
+      "inec.gov.ng",
+      "appended"
+    ],
+    "inec.gov.ng.net": [
+      "inec.gov.ng",
+      "appended"
+    ],
+    "inec.gov.ng.ng": [
+      "inec.gov.ng",
+      "appended"
+    ],
+    "inec.gov.ng.org": [
+      "inec.gov.ng",
+      "appended"
+    ],
+    "inec.info": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.live": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.net": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.net.ng": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.ng": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.online": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.org": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.org.ng": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.site": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.top": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec.xyz": [
+      "inec.gov.ng",
+      "other-ending"
+    ],
+    "inec3lectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecalectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecbews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecbigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecbnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecbnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "ineccelectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "ineccnews.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "ineccnigeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecdelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecdlectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inece-lectionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inece1ectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "ineceectionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "ineceelctionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "ineceelectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "ineceiectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecekectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineceklectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecel-ectionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecel3ctionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelactionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelcetionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelctionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "ineceldctionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineceldectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecele-ctionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelec-tionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelecctionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelecfionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelecftionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelecgionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelecgtionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelecionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelecitonresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelecrionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelecrtionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelect-ionresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelect1onresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectaonresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelecteonresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelecti-onresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelecti0nresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectianresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectienresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectiinresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectiknresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectikonresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectilnresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectilonresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectinoresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectinresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectio-nresults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectiobnresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectiobresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiohnresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectiohresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiojnresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectiojresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiomnresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectiomresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelection-results.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectiondesults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiondresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectioneesults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectioneresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionersults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectionesults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionfesults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionfresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionnresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionr-esults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectionr3sults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectionrasults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionrdesults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionrdsults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionre-sults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectionre5ults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectionreasults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionreaults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionredsults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionredults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionreesults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionreeults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionres-ults.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectionresalts.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionreselts.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionreshlts.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionreshults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresilts.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresiults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresjlts.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresjults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionreslts.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionresluts.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectionresolts.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionressults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionresu-lts.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectionresu1ts.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectionresuits.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectionresuklts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresukts.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresul-ts.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectionresulfs.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresulfts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresulgs.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresulgts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresullts.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionresulrs.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresulrts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresuls.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionresulst.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectionresult-s.ng": [
+      "inecelectionresults.ng",
+      "hyphenation"
+    ],
+    "inecelectionresult.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionresult5.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectionresulta.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresultas.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresultd.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresultds.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresulte.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresultes.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresults.co": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.com": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.com.ng": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.info": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.live": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.net": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.net.ng": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.ng.co": [
+      "inecelectionresults.ng",
+      "appended"
+    ],
+    "inecelectionresults.ng.com": [
+      "inecelectionresults.ng",
+      "appended"
+    ],
+    "inecelectionresults.ng.net": [
+      "inecelectionresults.ng",
+      "appended"
+    ],
+    "inecelectionresults.ng.ng": [
+      "inecelectionresults.ng",
+      "appended"
+    ],
+    "inecelectionresults.ng.org": [
+      "inecelectionresults.ng",
+      "appended"
+    ],
+    "inecelectionresults.online": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.org": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.org.ng": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.site": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.top": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresults.xyz": [
+      "inecelectionresults.ng",
+      "other-ending"
+    ],
+    "inecelectionresultss.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionresultts.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionresultw.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresultws.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresultx.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresultxs.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresultz.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresultzs.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresulys.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresulyts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresuolts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresuots.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresuplts.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionresupts.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresutls.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectionresuts.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionresuults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionresylts.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionresyults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionreults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionreuslts.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectionrewsults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionrewults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionrexsults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionrexults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionrezsults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionrezults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionrisults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionrosults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionrresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectionrrsults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionrsesults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionrseults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectionrssults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectionrsults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectionrusults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectionrwesults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectionrwsults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiontesults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiontresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectioonresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectioresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectiornesults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectiornresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectipnresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectiponresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectiunresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelectjionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectjonresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectkionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectkonresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelectlonresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelectoinresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecelectoionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectonresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelectoonresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelecttionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "inecelectuionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelectuonresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelecyionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelecytionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ineceledctionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ineceledtionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineceleectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "ineceleetionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "inecelefctionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ineceleftionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineceletcionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "ineceletionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecelevctionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelevtionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelexctionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelextionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelictionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecellectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "ineceloctionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelrctionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelrectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecelsctionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelsectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "ineceluctionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecelwctionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecelwectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecenws.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "ineceoectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineceolectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecepectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineceplectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecews.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "inecgov.com": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inecgov.net": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inecgov.ng": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inecgov.org": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inecgovng.com": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inecgovng.net": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inecgovng.org": [
+      "inec.gov.ng",
+      "flattened"
+    ],
+    "inechews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inechigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inechnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inechnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecigeria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecilectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecingeria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inecjews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecjigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecjnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecjnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "ineclectionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "inecleectionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "inecmews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecmigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecmnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecmnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecn-ews.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "inecn-igeria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inecn1geria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecn3ws.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "inecnageria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnaws.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inecndews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecndws.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecne-ws.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "inecneas.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecneaws.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnees.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecneews.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "inecnegeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecneqs.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecneqws.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnes.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "inecness.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnesw.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "inecnesws.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnevvs.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "inecnew-s.com": [
+      "inecnews.com",
+      "hyphenation"
+    ],
+    "inecnew.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "inecnew5.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "inecnewa.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnewas.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnewd.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnewds.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnewe.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnewes.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnews.co": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.com.co": [
+      "inecnews.com",
+      "appended"
+    ],
+    "inecnews.com.com": [
+      "inecnews.com",
+      "appended"
+    ],
+    "inecnews.com.net": [
+      "inecnews.com",
+      "appended"
+    ],
+    "inecnews.com.ng": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.com.org": [
+      "inecnews.com",
+      "appended"
+    ],
+    "inecnews.info": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.live": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.net": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.net.ng": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.ng": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.online": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.org": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.org.ng": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.site": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.top": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnews.xyz": [
+      "inecnews.com",
+      "other-ending"
+    ],
+    "inecnewss.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "inecneww.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnewws.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "inecnewx.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnewxs.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnewz.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnewzs.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecngeria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecngieria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inecni-geria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inecni9eria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecniberia.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnibgeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecniegria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inecnieria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecniferia.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnifgeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnig-eria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inecnig3ria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecnigaria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigderia.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigdria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnige-ria.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inecnigedia.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigedria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigeeia.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigeeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecnigefia.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigefria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigeia.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecnigeira.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inecniger-ia.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inecniger1a.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecnigera.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecnigeraa.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigerai.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inecnigerea.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigeri-a.org": [
+      "inecnigeria.org",
+      "hyphenation"
+    ],
+    "inecnigeri.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecnigeri4.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecnigeria.co": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.com": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.com.ng": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.info": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.live": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.net": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.net.ng": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.ng": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.online": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.org.co": [
+      "inecnigeria.org",
+      "appended"
+    ],
+    "inecnigeria.org.com": [
+      "inecnigeria.org",
+      "appended"
+    ],
+    "inecnigeria.org.net": [
+      "inecnigeria.org",
+      "appended"
+    ],
+    "inecnigeria.org.ng": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.org.org": [
+      "inecnigeria.org",
+      "appended"
+    ],
+    "inecnigeria.site": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.top": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeria.xyz": [
+      "inecnigeria.org",
+      "other-ending"
+    ],
+    "inecnigeriaa.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecnigerie.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigerii.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigeriia.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecnigerio.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigeriq.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigeriqa.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigeris.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigerisa.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigeriu.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigeriw.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigeriwa.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigeriz.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigeriza.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigerja.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigerjia.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigerka.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigerkia.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigerla.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecnigeroa.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigeroia.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigerria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecnigerua.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigeruia.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigetia.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigetria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecniggeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecnigiria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigoria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigreia.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inecnigreria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inecnigrria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnigseria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigsria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecniguria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inecnigweria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnigwria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecniheria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnihgeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecniigeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecniqeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecniteria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnitgeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecniveria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnivgeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecniws.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inecniyeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecniygeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnjgeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnjigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnkgeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnkigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnlgeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecnnews.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "inecnnigeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inecnogeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnoigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnows.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inecnrews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnrws.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnsews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnsws.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecnugeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inecnuigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inecnuws.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inecnwes.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "inecnwews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inecnws.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "inecnwws.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inecolectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecrelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecrlectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inecrnews.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "inecrnigeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inecselectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecslectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "ineculectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inecwelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inecwlectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inedcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inedcnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inedcnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inedelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inednews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inednigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "ineecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "ineeclectionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "ineecnews.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "ineecnigeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "ineeelectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "ineelectionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "ineenews.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "ineenigeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "inefcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inefcnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inefcnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inefelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inefnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inefnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inencews.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "inencigeria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "inenews.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "inenigeria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "inevcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inevcnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inevcnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inevelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inevnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inevnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inexcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inexcnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inexcnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inexelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inexnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inexnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inicelectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inicnews.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inicnigeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "innecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "repetition"
+    ],
+    "innecnews.com": [
+      "inecnews.com",
+      "repetition"
+    ],
+    "innecnigeria.org": [
+      "inecnigeria.org",
+      "repetition"
+    ],
+    "inocelectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inocnews.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inocnigeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inrcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inrcnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inrcnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inrecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inrecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inrecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inscelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inscnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inscnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "insecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "insecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "insecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "inucelectionresults.ng": [
+      "inecelectionresults.ng",
+      "vowel-swap"
+    ],
+    "inucnews.com": [
+      "inecnews.com",
+      "vowel-swap"
+    ],
+    "inucnigeria.org": [
+      "inecnigeria.org",
+      "vowel-swap"
+    ],
+    "inwcelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "inwcnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "inwcnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "inwecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "inwecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "inwecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "irnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "irnecnews.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "irnecnigeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "jinecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "jinecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "jinecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "jnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "jnecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "jnecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "kinecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "kinecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "kinecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "knecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "knecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "knecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "lnecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "lookalike"
+    ],
+    "lnecnews.com": [
+      "inecnews.com",
+      "lookalike"
+    ],
+    "lnecnigeria.org": [
+      "inecnigeria.org",
+      "lookalike"
+    ],
+    "necelectionresults.ng": [
+      "inecelectionresults.ng",
+      "omission"
+    ],
+    "necnews.com": [
+      "inecnews.com",
+      "omission"
+    ],
+    "necnigeria.org": [
+      "inecnigeria.org",
+      "omission"
+    ],
+    "niecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "transposition"
+    ],
+    "niecnews.com": [
+      "inecnews.com",
+      "transposition"
+    ],
+    "niecnigeria.org": [
+      "inecnigeria.org",
+      "transposition"
+    ],
+    "oinecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "oinecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "oinecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "onecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "onecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "onecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ],
+    "pres-inecnigeria.co": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.com": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.com.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.info": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.live": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.net": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.net.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.online": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.org": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.org.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.site": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.top": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "pres-inecnigeria.xyz": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.co": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.com": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.com.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.info": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.live": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.net": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.net.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.online": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.org": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.org.ng": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.site": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.top": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "presinecnigeria.xyz": [
+      "pres.inecnigeria.org",
+      "flattened"
+    ],
+    "uinecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "insertion"
+    ],
+    "uinecnews.com": [
+      "inecnews.com",
+      "insertion"
+    ],
+    "uinecnigeria.org": [
+      "inecnigeria.org",
+      "insertion"
+    ],
+    "unecelectionresults.ng": [
+      "inecelectionresults.ng",
+      "replacement"
+    ],
+    "unecnews.com": [
+      "inecnews.com",
+      "replacement"
+    ],
+    "unecnigeria.org": [
+      "inecnigeria.org",
+      "replacement"
+    ]
   }
 };
