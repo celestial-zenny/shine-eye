@@ -196,7 +196,7 @@ How to work in this repo from a cloud session (learned the hard way):
   `docs/azure.md`.
 - `shineeye demo` (`demo_cli.py`, `shineeye_hunter/demo/`): the whole pipeline offline in ~20 s on
   fabricated sites (`demo/sites/<host>/`, 2 kits + a visual clone + a fabricated reference page):
-  synthetic cert feed (22 domains, 9 flagged) -> 5 offline scans -> 1 campaign -> 5 bot replies -> demo
+  synthetic cert feed (22 domains, 8 flagged since C3; 9 before) -> 5 offline scans -> 1 campaign -> 5 bot replies -> demo
   reviewer confirms 2 -> 2 packs (fabricated RDAP on RFC 5737 IPs), 3 unreviewed refused. Offline mode
   is `capture(..., offline_sites=DIR)`: every request is fulfilled from files (never `route.continue_`),
   Chromium gets `--host-resolver-rules=MAP * ~NOTFOUND`, and `no_network()` blocks Python inet sockets.

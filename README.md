@@ -192,7 +192,7 @@ This runs the whole pipeline in about 20 seconds on **fabricated** INEC lookalik
 no API key, no model download and no internet:
 
 1. **Hunter:** scores a synthetic certificate feed (`shineeye_hunter/demo/data/cert_feed.txt`,
-   22 domains) and flags 9.
+   22 domains) and flags 8.
 2. **Scanner:** opens the 5 flagged domains that have a demo page and runs clone detection. Visual
    similarity is measured against a fabricated reference page, alongside INEC wording, an
    INEC-labelled logo and fields that ask for NIN, BVN, card details or a PIN. One page fires a
@@ -214,8 +214,9 @@ In offline mode (`capture(..., offline_sites=...)`) every browser request for an
 from those files, or with a 404. Chromium is started with every host name unresolvable
 (`--host-resolver-rules=MAP * ~NOTFOUND`), and Python's internet sockets and DNS are switched off
 for the whole run. `tests/test_demo.py` fails if a request is ever passed through to the network.
-The flagged `inec[.]cr`, Costa Rica's own INEC, is a real false alarm of the domain score; the
-demo leaves it in to show why a person reviews every site.
+The feed also has `inec[.]cr`, Costa Rica's own INEC. It used to be flagged, a real false alarm;
+since the C3 precision fixes it scores 30, under the line, and the demo says why. A person still
+reviews every site that is flagged.
 
 ## Scoring
 

@@ -21,7 +21,7 @@ def _sums() -> dict[str, str]:
 
 def test_committed_sets_match_their_checksums():
     sums = _sums()
-    for name in ("domains.csv", "messages.csv", "negation.csv", "condemnation.csv", "quoted.csv"):
+    for name in ("domains.csv", "messages.csv", "negation.csv", "condemnation.csv", "quoted.csv", "live_fp.csv"):
         assert hashlib.sha256((EVAL / name).read_bytes()).hexdigest() == sums[name], name
 
 

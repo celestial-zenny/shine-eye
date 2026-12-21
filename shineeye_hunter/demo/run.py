@@ -29,8 +29,12 @@ DEMO_IPS = {
 
 
 # Flagged feed domains the demo has no page for, and what a reviewer would make of them.
-NOT_HOSTED_NOTES = {
-    "inec.cr": "a real agency in Costa Rica also called INEC: a known false alarm a reviewer would dismiss",
+NOT_HOSTED_NOTES: dict[str, str] = {}
+
+# Feed domains that look INEC-related but stay under the flag line, and why.
+BELOW_LINE_NOTES = {
+    "inec.cr": "a real agency in Costa Rica also called INEC. It used to be flagged (a false alarm); "
+               "since 21 Dec a bare 'inec' with no Nigeria or election words scores 30, under the line",
 }
 
 
@@ -201,6 +205,9 @@ def _run(out: Path, embedder_kind: str, pdf: bool, log) -> DemoResult:
     log(f"   {len(domains)} new certificate domains, {len(result.hits)} flagged (score >= {FLAG_THRESHOLD})")
     for hit in result.hits:
         log(f"   {hit['score']:>3}  {hit['domain']}  ({'; '.join(hit['reasons'])})")
+    for domain, note in BELOW_LINE_NOTES.items():
+        if domain in domains and domain not in {h["domain"] for h in result.hits}:
+            log(f"   {score_domain(domain).score:>3}  {domain}  not flagged: {note}")
 
     # 2. Reference: screenshot the fabricated "official-style" page for the visual check.
     add_reference(REFERENCE_URL, references=refs, name="demo_reference", allow_unofficial=True, offline_sites=SITES)

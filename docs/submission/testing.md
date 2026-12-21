@@ -108,7 +108,7 @@ the YAML, the scorer, the bot and the extension.
 ## Offline end-to-end demo
 
 `shineeye demo` runs the whole pipeline in about 20 seconds with **no network**: 22 synthetic
-certificate domains, 9 flagged, 5 fabricated sites scanned (all risk 70+), 1 three-site campaign found,
+certificate domains, 8 flagged (9 before the C3 precision fixes), 5 fabricated sites scanned (all risk 70+), 1 three-site campaign found,
 5 bot replies (3 DANGEROUS, 1 SAFE official link, 1 NO_SIGNS), and 2 evidence packs after a human
 confirmation (the 3 unreviewed sites are refused). `tests/test_demo.py` runs it in CI and fails if any
 browser request is passed through to the network.

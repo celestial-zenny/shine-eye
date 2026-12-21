@@ -15,6 +15,9 @@ Offline: no network, no page scans, no models. What it measures:
   condemn it ("anybody who asks you to pay is a scammer"), and scams using the same words.
 * Quoted (eval/quoted.csv): warnings that describe a scam's request ("a fake link
   asking for a form fee"), and scams using the same words.
+* Held-out domains (eval/live_fp.csv, frozen before the C3 precision fixes): lookalikes of
+  inecnews.com and inec.gov.ng (not in domains.csv), "inec" with Nigeria words, ordinary words that
+  contain "inec", other countries' INECs and unrelated "INEC" companies. Same flag rule.
 * A naive baseline for both: flag anything containing "inec".
 
 Precision/recall get Wilson 95% intervals. The sets are small and synthetic, so the
@@ -209,6 +212,23 @@ def render(d: dict, m: dict) -> str:
     return "\n".join(out)
 
 
+def render_live(d: dict) -> str:
+    out = ["## 6. Held-out domains (`live_fp.csv`, frozen before the C3 precision fixes)", "",
+           "Written and frozen (SHA-256 in `SHA256SUMS`) before any C3 scoring change. Same flag rule as section 1.",
+           "", HEAD, metric_row("ShineEye domain score", d["overall"]),
+           metric_row("Baseline: contains \"inec\"", d["baseline"]), "",
+           "### By category", "", "| Label / category | n | ShineEye flagged | Baseline flagged |", "|---|---|---|---|"]
+    for k, v in d["by_category"].items():
+        out.append(f"| {k} | {v['n']} | {v['flagged']} | {v['baseline_flagged']} |")
+    out += ["", "### Missed lookalikes", ""]
+    out += [f"- `{x['domain']}` ({x['category']}, score {x['score']})" for x in d["misses"]] or ["None."]
+    out += ["", "### False alarms", ""]
+    out += [f"- `{x['domain']}` ({x['category']}, score {x['score']}): {'; '.join(x['reasons'])}"
+            for x in d["false_alarms"]] or ["None."]
+    out.append("")
+    return "\n".join(out)
+
+
 def render_negation(n: dict, title: str = "## 3. Negation (held-out set, scanning off)",
                     blurb: str = "Warnings must stay unflagged; scams that use negation words must still be flagged.") -> str:
     out = [title, "", blurb, "", HEAD,
@@ -231,8 +251,10 @@ def main() -> None:
     n = eval_negation(HERE / "negation.csv")
     c = eval_negation(HERE / "condemnation.csv")
     q = eval_negation(HERE / "quoted.csv")
+    live = eval_domains(HERE / "live_fp.csv")
     (HERE / "results.json").write_text(
-        json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c, "quoted": q}, indent=2, ensure_ascii=False) + "\n",
+        json.dumps({"domains": d, "messages": m, "negation": n, "condemnation": c, "quoted": q, "live_fp": live},
+                   indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
     (HERE / "results.md").write_text(
         render(d, m) + "\n" + render_negation(n) + "\n" + render_negation(
@@ -241,8 +263,8 @@ def main() -> None:
             "must still be flagged.") + "\n" + render_negation(
             q, "## 5. Described scams (held-out set, scanning off)",
             "Warnings that describe what a scam asks for must stay unflagged; scams wrapped in the same words "
-            "must still be flagged."), encoding="utf-8")
-    for name, res in (("domains", d), ("messages", m)):
+            "must still be flagged.") + "\n" + render_live(live), encoding="utf-8")
+    for name, res in (("domains", d), ("messages", m), ("live_fp", live)):
         o, b = res["overall"], res["baseline"]
         print(f"{name}: precision {pct(o['precision'])} recall {pct(o['recall'])} false alarms {o['fp']}/{o['fp'] + o['tn']}"
               f" | baseline precision {pct(b['precision'])} recall {pct(b['recall'])}")
