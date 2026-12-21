@@ -63,8 +63,8 @@ param deployApps bool = false
 @description('With deployApps: also run the public dashboard as a Container App.')
 param deployDashboard bool = false
 
-@description('Read the text in screenshots people forward to the bot (Azure AI Document Intelligence, Read model).')
-param enableOcr bool = false
+@description('Read the text in screenshots people forward to the bot (Azure AI Document Intelligence, Read model). On by default since Microsoft.CognitiveServices was registered on the hackathon subscription (21 Dec 2026); set false to turn it off. With useKeyVault the bot reads the key and endpoint from Key Vault secrets shineeye-ocr-key and shineeye-ocr-endpoint.')
+param enableOcr bool = true
 
 @description('Document Intelligence tier: F0 is free (500 pages a month, one F0 per subscription, images up to 4 MB); S0 costs about $1.50 per 1,000 pages.')
 @allowed(['F0', 'S0'])
@@ -586,12 +586,26 @@ var dataMount = [
   }
 ]
 
-// The OCR key goes straight from the account into a Container App secret (in every access mode).
-var botOcrSecrets = enableOcr ? [
+// The OCR key and endpoint: from Key Vault (shineeye-ocr-key, shineeye-ocr-endpoint, stored there
+// once from the account, see docs/HANDOVER.md) or, without Key Vault, straight from the account.
+// Never typed in and never a literal.
+var botOcrSecrets = enableOcr ? (useKeyVault ? [
+  {
+    name: 'ocr-key'
+    keyVaultUrl: '${vaultUri}secrets/shineeye-ocr-key'
+    identity: identity.id
+  }
+  {
+    name: 'ocr-endpoint'
+    keyVaultUrl: '${vaultUri}secrets/shineeye-ocr-endpoint'
+    identity: identity.id
+  }
+] : [
   { name: 'ocr-key', value: ocr!.listKeys().key1 }
-] : []
+  { name: 'ocr-endpoint', value: ocr!.properties.endpoint }
+]) : []
 var botOcrEnv = enableOcr ? [
-  { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: ocr!.properties.endpoint }
+  { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', secretRef: 'ocr-endpoint' }
   { name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }
 ] : []
 

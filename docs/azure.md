@@ -417,12 +417,14 @@ memory, raise it to 1 vCPU / 2 GiB (roughly +$13 in South Africa North).
 
 ## 6. More Azure AI features
 
-6.1 is built and tested offline; 6.2 is a plan only. Both need a working bot on Azure first.
+6.1 is switched on in the Azure deployment; 6.2 is a plan only.
 
-### 6.1 Check a screenshot of a scam message (Azure AI Document Intelligence): waiting for the organisers to register Microsoft.CognitiveServices
+### 6.1 Check a screenshot of a scam message (Azure AI Document Intelligence): on in the Azure deployment
 
-People often forward a *screenshot* of a scam message, not the text. The bot can now read it
-(`bot/ocr.py`, `tests/test_ocr.py`); it is off until an OCR resource and its key are set.
+People often forward a *screenshot* of a scam message, not the text. The bot reads it (`bot/ocr.py`,
+`tests/test_ocr.py`). The organisers registered `Microsoft.CognitiveServices` on the hackathon
+subscription on 21 December 2026, and `enableOcr` now defaults to `true`. It is live once the
+account exists and its key and endpoint are in Key Vault (`docs/HANDOVER.md`, "Screenshot reading").
 
 **Why Document Intelligence, not AI Vision:** Microsoft's Image Analysis 4.0 (the AI Vision `read`
 feature) is deprecated and shuts down on 25 September 2028, isn't offered in South Africa North, and
@@ -449,18 +451,18 @@ az deployment group create --resource-group "$RG" --name shineeye \
   --template-file infra/main.bicep --parameters infra/main.bicepparam \
   --parameters location="$LOCATION" deployApps=true enableOcr=true ocrSku=F0
 ```
-`infra/limited.bicepparam` (the hackathon's Contributor-only setup) has `enableOcr = true`, so the
-usual deploy command turns it on. The subscription needs the `Microsoft.CognitiveServices` provider
-registered; check with `az provider show -n Microsoft.CognitiveServices --query registrationState -o tsv`.
-The template creates the Document Intelligence account and passes its endpoint and key to the bot
-(the key goes from the account straight into a Container App secret). Only one free (F0) account is
-allowed per subscription; if the deploy says one exists, use `ocrSku=S0`. Output: `ocrEndpoint`.
+`enableOcr` defaults to `true` (pass `enableOcr=false` to turn it off). With Key Vault (the
+hackathon's setup), the bot reads the key and endpoint from the secrets `shineeye-ocr-key` and
+`shineeye-ocr-endpoint`; `docs/HANDOVER.md` has the commands that put them there straight from the
+account, so the key is never shown or typed. Without Key Vault (`accessMode=appSecrets`) the template
+passes them from the account into Container App secrets. Only one free (F0) account is allowed per
+subscription; if one exists, use `ocrSku=S0`. Output: `ocrEndpoint`.
 
 Try it from a laptop with a saved screenshot (the key in the same terminal, never in a file):
 ```bash
 export AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://<account>.cognitiveservices.azure.com/
 read -rs AZURE_DOCUMENT_INTELLIGENCE_KEY && export AZURE_DOCUMENT_INTELLIGENCE_KEY
-shineeye bot --simulate-image scam-screenshot.png --no-scan
+shineeye bot --simulate-image docs/examples/fabricated-scam-screenshot.png --no-scan
 ```
 
 **Limits (honest)**

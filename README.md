@@ -479,8 +479,11 @@ set, the bot reads the text in a forwarded picture (JPEG/PNG, up to 4 MB) with A
 Intelligence, asks Azure to delete the picture right away, and checks the caption and the picture's
 text together. The reply ends by saying the picture was read and not kept. Times and "today" dates
 from the phone's screen are not treated as changed details by the INEC statement check.
-`shineeye bot --simulate-image shot.png --no-scan` does the same for a local file. This has not yet
-been tested against the real Azure service. See `docs/azure.md` section 6.1.
+`shineeye bot --simulate-image docs/examples/fabricated-scam-screenshot.png --no-scan` does the same
+for a local file (that picture is made up). On Azure it is switched on by default (`enableOcr`,
+since `Microsoft.CognitiveServices` was registered on 21 December 2026); the key and endpoint come
+from Key Vault. It has not yet been run against the real Azure service: the first real run is the
+check step in `docs/HANDOVER.md`. See `docs/azure.md` section 6.1.
 
 **Voice notes.** With `AZURE_SPEECH_ENDPOINT` and `AZURE_SPEECH_KEY` set, the bot transcribes a
 forwarded voice note (up to 2 MB, about 4 minutes) with Azure AI Speech (LLM Speech: English, Hausa,

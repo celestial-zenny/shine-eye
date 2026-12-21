@@ -27,6 +27,7 @@ built into the code and covered by tests.
 | "Spot the fake" quiz in the chat | The person who plays | One row under the keyed hash: lesson ids, position, score. Counts per group and per lesson with no player | Legitimate interest in teaching people to spot election scams; the person starts the quiz. The final message carries the age notice | The row: until the round ends, 24 hours at most. Counts kept; per-lesson results published only with 10 or more answers |
 | "Spot the fake" on the web (`/learn`) | The visitor | Nothing on our side. The best score per group stays in the visitor's own browser (`localStorage`) | No processing by us: the page sends nothing (CSP `connect-src 'none'`) | Until the visitor clears it |
 | Checking an address on the web (`/check`) | The visitor | Nothing: the address is scored in the visitor's browser and never sent | No processing by us (CSP `connect-src 'none'`, tested in a real browser) | Not kept |
+| Reading a forwarded screenshot (bot) | The person who asks, and anyone shown in the picture | Nothing: the picture (JPEG/PNG, up to 4 MB) is held in memory, read by our own Azure AI Document Intelligence account in South Africa North, and Azure is asked to delete the picture and result at once; the text is checked and dropped. Only the verdict count, as for typed messages | Legitimate interests (answering the person's own request) | Not kept (Azure deletes within 24 hours at the latest if the delete call fails) |
 | Rate limiting and duplicate detection (bot) | The person who asks | The same keyed sender hash with the time of each message; a SHA-256 of the platform's message id | Legitimate interest in keeping the service up for everyone | Message times 1 day at most (1 hour used), message-id hashes 2 days |
 | Hunting lookalike domains | None (public certificate logs) | Domain names, scores | Not personal data | Until dismissed or taken down |
 | Watching certificates for official INEC names | None (public Certificate Transparency logs) | Certificate names under INEC domains, issuer, first and last seen; alerts for reviewers | Not personal data | Life of the project |
@@ -64,7 +65,7 @@ built into the code and covered by tests.
 - **The image model only compares screenshots** of suspect pages with real INEC pages. It never sees
   anything about voters.
 - **Speech runs locally.** No message is sent to an outside AI service to make the voice note.
-- **Screenshots, if someone sends one (when this feature is turned on),** go to our own Azure AI
+- **Screenshots, if someone sends one (on in the Azure deployment since 21 December),** go to our own Azure AI
   Document Intelligence account to read the text. The bot then asks Azure to delete the picture and
   the result at once, instead of Azure's default of 24 hours, and keeps neither itself. The text is
   checked like a typed message and then dropped; only the verdict count is kept.

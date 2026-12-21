@@ -266,14 +266,18 @@ def test_logs_are_kept_briefly():
     assert "retentionInDays: logRetentionDays" in BICEP
 
 
-def test_ocr_is_optional_and_its_key_never_a_literal():
-    assert "param enableOcr bool = false" in BICEP
+def test_ocr_is_on_by_default_can_be_turned_off_and_its_key_is_never_a_literal():
+    assert "param enableOcr bool = true" in BICEP  # Microsoft.CognitiveServices registered 21 Dec 2026
     ocr = next(b for s, _, b in _resource_blocks() if s == "ocr")
     assert "if (enableOcr)" in ocr and "kind: 'FormRecognizer'" in ocr
-    assert "{ name: 'ocr-key', value: ocr!.listKeys().key1 }" in BICEP  # from the account, never typed in
+    assert "var botOcrSecrets = enableOcr ? (useKeyVault ? [" in BICEP
+    assert "keyVaultUrl: '${vaultUri}secrets/shineeye-ocr-key'" in BICEP
+    assert "keyVaultUrl: '${vaultUri}secrets/shineeye-ocr-endpoint'" in BICEP
+    assert "{ name: 'ocr-key', value: ocr!.listKeys().key1 }" in BICEP  # no Key Vault: from the account
     bot = next(b for s, _, b in _resource_blocks() if s == "bot")
     assert "botOcrSecrets" in bot and "botOcrEnv" in bot
     assert "{ name: 'AZURE_DOCUMENT_INTELLIGENCE_KEY', secretRef: 'ocr-key' }" in BICEP
+    assert "{ name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', secretRef: 'ocr-endpoint' }" in BICEP
 
 
 def test_transcription_is_optional_and_its_key_never_a_literal():

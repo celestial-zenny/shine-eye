@@ -102,8 +102,11 @@ South Africa North, with Contributor rights only (`infra/limited.bicepparam`, se
 section 2.9). The dashboard is at https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io. The hunter
 watches new certificates and syncs to Supabase every 10 minutes. The bot is deployed, but WhatsApp
 is not connected because we have no Meta number yet, so it is still tested only on simulated
-webhooks (see [testing](testing.md)). Screenshot reading and voice-note transcription are built but
-switched off. The Vercel copy of the dashboard stays up.
+webhooks (see [testing](testing.md)). Screenshot reading is switched on in the Azure deployment
+(Azure AI Document Intelligence, free F0 tier; `Microsoft.CognitiveServices` was registered on
+21 December), and runs once its account and key are in place (`docs/HANDOVER.md`). Images are
+capped at 4 MB, read in memory, and deleted from Azure right after reading; nothing is stored.
+Voice-note transcription is built but switched off. The Vercel copy of the dashboard stays up.
 
 ## Running it
 
