@@ -741,6 +741,35 @@ so a public page can't redirect or load resources into the private network eithe
   against the live Graph API. Synthesis runs on CPU, one reply at a time,
   and adds a second or more to the first reply of each kind.
 
+## "Spot the fake" trainer: `shineeye trainer`
+
+Short real-or-fake practice for four groups: voters, ad-hoc staff applicants, corps members and polling
+staff. The 24 lessons in `shineeye_hunter/trainer/data/lessons.yaml` (6 per group) are made up and
+reviewed. Each has a scenario, the answer, one or two clues and one habit, in English and Pidgin. A "real"
+lesson names only an official INEC address; a "fake" one uses reserved names (`.example`, `.test`) that
+lead nowhere. `shineeye trainer check` enforces both, and no party or candidate is ever named.
+
+- **In the chat.** Send `quiz` to the bot (or `/quiz` on Telegram; `quiz staff`, `quiz corps`, `quiz applicant`
+  for the other groups) for a 5-question round with Real/Fake buttons. Replying `1` or `2` also works. Feedback
+  shows the clues and the habit, then your score. Questions are voiced only from recorded clips
+  (`trainer.<id>`), never the speech model. Any other message ends the round and is checked as usual.
+- **On the web.** `/learn` runs the same lessons entirely in the browser. Its CSP is `connect-src 'none'`,
+  it sends nothing, and it keeps only your best score in `localStorage` (and works without it).
+- **On paper.** `shineeye trainer kit --audience polling_staff --out kit.pdf` (`--language pcm`; `.html`
+  for the HTML only) prints six cards with tick boxes and the answers at the back.
+- **What is kept.** One row per player under the keyed hash: the round's lesson ids, position and score.
+  It is deleted when the round ends, and after 24 hours in any case. Counts with no player: rounds started and
+  finished per group, answers and right answers per lesson. The bot writes per-lesson results with 10 or more
+  answers to `trainer.json` (share right rounded to 10%); `shineeye sync` publishes that file only, to
+  `/learn/results`.
+
+```bash
+shineeye trainer check                                   # validate the lessons
+shineeye trainer export                                  # refresh dashboard/lib/lessons.json after editing them
+shineeye bot --simulate quiz --answers 1,2,2,1,2          # play a round in the terminal (throwaway database)
+shineeye trainer kit --audience voter --out kit.pdf       # printable kit (needs Chromium)
+```
+
 ## Takedown evidence packs: `shineeye takedown`
 
 When a team member confirms that a flagged site is a fake, ShineEye builds an
@@ -852,7 +881,8 @@ the WhatsApp bot, and every dashboard page has a "Check a link on WhatsApp" butt
 no link-checking form on the web. It has four pages: an overview (totals, newest flagged domains, a
 chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
 takedowns (confirmed fakes, their status and evidence pack PDFs), the official INEC links registry,
-`/trends` (what people are checking, counts only) and `/verify` (the signed evidence ledger).
+`/trends` (what people are checking, counts only), `/learn` (the "Spot the fake" trainer, which runs
+in the browser and sends nothing) and `/verify` (the signed evidence ledger).
 
 `shineeye sync` pushes the local SQLite data there:
 

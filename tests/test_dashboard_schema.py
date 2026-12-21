@@ -260,3 +260,13 @@ def test_check_trends_never_hold_a_count_under_ten(psql):
     assert small.returncode != 0
     denied = psql("insert into check_trends values ('2026-12-21', 'verdict', 'SAFE', 30)", role="anon", check=False)
     assert denied.returncode != 0 and "permission denied" in denied.stderr
+
+
+def test_trainer_results_never_hold_fewer_than_ten_answers(psql):
+    psql("insert into trainer_results values ('v1', 12, 60), ('v2', null, null)", role="service_role")
+    assert psql("select lesson_id, answered, percent_right from trainer_results order by lesson_id",
+                role="anon").stdout.split() == ["v1|12|60", "v2||"]
+    for bad in ("('v3', 9, 50)", "('v4', 20, 55)", "('v5', 20, null)", "('Robert', 20, 50)"):
+        assert psql(f"insert into trainer_results values {bad}", role="service_role", check=False).returncode != 0, bad
+    denied = psql("insert into trainer_results values ('v6', 30, 50)", role="anon", check=False)
+    assert denied.returncode != 0 and "permission denied" in denied.stderr

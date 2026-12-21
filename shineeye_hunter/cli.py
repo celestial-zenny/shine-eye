@@ -182,6 +182,10 @@ def main(argv: list[str] | None = None) -> int:
         from shineeye_hunter import sync_cli
 
         return sync_cli.main(argv[1:])
+    if argv and argv[0] == "trainer":
+        from shineeye_hunter import trainer_cli
+
+        return trainer_cli.main(argv[1:])
     if argv and argv[0] == "ledger":
         from shineeye_hunter import ledger_cli
 
