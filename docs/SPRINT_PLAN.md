@@ -25,9 +25,9 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | C3 | Lookalike watchlist and fewer false alarms | 3 | merged (#75); held-out false alarms 13/27 to 0/27 |
 | C6 | Honest accuracy page | 3 | merged (#78); live precision shown from 10 reviewed flags |
 | D1 | Judge tour `/tour` | 3 | merged (#83); axe: no WCAG 2.2 AA violations |
-| D2 | Weekly summary picture | 3 | merged (this PR); no address in the picture at all |
+| D2 | Weekly summary picture | 3 | merged (#84); no address in the picture at all |
 | D3 | Documentation | 1 | merged (#80) |
-| D4 | Final verification | 1 | todo |
+| D4 | Final verification | 1 | merged (this PR); `docs/submission/CHECKLIST.md` |
 
 Also merged on 21 Dec: Dependabot #64 (GitHub Actions) and #65 (dashboard packages). #63 was closed
 because it moved the dashboard to Node 25, which is not an LTS release; #76 (the same bump again) was

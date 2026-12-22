@@ -7,9 +7,9 @@ All numbers below come from real runs on 10 December 2026, on the repository's `
 
 | Suite | Result |
 | --- | --- |
-| Python tests (Python 3.11, 3.12 and 3.13) | **682 passed**, 0 failed, 29 skipped on 22 Dec (skipped: tests that need tools not installed here, such as ffmpeg or the CLIP model; CI runs them on 3.11 to 3.13) |
+| Python tests (Python 3.11, 3.12 and 3.13) | **683 passed**, 0 failed, 29 skipped on 22 Dec (skipped: tests that need tools not installed here, such as ffmpeg or the CLIP model; CI runs them on 3.11 to 3.13) |
 | Domain self-test (`shineeye-hunter --test`) | **22/22**: 12 known fakes flagged, 10 real or benign domains not flagged |
-| Dashboard unit tests (Node) | **40 passed** |
+| Dashboard unit tests (Node) | **48 passed** |
 | Dashboard type check and production build | passed |
 | Azure infrastructure (`az bicep build`) | compiles |
 | Docker image smoke test | builds; hunter self-test, translation check, ffmpeg and a Chromium launch work; runs as a non-root user; bot answers `/health` |
