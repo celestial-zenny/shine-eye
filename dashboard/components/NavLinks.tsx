@@ -13,6 +13,7 @@ const PAGES = [
   { href: "/trends", label: "What people check" },
   { href: "/accuracy", label: "How accurate" },
   { href: "/tour", label: "Tour" },
+  { href: "/week", label: "This week" },
   { href: "/verify", label: "Verify" },
 ];
 

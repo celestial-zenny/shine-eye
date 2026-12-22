@@ -89,7 +89,7 @@ az acr build --registry "$ACR" --image shineeye:"$TAG" .
 az acr build --registry "$ACR" --image shineeye-dashboard:"$TAG" --build-arg SUPABASE_URL=https://icpjoacrzfjwtedtzwjp.supabase.co dashboard
 ```
 ```bash
-az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR"
+az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR" dashboardSiteUrl=https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
 ```
 
 Screenshot reading is on by default (`enableOcr`). The bot reads its key and endpoint from Key
@@ -404,6 +404,16 @@ so the live figure doesn't count rejections as false alarms.
    `shineeye bot --simulate "$(python -c "import json;print(json.load(open('dashboard/lib/tour.json'))['message'])")" --no-scan`
    and copy the new lines into `dashboard/lib/tour.json`.
 
+### D2: weekly summary picture (`/week`)
+
+1. Deploy the dashboard as usual, with `dashboardSiteUrl` on the deploy command (it is in "Updating
+   Azure after a change"). That puts the dashboard's address in the picture's footer and fills the
+   sitemap.
+2. Check: open `/week`. The table and the picture show the last 7 days; until data arrives the picture
+   says "No data yet this week". `https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/week/image` downloads a 1080 by 1350 PNG.
+3. Each week, the socials team downloads the picture from `/week` and posts it as it is. It never
+   shows a website address, and any count under 10 reads "fewer than 10". Don't edit numbers into it.
+
 ### Screenshot reading (OCR): unblocked on 21 December
 
 The organisers registered `Microsoft.CognitiveServices` on our subscription (confirmed in Slack,
@@ -493,7 +503,7 @@ use "If something breaks" below.
    - Bot log stream: the line `SHINEEYE_LIVE_FETCH=0: no page is opened`, and no "database is locked"
      or "disk I/O error" (if you see one, B4 step 1).
    - Dashboard: flagged addresses are masked (`ine•••.org`), `/check`, `/learn`, `/trends`,
-     `/accuracy` and `/tour` open, and `/registry.json` loads.
+     `/accuracy`, `/tour` and `/week` open, and `/registry.json` loads.
    - After 10 minutes (one sync): `/verify` shows a signed checkpoint.
 6. **Reviewers** (B2 steps 2 to 4): add yourself as lead and a second reviewer, invite both, add the
    code line to the Magic Link email. Check: open `/review` signed out (a sign-in form, no data), then
