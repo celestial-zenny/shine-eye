@@ -395,6 +395,15 @@ build: the hunter and bot image, the dashboard image (`/check`) and the browser 
 Known gap, said on the page: a site reviewers reject stays in the hunter's database and is not synced,
 so the live figure doesn't count rejections as false alarms.
 
+### D1: judge tour `/tour`
+
+1. Deploy the dashboard as usual. Nothing to set: it is a static page.
+2. Check: open `/tour`. Six steps, every address ends in `.example`, and pressing Tab then Enter on
+   "Next" moves to the next step.
+3. If the bot's wording changes, `tests/test_tour.py` fails: run
+   `shineeye bot --simulate "$(python -c "import json;print(json.load(open('dashboard/lib/tour.json'))['message'])")" --no-scan`
+   and copy the new lines into `dashboard/lib/tour.json`.
+
 ### Screenshot reading (OCR): unblocked on 21 December
 
 The organisers registered `Microsoft.CognitiveServices` on our subscription (confirmed in Slack,
@@ -483,8 +492,8 @@ use "If something breaks" below.
 5. **Check the running apps.**
    - Bot log stream: the line `SHINEEYE_LIVE_FETCH=0: no page is opened`, and no "database is locked"
      or "disk I/O error" (if you see one, B4 step 1).
-   - Dashboard: flagged addresses are masked (`ine•••.org`), `/check`, `/learn`, `/trends` and
-     `/accuracy` open, and `/registry.json` loads.
+   - Dashboard: flagged addresses are masked (`ine•••.org`), `/check`, `/learn`, `/trends`,
+     `/accuracy` and `/tour` open, and `/registry.json` loads.
    - After 10 minutes (one sync): `/verify` shows a signed checkpoint.
 6. **Reviewers** (B2 steps 2 to 4): add yourself as lead and a second reviewer, invite both, add the
    code line to the Magic Link email. Check: open `/review` signed out (a sign-in form, no data), then

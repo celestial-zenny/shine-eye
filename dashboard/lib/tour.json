@@ -1,0 +1,12 @@
+{
+  "note": "The bot reply in step 6 of /tour. Copied from `shineeye bot --simulate MESSAGE --no-scan`; tests/test_tour.py checks the bot still answers this way.",
+  "message": "Collect your PVC at inecnigerla-pvc.example. Pay N2,500 processing fee today.",
+  "verdict": "DANGEROUS",
+  "reply": [
+    "🛑 DANGEROUS: likely scam",
+    "It asks for money. INEC never charges for registration, PVC or recruitment.",
+    "It offers PVC, voter registration or INEC jobs, the usual bait of fake portals.",
+    "Don't open the link, pay or forward it. Warn the person who sent it.",
+    "ShineEye is an automatic check and can make mistakes."
+  ]
+}

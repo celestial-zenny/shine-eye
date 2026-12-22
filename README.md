@@ -12,6 +12,7 @@ Copy on Vercel: https://shine-eye-ng.vercel.app
 
 | What | How |
 | --- | --- |
+| Take the six-step tour | [`/tour`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/tour) follows one made-up fake from its certificate to a voter's check. |
 | See confirmed fakes, takedowns and campaigns | Open the [dashboard](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io). Addresses nobody has confirmed yet are masked (`ine•••.org`). |
 | Check a link in your browser | [`/check`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/check) scores the address on your device and sends nothing. |
 | See how often it is wrong | [`/accuracy`](https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/accuracy): frozen test results with their margins of error, and live reviewed counts. |
@@ -937,7 +938,7 @@ form on the web, `/check`, scores addresses in the visitor's own browser with th
 and sends nothing (CSP `connect-src 'none'`; it never opens the page). Its pages: an overview (totals, newest flagged domains, a
 chart of detections per day), campaigns (with member sites, screenshots and kit fingerprints),
 takedowns (confirmed fakes, their status and evidence pack PDFs), the official INEC links registry,
-`/check` (address check in the browser), `/trends` (what people are checking, counts only), `/accuracy`
+`/check` (address check in the browser), `/trends` (what people are checking, counts only), `/tour` (six steps on one made-up address), `/accuracy`
 (frozen test results with their margins of error, and how many live flags reviewers confirmed or dismissed), `/learn` (the "Spot the fake" trainer, which runs
 in the browser and sends nothing) and `/verify` (the signed evidence ledger).
 
