@@ -295,3 +295,25 @@ def test_screenshot_of_a_real_inec_notice_ignores_the_phone_clock(tmp_path):
     bot = make_bot(tmp_path, FakeReader(shot))
     bot.checker = Checker(statements=StatementLibrary([notice]))
     assert bot.reply_to(image()).startswith("*✅ Matches an INEC press release*")
+
+
+def test_screenshot_date_chip_just_after_midnight_in_lagos(monkeypatch):
+    """00:30 WAT on 22 Dec is 23:30 UTC on 21 Dec: the phone's "22 December" chip is not a changed detail."""
+    from datetime import datetime, timezone
+
+    from shineeye_hunter.bot import statements
+    from shineeye_hunter.bot.statements import Statement, changed_details
+
+    class FrozenClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 21, 23, 30, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(statements, "datetime", FrozenClock)
+    notice = Statement("INEC SETS 28TH NOVEMBER, 2026 FOR NATIONWIDE MOCK ACCREDITATION EXERCISE",
+                       "https://inecnigeria.org/press/mock", "2026-11-17",
+                       "The Commission will conduct a nationwide mock accreditation exercise on Saturday, "
+                       "28th November, 2026.")
+    shot = "00:30\n22 December 2026\nINEC sets 28th November 2026 for nationwide mock accreditation exercise"
+    assert changed_details(shot, notice, screenshot=True) == []
+    assert changed_details("INEC sets 22nd December 2026 for mock accreditation", notice) == ["22 December"]

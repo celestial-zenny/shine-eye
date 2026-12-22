@@ -24,8 +24,9 @@ Azure portal, open `shineeye-hunter` or `shineeye-bot`, then **Log stream** for 
 
 - **shineeye-hunter** (Azure): reads new HTTPS certificates, scores each address against INEC's
   name, keeps the ones scoring 40 or more, and copies them to Supabase every 10 minutes.
-- **shineeye-bot** (Azure): the WhatsApp checker. Not connected to WhatsApp yet, because the Meta
-  test number hasn't been set up.
+- **shineeye-bot** (Azure): the WhatsApp checker (and Telegram, if `enableTelegram=true`). It answers
+  on WhatsApp once the Meta test number's secrets are in Key Vault ("WhatsApp: connect the Meta test
+  number" below).
 - **shineeye-dashboard** (Azure, plus the Vercel copy): the public page. It reads Supabase.
 - **Supabase**: holds what the dashboard shows. The free plan pauses after a week without use;
   the keep-alive GitHub Action stops that.
@@ -89,7 +90,7 @@ az acr build --registry "$ACR" --image shineeye:"$TAG" .
 az acr build --registry "$ACR" --image shineeye-dashboard:"$TAG" --build-arg SUPABASE_URL=https://icpjoacrzfjwtedtzwjp.supabase.co dashboard
 ```
 ```bash
-az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR"
+az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR" dashboardSiteUrl=https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
 ```
 
 Screenshot reading is on by default (`enableOcr`). The bot reads its key and endpoint from Key
@@ -375,6 +376,45 @@ build: the hunter and bot image, the dashboard image (`/check`) and the browser 
    On Azure, run it in the hunter's console (Azure portal, `shineeye-hunter`, Console). Each name it
    lists still needs a person to review it, like any other flag.
 
+### C6: honest accuracy page `/accuracy`
+
+1. Supabase SQL editor: run `dashboard/supabase/migrations/20261222000000_accuracy_counts.sql`.
+   Check it in the same editor:
+
+   ```sql
+   set role anon; select * from accuracy_counts; reset role;
+   ```
+   Expect one row. While fewer than 10 flags have been reviewed every column is empty (null); that is
+   correct, not a fault.
+2. Build the dashboard image and deploy it as in "Updating Azure after a change". Nothing to set.
+3. Open `/accuracy` on the dashboard. Check: the frozen table lists six test sets, the live part says
+   "Fewer than 10 flags have been reviewed so far" (until reviewers get through 10), and no address
+   appears anywhere on the page.
+4. After any scorer change, run `python eval/run_eval.py`: it rewrites `dashboard/lib/accuracy.json`
+   along with `eval/results.*`. Commit all three, then redeploy the dashboard.
+
+Known gap, said on the page: a site reviewers reject stays in the hunter's database and is not synced,
+so the live figure doesn't count rejections as false alarms.
+
+### D1: judge tour `/tour`
+
+1. Deploy the dashboard as usual. Nothing to set: it is a static page.
+2. Check: open `/tour`. Six steps, every address ends in `.example`, and pressing Tab then Enter on
+   "Next" moves to the next step.
+3. If the bot's wording changes, `tests/test_tour.py` fails: run
+   `shineeye bot --simulate "$(python -c "import json;print(json.load(open('dashboard/lib/tour.json'))['message'])")" --no-scan`
+   and copy the new lines into `dashboard/lib/tour.json`.
+
+### D2: weekly summary picture (`/week`)
+
+1. Deploy the dashboard as usual, with `dashboardSiteUrl` on the deploy command (it is in "Updating
+   Azure after a change"). That puts the dashboard's address in the picture's footer and fills the
+   sitemap.
+2. Check: open `/week`. The table and the picture show the last 7 days; until data arrives the picture
+   says "No data yet this week". `https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/week/image` downloads a 1080 by 1350 PNG.
+3. Each week, the socials team downloads the picture from `/week` and posts it as it is. It never
+   shows a website address, and any count under 10 reads "fewer than 10". Don't edit numbers into it.
+
 ### Screenshot reading (OCR): unblocked on 21 December
 
 The organisers registered `Microsoft.CognitiveServices` on our subscription (confirmed in Slack,
@@ -427,13 +467,153 @@ delete the picture and the result as soon as the text is read, instead of after 
    be the same. The bot logs nothing about a picture it read; if reading fails, the log says
 `screenshot not read:` and why (never the text).
 
-### Phase A deploy order, all in one place
+## WhatsApp: connect the Meta test number
 
-1. Supabase SQL editor: run `dashboard/supabase/migrations/20261221000000_public_views.sql` (A3).
-2. Build both images and deploy (the four commands in "Updating Azure after a change"). `liveFetch`
-   defaults to `false`, so the bot stops opening links with no extra flag (A3).
-3. Check the bot log for `SHINEEYE_LIVE_FETCH=0`, and the dashboard for masked addresses (A3).
-4. Make the repo public and set the homepage (A4, steps 1 to 3 above).
+Meta's test number can message 5 phones you add yourself, free. That is enough for the demo and for
+judges you add by number.
+
+1. developers.facebook.com, **My Apps**, the ShineEye app (create it with the WhatsApp "Connect with
+   customers" use case if it isn't there), then **WhatsApp**, **API Setup**. Meta makes the test number
+   for you. Write down the **Phone number ID** (not the phone number itself).
+2. On the same page, **To**, **Manage phone number list**: add up to 5 numbers (yours, teammates',
+   judges'). Each gets a WhatsApp code to confirm.
+3. A token that doesn't expire: **business.facebook.com**, **Settings**, **Users**, **System users**,
+   **Add** (admin), then **Add assets**, the ShineEye app, full control. **Generate new token**, pick the
+   app, tick `whatsapp_business_messaging` and `whatsapp_business_management`. (The token on the API
+   Setup page expires in about a day; use it only for a quick test.) The **App secret** is under
+   **App settings**, **Basic**.
+4. Put the four values in Key Vault. Paste each one when the prompt waits, then press Enter:
+
+   ```bash
+   read -rs T && az keyvault secret set --vault-name "$KV" -n whatsapp-access-token --value "$T" -o none; unset T
+   read -rs T && az keyvault secret set --vault-name "$KV" -n whatsapp-phone-number-id --value "$T" -o none; unset T
+   read -rs T && az keyvault secret set --vault-name "$KV" -n whatsapp-app-secret --value "$T" -o none; unset T
+   az keyvault secret set --vault-name "$KV" -n whatsapp-verify-token --value "$(openssl rand -hex 16)" -o none
+   ```
+5. Deploy ("Deploy everything merged on 21 December, in order" below). The bot's address is
+   `az deployment group show -g "$RG" -n shineeye --query properties.outputs.botUrl.value -o tsv`.
+   Then in Meta: **WhatsApp**, **Configuration**, **Edit**. Callback URL: that address followed by
+   `/webhook`. Verify token: the value from
+   `az keyvault secret show --vault-name "$KV" -n whatsapp-verify-token --query value -o tsv`.
+   **Verify and save**, then under **Webhook fields** subscribe to **messages**.
+6. Check: from one of the 5 phones, send the test number "hi", then a made-up scam such as
+   "Pay N2,000 make dem release your PVC. Share to 5 groups". Expected: a voice note, then the text.
+   This message is in Pidgin, so the text starts "DANGER: e be like scam"; an English message gets
+   "DANGEROUS: likely scam". Then add `whatsappNumber=<the test number, digits only>` to the deploy
+   command so the dashboard shows the WhatsApp button.
+
+## Deploy everything merged on 21 December, in order
+
+One list for all of it. The per-item sections above have the detail; each step here says which one.
+Start with the exports in "Start of every terminal session". Don't skip a check: if one fails, stop and
+use "If something breaks" below.
+
+1. **Supabase migrations.** SQL editor, run each file in `dashboard/supabase/migrations/` whose
+   name starts with `202612210` or later, in name order: `..._public_views`, `..._ledger_checkpoints`,
+   `..._review`, `..._check_trends`, `..._trainer_results`, `..._official_cert_alerts`, then
+   `20261222000000_accuracy_counts`. Paste the whole file each time and press Run.
+   Check (SQL editor):
+
+   ```sql
+   set role anon; select count(*) from public_domains; select * from accuracy_counts; reset role;
+   ```
+   Expect a number, then one row (empty columns are fine). Then
+   `set role anon; select count(*) from domains;` must fail with "permission denied".
+2. **Ledger signing key** (B1 steps 2 and 3): `shineeye ledger keygen`, commit the `.pub` file, put the
+   private key in Key Vault. Check:
+   `az keyvault secret show --vault-name "$KV" -n shineeye-ledger-signing-key --query name -o tsv`
+   prints the name (never the value).
+3. **Screenshot reading** ("Screenshot reading (OCR)" steps 1 to 3): create the F0 account and put its
+   endpoint and key in Key Vault. Check: `echo "$OCR"` prints a name (rerun the `OCR` export first).
+4. **Build and deploy both images.** The two `az acr build` commands in "Updating Azure after a
+   change", then the deploy command with `signLedger=true` added. From now on keep `signLedger=true`
+   on every deploy (and `enableTelegram=true telegramUsername=...` once step 8 is done): a deploy
+   without them turns those parts off again. Check:
+
+   ```bash
+   az deployment group show -g "$RG" -n shineeye --query properties.provisioningState -o tsv
+   ```
+   Expect `Succeeded`. Then the revision list command for `shineeye-hunter` and `shineeye-bot` shows
+   `Healthy`.
+5. **Check the running apps.**
+   - Bot log stream: the line `SHINEEYE_LIVE_FETCH=0: no page is opened`, and no "database is locked"
+     or "disk I/O error" (if you see one, B4 step 1).
+   - Dashboard: flagged addresses are masked (`ine•••.org`), `/check`, `/learn`, `/trends`,
+     `/accuracy`, `/tour` and `/week` open, and `/registry.json` loads.
+   - After 10 minutes (one sync): `/verify` shows a signed checkpoint.
+6. **Reviewers** (B2 steps 2 to 4): add yourself as lead and a second reviewer, invite both, add the
+   code line to the Magic Link email. Check: open `/review` signed out (a sign-in form, no data), then
+   sign in with your code and see the waiting flags.
+7. **Sign the official list** (C2 step 3), push, then rebuild and redeploy the dashboard. Check:
+   `shineeye registry verify https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io/registry.json`
+   says "signature OK".
+8. **Telegram, optional** (C4). Check: `/start` to the bot, then a fabricated scam message, gets a
+   voice note and a text reply.
+9. **Screenshot check** ("Screenshot reading (OCR)" step 5): `--simulate-image` with
+   `docs/examples/fabricated-scam-screenshot.png` answers DANGEROUS.
+10. **Repo settings** (A4 steps 2 and 3): private vulnerability reporting and Dependabot alerts on, and
+    the homepage set to the Azure dashboard. Check: the repo's front page shows the Azure link under
+    About.
+
+## Election week (from a week before polling day until results are announced)
+
+The full runbook is `docs/runbooks/election-week.md`. Fill in its rota names before the week starts.
+Every day:
+
+1. Morning: open the dashboard. The overview says whether the certificate feed is live; if not, see
+   "If something breaks", item 1.
+2. Morning and evening: `/review`. Work through the waiting flags and the official-domain alerts. Two
+   different reviewers before anything is called fake; never open a suspect site in your own browser
+   profile, never type into one.
+3. For each confirmed fake: `shineeye takedown pack` on the laptop, check the PDF, send it to the
+   registrar and host named in it, and mark it `reported`. Check once a day whether it is down.
+4. Bot health: the `shineeye-bot` log stream for errors, and `/trends` once a week.
+5. If a fake spreads fast or INEC changes a portal, follow the runbook's "A fake goes viral" and
+   "The switches" (for example a notice line under every bot reply).
+
+## If something breaks
+
+1. **The overview says the certificate feed is not live.** Check the sidecar:
+   `az containerapp logs show -g "$RG" -n shineeye-hunter --container certstream --tail 20`. If it shows
+   errors, restart the hunter:
+   `az containerapp revision restart -g "$RG" -n shineeye-hunter --revision $(az containerapp revision list -g "$RG" -n shineeye-hunter --query "[?properties.active].name | [0]" -o tsv)`.
+   Check: the overview shows the feed as live again within a few minutes.
+2. **The dashboard says "Detection data could not be loaded".** Supabase is probably paused (free
+   plan) or the anon key changed. Supabase, the project, **Restore** if it is paused; then check that
+   the **keep-alive** workflow ran on GitHub (**Actions**). If you rotated keys, rebuild the dashboard
+   image (step 4 of the deploy list). Check: the overview shows counts again.
+3. **A deploy fails.** `az deployment group show -g "$RG" -n shineeye --query properties.error -o json`
+   says why. Most often: a Key Vault secret is missing (do its step above, then deploy again), or an
+   F0 Document Intelligence account already exists in the subscription (deploy with `ocrSku=S0`, or
+   `enableOcr=false` for now). Nothing changes until a deploy succeeds; the old revision keeps running.
+4. **The bot stops answering.** Revision list for `shineeye-bot`: if not Healthy, look at its log
+   stream. "database is locked" or "disk I/O error": B4 step 1 (`SHINEEYE_BOT_WAL=0`). A queue that is
+   always full: raise `botMaxQueue` in the deploy command. If a WhatsApp or Telegram token expired,
+   replace the Key Vault secret and restart the bot.
+5. **A false alarm shows on the dashboard.** Dismiss it on `/review` (or `shineeye hits dismiss --remote`
+   on the laptop). It disappears at once and the dismissal keeps it away after later syncs. If it was
+   wrongly confirmed, a reviewer rejects it on the laptop with
+   `shineeye takedown review <id> --reject --reviewer R1`; the change is in the ledger.
+
+## Submission text
+
+Submit on 7 January (deadline Friday 8 January). Team lead: Ekuma Kelechi Azubuike.
+
+- Repository: https://github.com/celestial-zenny/shine-eye
+- Azure deployment: https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
+
+Description (one paragraph):
+
+> ShineEye finds fake INEC websites soon after they go online and helps voters check a link before
+> they trust it. A hunter on Azure reads the public certificate logs every new HTTPS website must
+> appear in, scores each new address for INEC lookalikes, and groups fakes built from the same kit
+> into campaigns. Nothing is called fake until two people have reviewed it; confirmed fakes get a
+> takedown evidence pack for the registrar and host, recorded in a signed, hash-chained ledger anyone
+> can verify. Voters can forward a link, message or screenshot to the bot and get an answer as text and
+> a voice note in English, Pidgin, Hausa, Yoruba, Igbo, Fulfulde or Efik/Ibibio, or check an address
+> in the browser without sending it anywhere. The public dashboard shows confirmed fakes, takedowns,
+> what people are checking (counts of 10 or more only) and how accurate ShineEye is, with the margins
+> of error. It stores nothing about the people who use it and never touches INEC's own systems.
 
 ## Only Ekuma can do these
 
@@ -447,7 +627,7 @@ Do 2 and 4 first: the build work wires these keys in, and uses fakes until they 
   https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
 - [ ] 4. Create the Telegram bot with @BotFather, put the token and webhook secret in Key Vault,
   then set the webhook.
-- [ ] 5. Keep trying the Meta business portfolio and test number. WhatsApp stays the main channel.
+- [ ] 5. Connect the Meta test number ("WhatsApp: connect the Meta test number" above). WhatsApp stays the main channel.
 - [ ] 6. Ask in writing (Slack thread, comms@risenetworks.org, and the mentor from 22 Dec): is
   passive certificate-log monitoring of public data acceptable under the Track 4 rules? Is optional
   RDAP allowed? Keep the answers in `docs/submission/`. (`Microsoft.CognitiveServices` is
@@ -458,7 +638,7 @@ Do 2 and 4 first: the build work wires these keys in, and uses fakes until they 
 - [ ] 9. Collect the remaining voice clips, with written consent only, and have native speakers
   review the Hausa and Efik text and the trainer items.
 - [ ] 10. Sign `docs/submission/SAFETY_AND_LIMITATIONS.md`.
-- [ ] 11. Deploy everything merged on 21 Dec with the ordered list in this file.
+- [ ] 11. Deploy everything merged on 21 Dec with "Deploy everything merged on 21 December, in order" above.
 - [ ] 12. Submit on 7 Jan (deadline Fri 8 Jan): repo URL and Azure dashboard URL.
 - [ ] Record the demo video if the team reaches the final.
 - [ ] Delete old branches on GitHub (Branches page, the bin icon) once their pull requests are merged.

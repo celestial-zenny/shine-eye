@@ -1,0 +1,146 @@
+{
+  "threshold": 40,
+  "sets": [
+    {
+      "key": "domains",
+      "label": "Website addresses",
+      "file": "eval/domains.csv",
+      "about": "Fake INEC addresses against genuine and ordinary ones",
+      "n": 319,
+      "tp": 231,
+      "fp": 0,
+      "fn": 14,
+      "tn": 74,
+      "precision": 1.0,
+      "precision_ci": [
+        0.9836,
+        1.0
+      ],
+      "recall": 0.9429,
+      "recall_ci": [
+        0.9064,
+        0.9657
+      ],
+      "baseline": {
+        "precision": 0.9143,
+        "recall": 0.7837,
+        "fp": 18
+      }
+    },
+    {
+      "key": "live_fp",
+      "label": "Held-out addresses",
+      "file": "eval/live_fp.csv",
+      "about": "Lookalikes and look-innocent addresses frozen before the December precision fixes",
+      "n": 57,
+      "tp": 27,
+      "fp": 0,
+      "fn": 3,
+      "tn": 27,
+      "precision": 1.0,
+      "precision_ci": [
+        0.8754,
+        1.0
+      ],
+      "recall": 0.9,
+      "recall_ci": [
+        0.7438,
+        0.9654
+      ],
+      "baseline": {
+        "precision": 0.5283,
+        "recall": 0.9333,
+        "fp": 25
+      }
+    },
+    {
+      "key": "messages",
+      "label": "Messages",
+      "file": "eval/messages.csv",
+      "about": "Scam and genuine messages in five languages, page scanning off",
+      "n": 88,
+      "tp": 41,
+      "fp": 2,
+      "fn": 4,
+      "tn": 41,
+      "precision": 0.9535,
+      "precision_ci": [
+        0.8454,
+        0.9872
+      ],
+      "recall": 0.9111,
+      "recall_ci": [
+        0.7927,
+        0.9649
+      ],
+      "baseline": {
+        "precision": 0.6923,
+        "recall": 0.8,
+        "fp": 16
+      }
+    },
+    {
+      "key": "negation",
+      "label": "Warnings that say “do not”",
+      "file": "eval/negation.csv",
+      "about": "Anti-scam warnings that must not be flagged, and scams that use the same words",
+      "n": 38,
+      "tp": 14,
+      "fp": 0,
+      "fn": 3,
+      "tn": 21,
+      "precision": 1.0,
+      "precision_ci": [
+        0.7847,
+        1.0
+      ],
+      "recall": 0.8235,
+      "recall_ci": [
+        0.5897,
+        0.9381
+      ]
+    },
+    {
+      "key": "condemnation",
+      "label": "Warnings that condemn a request",
+      "file": "eval/condemnation.csv",
+      "about": "“Anyone who asks you to pay is a scammer”, and scams that use the same words",
+      "n": 40,
+      "tp": 13,
+      "fp": 0,
+      "fn": 5,
+      "tn": 22,
+      "precision": 1.0,
+      "precision_ci": [
+        0.7719,
+        1.0
+      ],
+      "recall": 0.7222,
+      "recall_ci": [
+        0.4913,
+        0.875
+      ]
+    },
+    {
+      "key": "quoted",
+      "label": "Warnings that describe a scam",
+      "file": "eval/quoted.csv",
+      "about": "“A fake link asking for a form fee”, and scams that use the same words",
+      "n": 38,
+      "tp": 11,
+      "fp": 5,
+      "fn": 5,
+      "tn": 17,
+      "precision": 0.6875,
+      "precision_ci": [
+        0.444,
+        0.8584
+      ],
+      "recall": 0.6875,
+      "recall_ci": [
+        0.444,
+        0.8584
+      ]
+    }
+  ]
+}

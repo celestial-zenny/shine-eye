@@ -61,3 +61,24 @@ def test_wilson_interval():
     low, high = run.wilson(9, 10)
     assert 0.59 < low < 0.6 and 0.98 < high < 0.99
     assert run.wilson(0, 0) is None
+
+
+def test_dashboard_accuracy_json_is_current_and_names_nothing():
+    """dashboard/lib/accuracy.json is what run_eval.py writes now, and holds counts only."""
+    import json
+    import re
+
+    run = _load("run_eval")
+    results = {"domains": run.eval_domains(EVAL / "domains.csv"),
+               "messages": run.eval_messages(EVAL / "messages.csv"),
+               "negation": run.eval_negation(EVAL / "negation.csv"),
+               "condemnation": run.eval_negation(EVAL / "condemnation.csv"),
+               "quoted": run.eval_negation(EVAL / "quoted.csv"),
+               "live_fp": run.eval_domains(EVAL / "live_fp.csv")}
+    committed = json.loads(run.DASHBOARD_JSON.read_text(encoding="utf-8"))
+    assert committed == json.loads(json.dumps(run.dashboard_summary(results))), \
+        "run python eval/run_eval.py and commit dashboard/lib/accuracy.json"
+    text = run.DASHBOARD_JSON.read_text(encoding="utf-8")
+    for s in re.findall(r'"([^"]*)"', text):
+        if not s.startswith("eval/"):
+            assert not re.search(r"[a-z0-9-]\.[a-z]{2,}", s, re.I), s

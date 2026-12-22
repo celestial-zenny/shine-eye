@@ -1,5 +1,8 @@
 # 2. Weekly summary picture
 
+Status: built on 22 December 2026 (D2). The picture shows no address at all, not even confirmed
+fakes, and every count follows the 10-or-more rule. No download button beyond a plain link.
+
 ## Why
 The dashboard numbers ("29 million addresses checked today") are good content, but someone has
 to screenshot and crop them. A ready-made picture each week makes posting easy for the socials
