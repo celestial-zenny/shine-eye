@@ -12,6 +12,8 @@ Nerissa (content and socials), Maryrose (writer), Prince (designer).
 | [Threat model](threat-model.md) | STRIDE analysis, mitigations with code references, ranked residual risks, privacy metrics |
 | [Model card](MODEL_CARD.md) | The four detectors, intended use, evaluation with confidence intervals, error costs, bias |
 | [Safety and limitations](SAFETY_AND_LIMITATIONS.md) | Compliance checklist, risk register, known limits, conditions for further testing |
+| [Final checklist](CHECKLIST.md) | What was verified on 22 Dec, with the commit, and what could not be |
+| [Demo script](demo-script.md) | A four-minute walk-through on fabricated data |
 | [Datasheet](DATASHEET.md) | The frozen synthetic evaluation sets and the fabricated demo data |
 
 **Reproduce everything offline:** `pytest -q` (tests), `shineeye demo` (end-to-end run on fabricated
