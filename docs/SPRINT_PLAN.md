@@ -24,14 +24,16 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | OCR | Screenshot reading on Azure (added 21 Dec, CognitiveServices registered) | - | merged (#74); on by default |
 | C3 | Lookalike watchlist and fewer false alarms | 3 | merged (#75); held-out false alarms 13/27 to 0/27 |
 | C6 | Honest accuracy page | 3 | merged (#78); live precision shown from 10 reviewed flags |
-| D1 | Judge tour `/tour` | 3 | todo |
+| D1 | Judge tour `/tour` | 3 | merged (this PR); axe: no WCAG 2.2 AA violations |
 | D2 | Weekly summary picture | 3 | todo |
-| D3 | Documentation | 1 | merged (this PR) |
+| D3 | Documentation | 1 | merged (#80) |
 | D4 | Final verification | 1 | todo |
 
 Also merged on 21 Dec: Dependabot #64 (GitHub Actions) and #65 (dashboard packages). #63 was closed
 because it moved the dashboard to Node 25, which is not an LTS release; #76 (the same bump again) was
-closed for the same reason. #77 (actions/checkout 4 to 7) is left open for Ekuma to decide.
+closed for the same reason. #77 (actions/checkout 4 to 7) is left open for Ekuma to decide. #79 (a parallel D3/D4) was closed as
+merged work overlapped it; its midnight date fix went in as #82. #81 repeats that fix with WhatsApp
+setup steps and is left open for Ekuma.
 
 Cut order if time runs short (bottom first): D2, C6, D1, C3, C2, B3. Never cut A1 to A4, B1, B2,
 C4, C1, D3 or D4.
