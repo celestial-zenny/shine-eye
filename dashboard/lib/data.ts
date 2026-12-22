@@ -183,3 +183,23 @@ export function getTrainerResults() {
 export async function getAccuracyCounts() {
   return map(await get<import("./accuracy").AccuracyCounts[]>("accuracy_counts?select=*"), (rows) => rows[0] ?? null);
 }
+
+/** What the weekly summary needs: daily totals and the confirmation times of confirmed fakes. No hosts. */
+export async function getWeekData(since: string) {
+  const [hunterDays, detections, confirmed] = await Promise.all([
+    getHunterDays(),
+    getDailyDetections(since),
+    get<{ confirmed_at: string | null }[]>(
+      `public_sites?select=confirmed_at&status=in.(confirmed,reported,down)&confirmed_at=gte.${since}`,
+    ),
+  ]);
+  if (!detections.ok) return detections;
+  return {
+    ok: true as const,
+    data: {
+      hunterDays: hunterDays.ok ? hunterDays.data : [],
+      detections: detections.data,
+      confirmedAt: confirmed.ok ? confirmed.data.map((r) => r.confirmed_at).filter((x): x is string => !!x) : [],
+    },
+  };
+}

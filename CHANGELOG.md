@@ -9,7 +9,8 @@ Merged on `main` with every CI check green. Deploy steps: `docs/HANDOVER.md`, "D
 merged on 21 December, in order".
 
 ### Added
-- `/tour`: six steps on one made-up address, keyboard navigable, no sound or motion (D1).
+- `/week`: the last 7 days as a 1080 by 1350 picture to post; counts only, no address, 10-or-more rule (D2).
+- `/tour`: six steps on one made-up address, keyboard navigable, no sound or motion (D1, #83).
 - Fix: a screenshot's date chip between midnight and 01:00 Lagos time is no longer a "changed detail" (#82).
 - `/accuracy`: frozen test results with Wilson intervals, and live counts of reviewed flags; precision
   shown only from 10 reviewed flags (C6, #78).

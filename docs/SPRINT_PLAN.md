@@ -24,8 +24,8 @@ Status values: `todo`, `in progress`, `merged (#PR)`, `cut (reason)`.
 | OCR | Screenshot reading on Azure (added 21 Dec, CognitiveServices registered) | - | merged (#74); on by default |
 | C3 | Lookalike watchlist and fewer false alarms | 3 | merged (#75); held-out false alarms 13/27 to 0/27 |
 | C6 | Honest accuracy page | 3 | merged (#78); live precision shown from 10 reviewed flags |
-| D1 | Judge tour `/tour` | 3 | merged (this PR); axe: no WCAG 2.2 AA violations |
-| D2 | Weekly summary picture | 3 | todo |
+| D1 | Judge tour `/tour` | 3 | merged (#83); axe: no WCAG 2.2 AA violations |
+| D2 | Weekly summary picture | 3 | merged (this PR); no address in the picture at all |
 | D3 | Documentation | 1 | merged (#80) |
 | D4 | Final verification | 1 | todo |
 

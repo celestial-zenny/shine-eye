@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: at("/trends"), changeFrequency: "weekly", priority: 0.5 },
     { url: at("/accuracy"), changeFrequency: "weekly", priority: 0.5 },
     { url: at("/tour"), changeFrequency: "monthly", priority: 0.6 },
+    { url: at("/week"), changeFrequency: "daily", priority: 0.5 },
     { url: at("/verify"), changeFrequency: "daily", priority: 0.5 },
   ];
   const campaigns = await getCampaigns();

@@ -518,3 +518,6 @@ details[open] > summary { margin-bottom: 0.25rem; }
 .tour-bubble-in { align-self: flex-end; background: rgba(11, 110, 79, 0.1); border: 1px solid var(--line); }
 .tour-bubble-out { border: 1px solid var(--line); }
 .tour-small { font-size: 0.85rem; color: var(--ink-muted); }
+
+/* This week */
+.week-picture { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); margin: 1rem 0; }
