@@ -37,6 +37,9 @@ Azure portal, open `shineeye-hunter` or `shineeye-bot`, then **Log stream** for 
 cd ~/shine-eye && source .venv/bin/activate && git pull origin main
 ```
 ```bash
+pip install -q -r requirements.txt
+```
+```bash
 export RG=rg-ai4elections-team-ShineEye LOCATION=southafricanorth
 ```
 ```bash
@@ -49,8 +52,13 @@ export KV=$(az deployment group show -g "$RG" -n shineeye --query properties.out
 ```bash
 export OCR=$(az cognitiveservices account list -g "$RG" --query "[?kind=='FormRecognizer'].name | [0]" -o tsv)
 ```
+```bash
+export ME=$(az ad signed-in-user show --query id -o tsv)
+```
 
 `OCR` is empty until the Document Intelligence account exists (see "Screenshot reading" below).
+`ME` is your own Azure object id (not a secret). The deploy command passes it so Key Vault keeps
+letting you set secrets; without it, each deploy removes that right again.
 If `az` says the token expired, run `az login` again.
 
 ## Reviewing flags
@@ -90,7 +98,15 @@ az acr build --registry "$ACR" --image shineeye:"$TAG" .
 az acr build --registry "$ACR" --image shineeye-dashboard:"$TAG" --build-arg SUPABASE_URL=https://icpjoacrzfjwtedtzwjp.supabase.co dashboard
 ```
 ```bash
-az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR" dashboardSiteUrl=https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io
+az deployment group create --resource-group "$RG" --name shineeye --template-file infra/main.bicep --parameters infra/limited.bicepparam --parameters location="$LOCATION" deployApps=true imageTag="$TAG" ocrAccountName="$OCR" dashboardSiteUrl=https://shineeye-dashboard.yellowbeach-bbd459ab.southafricanorth.azurecontainerapps.io signLedger=true keyVaultAdminObjectId="$ME"
+```
+
+Keep `signLedger=true` (the ledger key is in Key Vault since 22 Dec) and `keyVaultAdminObjectId` on
+every deploy. If `az keyvault secret set` says "does not have secrets set permission", give yourself
+the right back, then deploy with the command above:
+
+```bash
+az keyvault set-policy --name "$KV" --object-id "$ME" --secret-permissions get list set delete -o none
 ```
 
 Screenshot reading is on by default (`enableOcr`). The bot reads its key and endpoint from Key
@@ -526,7 +542,7 @@ use "If something breaks" below.
 3. **Screenshot reading** ("Screenshot reading (OCR)" steps 1 to 3): create the F0 account and put its
    endpoint and key in Key Vault. Check: `echo "$OCR"` prints a name (rerun the `OCR` export first).
 4. **Build and deploy both images.** The two `az acr build` commands in "Updating Azure after a
-   change", then the deploy command with `signLedger=true` added. From now on keep `signLedger=true`
+   change", then the deploy command there (it already has `signLedger=true` and `keyVaultAdminObjectId`). From now on keep `signLedger=true`
    on every deploy (and `enableTelegram=true telegramUsername=...` once step 8 is done): a deploy
    without them turns those parts off again. Check:
 
