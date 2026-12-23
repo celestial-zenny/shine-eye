@@ -10,6 +10,7 @@ import {
   EMAIL_COOKIE, SESSION_COOKIE, cleanCode, cleanDomain, cleanEmail, cleanSiteId, dismiss, queueAction, restore,
   reviewConfig, sendCode, verifyCode,
 } from "@/lib/review";
+import type { CodeResult } from "@/lib/review";
 
 const secure = process.env.NODE_ENV === "production";
 
@@ -28,9 +29,17 @@ export async function requestCode(form: FormData) {
   const email = cleanEmail(form.get("email"));
   if (!cfg || !email) done("bad-email");
   // Same answer whether or not the address has an account, so the form can't be used to find reviewers.
-  await sendCode(cfg, email).catch(() => false);
+  // Only the email limit is reported, because it is the same for every address.
+  const result = await sendCode(cfg, email).catch((): CodeResult => "failed");
+  if (result === "busy") done("too-many");
   (await cookies()).set(EMAIL_COOKIE, email, { httpOnly: true, secure, sameSite: "strict", path: "/review", maxAge: 900 });
   done("code-sent");
+}
+
+/** Back to step 1: forget the address the code was sent to. */
+export async function changeEmail() {
+  (await cookies()).delete({ name: EMAIL_COOKIE, path: "/review" });
+  redirect("/review");
 }
 
 export async function signIn(form: FormData) {
@@ -38,7 +47,7 @@ export async function signIn(form: FormData) {
   const jar = await cookies();
   const email = cleanEmail(jar.get(EMAIL_COOKIE)?.value);
   const code = cleanCode(form.get("code"));
-  if (!cfg || !email) done("signed-out");
+  if (!cfg || !email) done("start-again");
   if (!code) done("bad-code");
   const result = await verifyCode(cfg, email, code).catch(() => null);
   if (!result) done("bad-code");

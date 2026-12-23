@@ -10,6 +10,7 @@ merged on 21 December, in order".
 
 ### Added
 - `/week`: the last 7 days as a 1080 by 1350 picture to post; counts only, no address, 10-or-more rule (D2, #84).
+- `/review` sign-in in two clear steps, with a message when Supabase's email limit is hit and a warning not to open the link in the email.
 - HANDOVER: steps to connect the Meta WhatsApp test number (from #81).
 - Final verification recorded in `docs/submission/CHECKLIST.md` (D4).
 - `/tour`: six steps on one made-up address, keyboard navigable, no sound or motion (D1, #83).
