@@ -76,8 +76,15 @@ test("inputs are checked before anything is sent", () => {
 
 test("sign-in codes go only to existing accounts", async () => {
   const calls: { url: string; init?: RequestInit }[] = [];
-  await sendCode(cfg, "r@example.org", fakeFetch({ "/auth/v1/otp": {} }, calls));
+  assert.equal(await sendCode(cfg, "r@example.org", fakeFetch({ "/auth/v1/otp": {} }, calls)), "sent");
   assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { email: "r@example.org", create_user: false });
+});
+
+test("the email limit is reported; other refusals look like a sent code", async () => {
+  const limited = fakeFetch({ "/auth/v1/otp": new Response("{}", { status: 429 }) });
+  assert.equal(await sendCode(cfg, "r@example.org", limited), "busy");
+  const noAccount = fakeFetch({ "/auth/v1/otp": new Response("{}", { status: 422 }) });
+  assert.equal(await sendCode(cfg, "nobody@example.org", noAccount), "failed");
 });
 
 test("actions: the database fills in the reviewer; dismiss records, then removes", async () => {

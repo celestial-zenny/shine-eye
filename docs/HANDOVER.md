@@ -252,9 +252,25 @@ secret, redeploy. Keep the old `.pub` file: old checkpoints are checked with it.
    Use the same R-number a person already uses with `--reviewer` on the laptop.
 3. Supabase, **Authentication**, **Users**, **Add user**, **Send invitation**, for each reviewer email.
    The page never creates accounts, so only invited people can get a sign-in code.
-4. Supabase, **Authentication**, **Emails**, **Magic Link** template: add the line
-   `Your ShineEye sign-in code: {{ .Token }}` and save. (The page asks for this code; it never
-   uses the link.)
+4. Supabase's default email has only a link, and on the free plan the template can be edited only
+   with your own email sender. **Authentication**, **Emails**, **Set up SMTP**: for a Gmail account,
+   host `smtp.gmail.com`, port `465`, username and sender your Gmail address, sender name
+   `ShineEye`, and as password a Gmail app password (Google account, **Security**, **App passwords**;
+   needs 2-Step Verification). Type the password only into Supabase. This also lifts the limit of a
+   few emails an hour.
+
+   Then the **Magic Link** template: subject `Your ShineEye sign-in code`, and replace the body (in
+   **Source**) with the code only, and save:
+
+   ```html
+   <p>Your ShineEye sign-in code: <strong>{{ .Token }}</strong></p>
+   <p>Type it on the review page. It works once, for a few minutes.</p>
+   ```
+
+   Leave the link out: the code and the link are the same one-time token, so opening the link uses
+   the code up. Also set **Authentication**, **URL Configuration**, **Site URL** to the Azure
+   dashboard address (the default `http://localhost:3000` sends any link to a page that doesn't exist).
+   If the email limit is hit anyway, `/review` says so.
 5. Deploy the dashboard and the hunter (the commands in "Updating Azure after a change").
 6. Check: open `/review` signed out (a sign-in form, no data). Sign in, confirm a test site, wait for
    the hunter's sync, and see "1 of 2". `shineeye ledger verify` on the laptop's copy, or the hunter's

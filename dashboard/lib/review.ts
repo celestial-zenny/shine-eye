@@ -120,8 +120,15 @@ export function cleanCode(value: unknown): string | null {
   return /^\d{6,10}$/.test(code) ? code : null;
 }
 
-/** Ask Supabase Auth to email a one-time code. Only existing accounts get one (no sign-ups). */
-export async function sendCode(cfg: ReviewConfig, email: string, f: Fetch = fetch): Promise<boolean> {
+export type CodeResult = "sent" | "busy" | "failed";
+
+/**
+ * Ask Supabase Auth to email a one-time code. Only existing accounts get one (no sign-ups).
+ * "busy" means the project's email limit was hit (HTTP 429): it is the same for every address, so
+ * saying so does not tell anyone whether an address is a reviewer. Any other failure is "failed",
+ * which the page reports exactly like "sent".
+ */
+export async function sendCode(cfg: ReviewConfig, email: string, f: Fetch = fetch): Promise<CodeResult> {
   const response = await f(`${cfg.url}/auth/v1/otp`, {
     method: "POST",
     headers: { apikey: cfg.key, "Content-Type": "application/json" },
@@ -129,7 +136,7 @@ export async function sendCode(cfg: ReviewConfig, email: string, f: Fetch = fetc
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
-  return response.ok;
+  return response.ok ? "sent" : response.status === 429 ? "busy" : "failed";
 }
 
 export type Session = { access_token: string; expires_in: number };
