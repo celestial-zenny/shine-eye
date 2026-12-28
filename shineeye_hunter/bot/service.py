@@ -46,6 +46,22 @@ def telegram_command(message: IncomingMessage) -> str | None:
     return match.group(1).lower() if match else None
 
 
+_GREETINGS = frozenset({
+    "hi", "hello", "hey", "yo", "hola",
+    "good morning", "good afternoon", "good evening", "morning", "evening",
+    "how far", "howfa", "sannu", "ina kwana", "barka",
+    "bawo", "bawo ni", "e kaaro", "e kaasan", "e kaale",
+    "ndewo", "kedu", "start", "help",
+})
+
+
+def is_greeting(text: str) -> bool:
+    """True when ``text`` is a short greeting rather than a link or message to check."""
+    cleaned = re.sub(r"[^\w\s]", "", text.strip().lower())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned in _GREETINGS
+
+
 TRENDS_EVERY = 60.0  # seconds between rewrites of the weekly trends file
 
 
@@ -243,6 +259,13 @@ class Bot:
             self.store.record(who, "LANGUAGE", self.store.get_language(who) or "auto")
             log.info("language command sender=%s", who)
             return plain(command_reply, self.store.get_language(who) or language)
+        if message.kind == "text" and is_greeting(message.text):
+            self.store.record(who, "LANGUAGE", chosen or "auto")
+            self._maybe_write_trends()
+            log.info("greeting sender=%s language=%s", who, language)
+            welcome = self.translations.message(language, "welcome")
+            menu = self.translations.menu(language)
+            return plain(f"{welcome}\n\n{menu}")
         verdict, reply = self.check(message.text, chosen, screenshot=read_picture)
         self.store.record(who, verdict.verdict, verdict.language)
         self.record_trends(verdict)
@@ -275,16 +298,24 @@ class Bot:
         except Exception as exc:  # never stops a reply
             log.error("could not write trainer results: %s", type(exc).__name__)
 
+    def _maybe_write_trends(self) -> None:
+        from shineeye_hunter.bot import trends
+
+        try:
+            now = time.monotonic()
+            if now - self._trends_written >= TRENDS_EVERY:
+                self._trends_written = now
+                trends.write_atomically(trends_path(self.config.db), trends.weekly(self.store.trend_rows()))
+        except Exception as exc:  # counting must never stop a reply
+            log.error("could not update trends: %s", type(exc).__name__)
+
     def record_trends(self, verdict) -> None:
         """Count the message's categories (never its text), and refresh the publishable weekly file."""
         from shineeye_hunter.bot import trends
 
         try:
             self.store.record_categories(trends.categories(verdict))
-            now = time.monotonic()
-            if now - self._trends_written >= TRENDS_EVERY:
-                self._trends_written = now
-                trends.write_atomically(trends_path(self.config.db), trends.weekly(self.store.trend_rows()))
+            self._maybe_write_trends()
         except Exception as exc:  # counting must never stop a reply
             log.error("could not update trends: %s", type(exc).__name__)
 

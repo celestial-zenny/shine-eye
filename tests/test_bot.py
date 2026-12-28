@@ -620,3 +620,13 @@ def test_old_language_table_gets_expiry_column(tmp_path):
         conn.execute("CREATE TABLE bot_language_choice (sender_hash TEXT PRIMARY KEY, language TEXT NOT NULL)")
         conn.execute("INSERT INTO bot_language_choice VALUES ('aaaa', 'yo')")
     assert BotStore(db).get_language("aaaa") == "yo"
+
+
+@pytest.mark.parametrize("greeting", ["Hi", "hello!", "Good morning", "Sannu", "Bawo ni"])
+def test_greeting_welcomes_and_asks_language(tmp_path, greeting):
+    bot = Bot(BotConfig(db=str(tmp_path / "bot.db"), hash_salt=b"s", scan=False))
+    reply = bot.reply_to(IncomingMessage("1", "234", "text", greeting))
+    assert "Team ShineEye" in reply
+    assert "auto" in reply
+    assert "Yorùbá" in reply and "Hausa" in reply
+
